@@ -85,7 +85,7 @@ describe('Findings', () => {
     expect(screen.getAllByText('05551112233').length).toBeGreaterThan(0)
   })
 
-  it('gece saatini kırmızı, uzun süreyi sarı işaretler', () => {
+  it('5 numara listesinde tarih, saat, aralık, gece ve uzun sütunlarını gösterir', () => {
     const { container } = render(
       <Findings
         records={records}
@@ -98,12 +98,16 @@ describe('Findings', () => {
     )
     fireEvent.click(screen.getByRole('tab', { name: 'Bu 5 numaranın görüşmeleri' }))
 
-    const nightCells = container.querySelectorAll('td .cell-night')
-    const longCells = container.querySelectorAll('td .cell-long')
-    expect(nightCells.length).toBe(1)
-    expect(longCells.length).toBe(1)
-    expect(nightCells[0].textContent).toContain('02.12.2026 00:30')
-    expect(longCells[0].textContent).toBe('240')
+    const table = [...container.querySelectorAll('table.data')].find((node) =>
+      (node.textContent || '').includes('Görüşme aralığı')
+    )
+    const headers = [...(table?.querySelectorAll('th') || [])].map((th) => th.textContent)
+    expect(headers).toEqual(['Numara', 'Tür', 'Tarih', 'Saat', 'Görüşme aralığı', 'Gece', 'Uzun'])
+    expect(container.querySelectorAll('td .cell-night').length).toBe(2)
+    expect(container.querySelectorAll('td .cell-long').length).toBe(1)
+    expect(screen.getAllByText('Evet')).toHaveLength(2)
+    expect(screen.getByText('02.12.2026 00:30:00 – 00:34:00')).toBeTruthy()
+    expect(screen.getByText('02.12.2026')).toBeTruthy()
   })
 
   it('operatör seçimini bildirir ve seçilen operatörü başlıkta gösterir', () => {

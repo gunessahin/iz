@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import {
-  fmtDuration, normalizeHeader, parseDateTime, parseDirection, parseDuration, parseRecordType, sha256Hex
+  fmtDuration, fmtRange, fmtTime, normalizeHeader, parseDateTime, parseDirection, parseDuration, parseRecordType, sha256Hex
 } from './util'
+
+describe('fmtRange', () => {
+  it('aynı gün içindeki görüşme aralığını yazar', () => {
+    expect(fmtRange('2026-12-01T09:00:00.000Z', 125)).toBe('01.12.2026 12:00:00 – 12:02:05')
+  })
+  it('gece yarısını geçen aralıkta bitişi tarihle yazar', () => {
+    expect(fmtRange('2026-12-01T20:30:00.000Z', 3600)).toBe('01.12.2026 23:30:00 – 02.12.2026 00:30:00')
+  })
+  it('süresiz kayıtta yalnızca başlangıcı yazar', () => {
+    expect(fmtRange('2026-12-01T09:00:00.000Z', 0)).toBe('01.12.2026 12:00:00')
+  })
+})
+
+describe('fmtTime', () => {
+  it('saati yazar', () => {
+    expect(fmtTime('2026-12-01T21:30:00.000Z')).toBe('00:30:00')
+  })
+})
 
 describe('parseDateTime', () => {
   it('DD.MM.YYYY + saat, UTC+3', () => {

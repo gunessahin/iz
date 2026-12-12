@@ -33,6 +33,26 @@ export function fmtDate(iso: string, timeZone = 'Europe/Istanbul'): string {
   }).format(d)
 }
 
+export function fmtTime(iso: string, timeZone = 'Europe/Istanbul'): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return new Intl.DateTimeFormat('tr-TR', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  }).format(d)
+}
+
+export function fmtRange(iso: string, durationSec: number, timeZone = 'Europe/Istanbul'): string {
+  const start = fmtDateTime(iso, timeZone)
+  if (!iso || !(durationSec > 0)) return start
+  const endIso = new Date(new Date(iso).getTime() + durationSec * 1000).toISOString()
+  const sameDay = fmtDate(iso, timeZone) === fmtDate(endIso, timeZone)
+  return `${start} – ${sameDay ? fmtTime(endIso, timeZone) : fmtDateTime(endIso, timeZone)}`
+}
+
 export function fmtNumber(n: number): string {
   return new Intl.NumberFormat('tr-TR').format(n)
 }

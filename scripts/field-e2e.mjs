@@ -220,8 +220,15 @@ try {
   await clickTab('Bu 5 numaranın görüşmeleri')
   const marked = await multi.evaluate(() => ({
     night: document.querySelectorAll('td .cell-night').length,
-    long: document.querySelectorAll('td .cell-long').length
+    long: document.querySelectorAll('td .cell-long').length,
+    headers: [...document.querySelectorAll('table.data th')].map((th) => th.textContent)
   }))
+  check(
+    'Bulgular: 5 numara listesi sütunları',
+    ['Numara', 'Tür', 'Tarih', 'Saat', 'Görüşme aralığı', 'Gece', 'Uzun'].every((header) =>
+      marked.headers.includes(header)
+    )
+  )
   check('Bulgular: gece kırmızı, uzun sarı', marked.night > 0 && marked.long > 0)
   await clickTab('Gece görüşmeleri')
   check(

@@ -14,7 +14,7 @@ import {
 } from '../lib/criteria'
 import { groupBySourceFile, groupLine } from '../lib/group'
 import { operatorOf } from '../lib/operator'
-import { fmtDateTime, fmtDuration, fmtNumber } from '../lib/util'
+import { fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
 
@@ -101,6 +101,30 @@ function RecordList(props: {
           </tbody>
         </table>
       </div>
+      <div className="row" style={{ marginTop: 10 }}>
+        <span className="small">
+          {fmtNumber(Math.min(props.visible, props.rows.length))} / {fmtNumber(props.rows.length)} kayıt gösteriliyor
+        </span>
+        {props.rows.length > props.visible && (
+          <button className="btn btn-sm" onClick={props.onMore}>Daha fazla göster</button>
+        )}
+      </div>
+    </>
+  )
+}
+
+function TableMore(props: {
+  headers: string[]
+  rows: ReactNode[][]
+  visible: number
+  onMore: () => void
+  empty: string
+}) {
+  if (!props.rows.length) return <div className="empty">{props.empty}</div>
+
+  return (
+    <>
+      <DataTable headers={props.headers} rows={props.rows.slice(0, props.visible)} />
       <div className="row" style={{ marginTop: 10 }}>
         <span className="small">
           {fmtNumber(Math.min(props.visible, props.rows.length))} / {fmtNumber(props.rows.length)} kayıt gösteriliyor
@@ -305,18 +329,27 @@ export function Findings(props: Props) {
               Yukarıdaki {TOP_TAB_COUNT} numarayla yapılan tüm görüşmeler.
             </p>
             <p className="legend">
-              <span className="cell-night">Kırmızı saat</span> gece görüşmesi ·{' '}
-              <span className="cell-long">Sarı süre</span> {fmtNumber(props.criteria.longCallSec)} sn üzeri
+              <span className="cell-night">Gece = Evet</span> gece saatine düşen görüşme ·{' '}
+              <span className="cell-long">Uzun = Evet</span> {fmtNumber(props.criteria.longCallSec)} sn üzeri
             </p>
-            <RecordList
-              rows={data.topRecords}
-              criteria={props.criteria}
-              timezone={props.timezone}
+            <TableMore
+              headers={['Numara', 'Tür', 'Tarih', 'Saat', 'Görüşme aralığı', 'Gece', 'Uzun']}
+              rows={data.topRecords.map((record) => {
+                const night = isNightRecord(record, props.criteria, tz)
+                const long =
+                  props.criteria.longCallSec > 0 && record.durationSec > props.criteria.longCallSec
+                return [
+                  record.counterpart || '—',
+                  typeLabel(record),
+                  fmtDate(record.start, tz),
+                  night ? <span className="cell-night">{fmtTime(record.start, tz)}</span> : fmtTime(record.start, tz),
+                  fmtRange(record.start, record.durationSec, tz),
+                  night ? <span className="cell-night">Evet</span> : '',
+                  long ? <span className="cell-long">Evet</span> : ''
+                ]
+              })}
               visible={visible}
               onMore={() => setVisible((value) => value + ROW_PAGE)}
-              showNumber
-              markNight
-              markLong
               empty={`Bu ${TOP_TAB_COUNT} numarayla görüşme bulunmuyor.`}
             />
           </>
