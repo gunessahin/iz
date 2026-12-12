@@ -88,6 +88,8 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - PDF’ten kayıt çıkmazsa Excel/CSV önerilir; çok karmaşık düzenlerde metin elle düzeltilebilir.
 - PDF’in bildirdiği kayıt sayısı ile okunan kayıt sayısı karşılaştırılır; fark varsa uyarı çıkar.
 - Birebir tekrar eden satırlar sayılır ve uyarı olarak gösterilir; raporda ayrı bölüm açılır.
+- Aynı hizada yazılan iki kayıt tek satıra düşerse `splitMergedRecords` y konumuna göre ayırır; ayrılamazsa sayfa uyarısı çıkar.
+- Sayfa başına okuma sayıları (`pageStats`) ve metindeki veri satırı sayısı (`textRows`) kullanıcıya gösterilir.
 - Sayımlarda tek kayıt sayma varsayılan açıktır (`criteria.dedupeDuplicates`); ham dosya değişmez.
 - OCR doğruluğu taranmış belge kalitesine bağlıdır.
 - Şifreli `.xls` (BIFF) desteği deneyseldir.

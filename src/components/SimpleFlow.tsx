@@ -162,6 +162,10 @@ export function SimpleFlow(props: Props) {
       for (const page of table.pageStats || []) {
         if (!page.lines) {
           warnings.push(`Sayfa ${page.page}: metin okunamadı.`)
+        } else if (page.doubleLines > 0) {
+          warnings.push(
+            `Sayfa ${page.page}: ${fmtNumber(page.doubleLines)} satırda iki tarih/saat var; kayıtlar ayrılamadı.`
+          )
         } else if (page.withDate >= 3 && page.withTime < page.withDate / 2) {
           warnings.push(
             `Sayfa ${page.page}: ${fmtNumber(page.withDate)} tarihli satırın yalnızca ${fmtNumber(

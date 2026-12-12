@@ -139,6 +139,8 @@ export interface PageStat {
   withTime: number
   /** Veri satırı gibi görünen satır sayısı (tarih + saat, bilgi satırı değil). */
   dataLines: number
+  /** Bir satırda iki tarih/saat olan (ayrılamamış birleşik) satır sayısı. */
+  doubleLines: number
 }
 
 export interface SkippedRow {

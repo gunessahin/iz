@@ -81,3 +81,18 @@ describe('pageText', () => {
     expect(lines).toEqual(['16\t5001234567\t901234567890\t\t17/09/2023 16:28:19\t53'])
   })
 })
+
+describe('pageText — birleşik kayıtlar', () => {
+  it('aynı hizada yazılmış iki kaydı iki satıra ayırır', () => {
+    const text = pageText({
+      items: hatPdf([
+        { tip: '14', caller: '5001234567', callee: '055512345678', date: '07/10/2023 12:15:12', duration: '20', y: 600 },
+        { tip: '14', caller: '5001234567', callee: '055598765432', date: '07/10/2023 12:15:13', duration: '21', y: 598.4 }
+      ])
+    })
+    const lines = text.split('\n').filter((line) => line.includes('5001234567'))
+    expect(lines).toHaveLength(2)
+    expect(lines[0]).toContain('055512345678')
+    expect(lines[1]).toContain('055598765432')
+  })
+})

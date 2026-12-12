@@ -28,7 +28,8 @@ function pageStat(page: number, text: string): PageStat {
     lines: lines.length,
     withDate: lines.filter((line) => DATE_LINE.test(line)).length,
     withTime: lines.filter((line) => TIME_LINE.test(line)).length,
-    dataLines: lines.filter((line) => isDataLine(line)).length
+    dataLines: lines.filter((line) => isDataLine(line)).length,
+    doubleLines: lines.filter((line) => (line.match(/\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s+\d{1,2}:\d{2}/g) || []).length > 1).length
   }
 }
 
@@ -53,7 +54,7 @@ function groupRows(items: PdfItem[]): PdfItem[][] {
     if (row && Math.abs(rowY - item.y) <= ROW_TOLERANCE) row.push(item)
     else rows.push([item])
   }
-  return mergeSplitRows(rows.map((row) => row.sort((a, b) => a.x - b.x)))
+  return mergeSplitRows(splitMergedRecords(rows.map((row) => row.sort((a, b) => a.x - b.x))))
 }
 
 function isDateText(value: string): boolean {
@@ -73,6 +74,42 @@ function hasNumberText(row: PdfItem[]): boolean {
  * Bu satırlar ayrı satır gibi görünür; tarihli satırla birleştirilmezse kayıt
  * ya kaybolur ya da bir sonraki kayda kayar.
  */
+const DATE_ITEM = /\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}/
+const LONG_NUMBER = /\d{6,}/
+
+/**
+ * İki kayıt neredeyse aynı hizada yazıldığında tek satıra düşer ve biri kaybolur.
+ * Satırda iki tarih ve en az iki uzun numara varsa kayıtları y konumuna göre ayırır.
+ */
+function splitMergedRecords(rows: PdfItem[][]): PdfItem[][] {
+  const out: PdfItem[][] = []
+  for (const row of rows) {
+    const anchors = row.filter((item) => DATE_ITEM.test(item.str)).map((item) => item.y)
+    const numbers = row.filter((item) => LONG_NUMBER.test(item.str)).length
+    if (anchors.length < 2 || numbers < 2) {
+      out.push(row)
+      continue
+    }
+    const groups = new Map<number, PdfItem[]>()
+    for (const item of row) {
+      let best = anchors[0]
+      let bestDist = Number.POSITIVE_INFINITY
+      for (const anchor of anchors) {
+        const distance = Math.abs(anchor - item.y)
+        if (distance < bestDist) {
+          bestDist = distance
+          best = anchor
+        }
+      }
+      const list = groups.get(best)
+      if (list) list.push(item)
+      else groups.set(best, [item])
+    }
+    for (const group of groups.values()) out.push(group.sort((a, b) => a.x - b.x))
+  }
+  return out
+}
+
 function mergeSplitRows(rows: PdfItem[][]): PdfItem[][] {
   const out: PdfItem[][] = []
   for (const row of rows) {
