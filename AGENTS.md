@@ -44,7 +44,9 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 ## Rapor düzeni
 - Üstte mahkeme adı, altında "BİLİRKİŞİ RAPORU"; ardından künye tablosu: DOSYA NO, DAVACI, DAVACI VEKİLİ, DAVALI, DAVALI VEKİLİ, DAVA TARİHİ, DAVA KONUSU, GÖREVLENDİRME TARİHİ, VERİLEN SÜRE, RAPOR TARİHİ.
 - Bölümler: 1. Görevlendirme Konusu, 2. İnceleme Materyali, 3. Bulgular, 4. Sonuç. Sınırlılık uyarısı Sonuç içinde kalır.
-- İnceleme materyali tablosu: Dosya adı, Numara, Operatör, Kayıt sayısı, İlk görüşme, Son görüşme; altında SHA-256 satırı.
+- Tüm veri tablolarında ilk sütun sıra numarası (#); künye tablosu numarasız.
+- İnceleme materyali tablosu: #, Kaynak / Dosya, Telefon, Operatör, Kayıt, İlk, Son; altında SHA-256 satırı.
+- Tablolar: Times New Roman 11 punto, koyu gri metin (#3F3F3F), sola dayalı + dikey orta, Telefon/Numara/Operatör başlıkları #1F4E78 zemin.
 - Sonda tablo yok; sağa dayalı üç satır: rapor tarihi, bilirkişi adı soyadı, unvanı.
 - Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.
 

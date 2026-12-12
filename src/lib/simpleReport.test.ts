@@ -57,14 +57,14 @@ async function docRows(blob: Blob): Promise<string[][]> {
   )
 }
 
-async function docTableRows(blob: Blob, firstCell: string): Promise<string[][]> {
+async function docTableRows(blob: Blob, value: string): Promise<string[][]> {
   const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
   const xml = (await zip.file('word/document.xml')?.async('string')) || ''
   return [...xml.matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)]
     .map((row) =>
       [...row[0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)].map((c) => decode(c[0].replace(/<[^>]+>/g, '')).trim())
     )
-    .filter((cells) => cells[0] === firstCell)
+    .filter((cells) => cells.includes(value))
 }
 
 const PNG_1PX =
@@ -208,10 +208,10 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
       criteria: DEFAULT_CRITERIA
     })
     const rows = await docRows(blob)
-    const headerIndex = rows.findIndex((cells) => cells[0] === 'Kaynak / Dosya')
-    expect(rows[headerIndex]).toEqual(['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'])
-    expect(rows[headerIndex + 1]).toEqual(['a.xlsx', '0500 000 20 01', 'Türk Telekom', '2', '01.12.2026', '03.12.2026'])
-    expect(rows[headerIndex + 2]).toEqual(['b.xlsx', '0532 111 22 33', 'Turkcell', '1', '02.12.2026', '02.12.2026'])
+    const headerIndex = rows.findIndex((cells) => cells[1] === 'Kaynak / Dosya')
+    expect(rows[headerIndex]).toEqual(['#', 'Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'])
+    expect(rows[headerIndex + 1]).toEqual(['1', 'a.xlsx', '0500 000 20 01', 'Türk Telekom', '2', '01.12.2026', '03.12.2026'])
+    expect(rows[headerIndex + 2]).toEqual(['2', 'b.xlsx', '0532 111 22 33', 'Turkcell', '1', '02.12.2026', '02.12.2026'])
 
     const text = await docText(blob)
     expect(text).toContain('abc123')
@@ -248,6 +248,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const [row] = await docTableRows(blob, '05551112233')
 
     expect(row).toEqual([
+      '1',
       '05551112233',
       '2',
       '1',
@@ -268,12 +269,12 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     ]
     const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
     const rows = await docRows(blob)
-    const headerIndex = rows.findIndex((cells) => cells[0] === 'Toplam kayıt')
+    const headerIndex = rows.findIndex((cells) => cells[1] === 'Toplam kayıt')
     const header = rows[headerIndex]
     const row = rows[headerIndex + 1]
 
-    expect(header).toEqual(['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', 'Uzun (> 100 sn)'])
-    expect(row).toEqual(['4', '2', '1', '1', '1', '1'])
+    expect(header).toEqual(['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', 'Uzun (> 100 sn)'])
+    expect(row).toEqual(['1', '4', '2', '1', '1', '1', '1'])
   })
 
   it('her dosya için ayrı bölüm ve ayrı ısı haritası üretir', async () => {
@@ -304,10 +305,10 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text.slice(secondStart)).toContain('En çok görüşülen numaralar')
 
     const rows = await docRows(blob)
-    const counts = rows.filter((cells) => cells[0] === 'Toplam kayıt').map((cells) => rows[rows.indexOf(cells) + 1])
+    const counts = rows.filter((cells) => cells[1] === 'Toplam kayıt').map((cells) => rows[rows.indexOf(cells) + 1])
     expect(counts).toEqual([
-      ['2', '2', '0', '0', '0', '1'],
-      ['2', '1', '1', '0', '2', '1']
+      ['1', '2', '2', '0', '0', '0', '1'],
+      ['1', '2', '1', '1', '0', '2', '1']
     ])
 
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))

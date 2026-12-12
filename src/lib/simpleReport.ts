@@ -10,6 +10,7 @@ import {
   TableCell,
   TableRow,
   TextRun,
+  VerticalAlign,
   WidthType
 } from 'docx'
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
@@ -52,13 +53,30 @@ function caseDate(value: string): string {
 }
 
 function h(text: string): Paragraph {
-  return new Paragraph({ text, heading: HeadingLevel.HEADING_1, spacing: { before: 240, after: 100 } })
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_1,
+    spacing: { before: 240, after: 100 },
+    children: [new TextRun({ text, bold: true, size: 26, color: HEAD_FILL })]
+  })
 }
+
+const BODY_SIZE = 22
+const NOTE_SIZE = 18
+const HEAD_FILL = '1F4E78'
+const TEXT_COLOR = '3F3F3F'
 
 function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Paragraph {
   return new Paragraph({
     spacing: { after: 100, line: 276 },
-    children: [new TextRun({ text, bold: opts.bold, italics: opts.italic })]
+    children: [
+      new TextRun({
+        text,
+        bold: opts.bold,
+        italics: opts.italic,
+        size: opts.italic ? NOTE_SIZE : BODY_SIZE,
+        color: TEXT_COLOR
+      })
+    ]
   })
 }
 
@@ -68,15 +86,29 @@ function bullet(text: string): Paragraph {
 
 function cell(
   text: string,
-  opts: { bold?: boolean; width?: number; shade?: string; size?: number; pad?: number } = {}
+  opts: {
+    bold?: boolean
+    width?: number
+    shade?: string
+    size?: number
+    pad?: number
+    color?: string
+    align?: (typeof AlignmentType)[keyof typeof AlignmentType]
+  } = {}
 ): TableCell {
   return new TableCell({
     width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
     shading: opts.shade ? { fill: opts.shade } : undefined,
-    margins: opts.pad
-      ? { top: opts.pad, bottom: opts.pad, left: 100, right: 100 }
-      : undefined,
-    children: [new Paragraph({ children: [new TextRun({ text, bold: opts.bold, size: opts.size ?? 20 })] })]
+    verticalAlign: VerticalAlign.CENTER,
+    margins: { top: opts.pad ?? 60, bottom: opts.pad ?? 60, left: 80, right: 80 },
+    children: [
+      new Paragraph({
+        alignment: opts.align ?? AlignmentType.LEFT,
+        children: [
+          new TextRun({ text, bold: opts.bold, size: opts.size ?? BODY_SIZE, color: opts.color ?? TEXT_COLOR })
+        ]
+      })
+    ]
   })
 }
 
@@ -85,10 +117,20 @@ function table(
   rows: string[][],
   widths?: number[],
   size?: number,
-  opts: { header?: boolean; labelBold?: boolean; pad?: number } = {}
+  opts: { header?: boolean; labelBold?: boolean; pad?: number; numbered?: boolean; highlight?: string[] } = {}
 ): Table {
   const withHeader = opts.header !== false
-  const height = opts.pad ? { value: 520, rule: HeightRule.ATLEAST } : undefined
+  const height = { value: opts.pad ? 520 : 420, rule: HeightRule.ATLEAST }
+  const numberWidth = 5
+  const baseWidths = widths ?? headers.map(() => 100 / headers.length)
+  const sum = baseWidths.reduce((total, width) => total + width, 0) || 1
+  const widthsWithNumber = opts.numbered
+    ? [numberWidth, ...baseWidths.map((width) => Math.round((width * (100 - numberWidth)) / sum))]
+    : baseWidths
+  const head = opts.numbered ? ['#', ...headers] : headers
+  const body = opts.numbered ? rows.map((row, index) => [String(index + 1), ...row]) : rows
+  const highlighted = (label: string) => (opts.highlight ?? []).includes(label)
+
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
@@ -97,19 +139,26 @@ function table(
             new TableRow({
               tableHeader: true,
               height,
-              children: headers.map((header, i) =>
-                cell(header, { bold: true, width: widths?.[i], shade: 'E8EEF6', size, pad: opts.pad })
+              children: head.map((header, i) =>
+                cell(header, {
+                  bold: true,
+                  width: widthsWithNumber[i],
+                  shade: highlighted(header) ? HEAD_FILL : 'E8EEF6',
+                  color: highlighted(header) ? 'FFFFFF' : TEXT_COLOR,
+                  size,
+                  pad: opts.pad
+                })
               )
             })
           ]
         : []),
-      ...rows.map(
+      ...body.map(
         (row) =>
           new TableRow({
             height,
             children: row.map((value, i) =>
               cell(value, {
-                width: widths?.[i],
+                width: widthsWithNumber[i],
                 size,
                 pad: opts.pad,
                 bold: opts.labelBold && i === 0,
@@ -159,12 +208,12 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 40 },
-      children: [new TextRun({ text: caseInfo.court || '—', bold: true, size: 26 })]
+      children: [new TextRun({ text: caseInfo.court || '—', bold: true, size: 26, color: TEXT_COLOR })]
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 220 },
-      children: [new TextRun({ text: 'BİLİRKİŞİ RAPORU', bold: true, size: 32 })]
+      children: [new TextRun({ text: 'BİLİRKİŞİ RAPORU', bold: true, size: 32, color: TEXT_COLOR })]
     }),
     table(
       [],
@@ -191,8 +240,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         caseInfo.deadline || '—',
         reportDate
       ][index]]),
-      [34, 66],
-      19,
+      [40, 60],
+      BODY_SIZE,
       { header: false, labelBold: true }
     ),
     h('1. Görevlendirme Konusu'),
@@ -209,9 +258,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     table(
       ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'],
       fileRows,
-      [31, 19, 17, 9, 12, 12],
-      17,
-      { pad: 90 }
+      [15, 24, 19, 8, 15, 14],
+      BODY_SIZE,
+      { pad: 90, numbered: true, highlight: ['Telefon', 'Operatör'] }
     )
   )
   if (evidence.length) {
@@ -251,8 +300,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         fmtDate(item.first, tz),
         fmtDate(item.last, tz)
       ]),
-      [15, 9, 8, 14, 9, 9, 18, 18],
-      18
+      [17, 8, 7, 13, 8, 8, 15, 15],
+      BODY_SIZE,
+      { numbered: true, highlight: ['Numara'] }
     )
 
   const nightTable = (rows: CounterpartRow[]) =>
@@ -265,7 +315,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         fmtNumber(item.totalDuration)
       ]),
       [34, 22, 22, 22],
-      18
+      BODY_SIZE,
+      { numbered: true, highlight: ['Numara'] }
     )
 
   const fileBlocks = (fileRecords: CommunicationRecord[], heatmapImage?: Uint8Array): Array<Paragraph | Table> => {
@@ -286,7 +337,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           fmtNumber(counts.night),
           fmtNumber(counts.long)
         ]],
-        [20, 16, 14, 14, 16, 20]
+        [20, 16, 14, 14, 16, 20],
+        BODY_SIZE,
+        { numbered: true }
       ),
       p(
         `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS sayısı. ` +
@@ -367,7 +420,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           ['Numara', 'Başlangıç', 'Süre (sn)'],
           longestRows.map((item) => [item.number || '—', fmtDateTime(item.start, tz), fmtNumber(item.durationSec)]),
           [30, 42, 28],
-          18
+          BODY_SIZE,
+          { numbered: true, highlight: ['Numara'] }
         )
       )
     }
@@ -416,21 +470,37 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     new Paragraph({
       alignment: AlignmentType.RIGHT,
       spacing: { before: 360, after: 60 },
-      children: [new TextRun({ text: reportDate, size: 21 })]
+      children: [new TextRun({ text: reportDate, size: BODY_SIZE, color: TEXT_COLOR })]
     }),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
       spacing: { after: 20 },
-      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: 21 })]
+      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: BODY_SIZE, color: TEXT_COLOR })]
     }),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
       spacing: { after: 20 },
-      children: [new TextRun({ text: profile.title || '—', size: 21 })]
+      children: [new TextRun({ text: profile.title || '—', size: BODY_SIZE, color: TEXT_COLOR })]
     })
   )
 
   const doc = new Document({
+    styles: {
+      default: {
+        document: { run: { font: 'Times New Roman', size: BODY_SIZE, color: TEXT_COLOR } }
+      },
+      paragraphStyles: [
+        {
+          id: 'Heading1',
+          name: 'Heading 1',
+          basedOn: 'Normal',
+          next: 'Normal',
+          quickFormat: true,
+          run: { font: 'Times New Roman', size: 26, bold: true, color: HEAD_FILL },
+          paragraph: { spacing: { before: 240, after: 100 }, outlineLevel: 0 }
+        }
+      ]
+    },
     creator: profile.fullName || 'Bilirkişi',
     title: 'Bilirkişi Raporu',
     description: 'Dosya kapsamında bilirkişi raporu',
