@@ -119,7 +119,7 @@ export function SimpleFlow(props: Props) {
         warnings.push(
           `Tabloda ${fmtNumber(table.rows.length)} veri satırı bulundu; ${fmtNumber(
             table.declaredCount - table.rows.length
-          )} satır dosyadan okunamadı (boş, bölünmüş ya da farklı sayfada olabilir).`
+          )} satır dosya metninden okunamadı (boş, bölünmüş ya da farklı sayfada olabilir).`
         )
       }
       const duplicates = duplicateRecordCount(result.records)

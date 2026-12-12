@@ -66,6 +66,18 @@ function rowKey(row: string[]): string {
   return row.map((cell) => cell.trim().toLocaleLowerCase('tr-TR')).join('|')
 }
 
+const DATE_ANY = /\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}/
+const TIME_ANY = /\d{1,2}:\d{2}/
+
+/** Veri satırı tarih ya da uzun bir numara taşır; açıklama/not satırları taşımaz. */
+function looksLikeData(row: string[]): boolean {
+  const text = row.join(' ')
+  if (DATE_ANY.test(text) || TIME_ANY.test(text)) return true
+  if (row.some((cell) => /\d{7,}/.test(cell))) return true
+  const filled = row.filter((cell) => cell.trim().length > 0)
+  return filled.length >= 2 && text.trim().length <= 60
+}
+
 function isFooterRow(row: string[]): boolean {
   const text = row.join(' ').replace(/\s+/g, ' ').trim()
   return /^(sayfa|page)\s*[:\-]?\s*\d+(\s*\/\s*\d+)?$/i.test(text)
@@ -163,6 +175,7 @@ export function parseTextTable(
     .slice(headerIdx + 1)
     .filter((r) => r.some((c) => c.length > 0) && rowKey(r) !== headerKey && !isFooterRow(r))
     .filter((r) => !(r.filter((c) => c.length > 0).length === 1 && r.join('').length > 120))
+    .filter(looksLikeData)
   const padded = dataRows.map((row) => alignRow(row, headers, maxCols))
   const declared = /TESP[İI]T\s+ED[İI]LEN\s+KAYIT\s+SAYISI[^\d]{0,40}(\d[\d.,]*)/i.exec(text)
   const declaredCount = declared ? Number(declared[1].replace(/[.,]/g, '')) : undefined

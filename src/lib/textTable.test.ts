@@ -55,3 +55,19 @@ describe('parseTextTable — bildirilen kayıt sayısı', () => {
     expect(parseTextTable(text, 'tab', 'x.txt').declaredCount).toBeUndefined()
   })
 })
+
+describe('parseTextTable — açıklama satırları', () => {
+  it('tablo altındaki not satırlarını veri satırı saymaz', () => {
+    const note =
+      '************************\tBU arama SONUCUNDA KAYITLI DATA BULUNAMADI TİP kolonunda 10 ve 30 telefon, 80 ve 90 SMS, 25 ve 35 uluslararası dolaşım kayıtlarıdır.'
+    const text = [
+      'TİP\tARAYAN\tARANAN\tTARİH/SAAT\tSÜRE',
+      '14\t5001234567\t901234567890\t17/09/2023 08:34:49\t37',
+      note,
+      'MMS detay'
+    ].join('\n')
+    const table = parseTextTable(text, 'tab', 'hat.pdf')
+    expect(table.rows).toHaveLength(1)
+    expect(table.rows[0][0]).toBe('14')
+  })
+})
