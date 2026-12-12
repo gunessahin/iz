@@ -1,4 +1,4 @@
-import type { ParsedTable } from '../types'
+import type { PageStat, ParsedTable } from '../types'
 import { parseTextTable, type TextDelimiter } from './textTable'
 import { scoreHeaderRow } from './headers'
 
@@ -6,6 +6,20 @@ export interface ExtractResult {
   text: string
   pages: number
   usedOcr: boolean
+  pageStats: PageStat[]
+}
+
+const DATE_LINE = /\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}/
+const TIME_LINE = /\d{1,2}:\d{2}/
+
+function pageStat(page: number, text: string): PageStat {
+  const lines = text.split('\n').filter((line) => line.trim())
+  return {
+    page,
+    lines: lines.length,
+    withDate: lines.filter((line) => DATE_LINE.test(line)).length,
+    withTime: lines.filter((line) => TIME_LINE.test(line)).length
+  }
 }
 
 function assetBase(): string {
@@ -202,6 +216,7 @@ export async function extractPdf(file: File, onProgress?: (p: number) => void): 
   const pdf = await loadingTask.promise
   let text = ''
   let usedOcr = false
+  const pageStats: PageStat[] = []
   try {
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i)
@@ -209,6 +224,7 @@ export async function extractPdf(file: File, onProgress?: (p: number) => void): 
       const extracted = pageText(content as { items?: unknown[] })
       if (extracted.replace(/\s/g, '').length >= 20) {
         text += extracted + '\n'
+        pageStats.push(pageStat(i, extracted))
       } else {
         usedOcr = true
         const viewport = page.getViewport({ scale: 2 })
@@ -221,20 +237,22 @@ export async function extractPdf(file: File, onProgress?: (p: number) => void): 
         const worker = await getOcrWorker()
         const result = await worker.recognize(canvas)
         text += result.data.text + '\n'
+        pageStats.push(pageStat(i, result.data.text))
       }
       onProgress?.(i / pdf.numPages)
     }
   } finally {
     await loadingTask.destroy()
   }
-  return { text: text.trim(), pages: pdf.numPages, usedOcr }
+  return { text: text.trim(), pages: pdf.numPages, usedOcr, pageStats }
 }
 
 export async function ocrImage(file: File, onProgress?: (p: number) => void): Promise<ExtractResult> {
   const worker = await getOcrWorker()
   const result = await worker.recognize(file)
   onProgress?.(1)
-  return { text: result.data.text.trim(), pages: 1, usedOcr: true }
+  const text = result.data.text.trim()
+  return { text, pages: 1, usedOcr: true, pageStats: [pageStat(1, text)] }
 }
 
 export async function pdfToTable(
@@ -243,5 +261,5 @@ export async function pdfToTable(
   onProgress?: (p: number) => void
 ): Promise<ParsedTable> {
   const result = await extractPdf(file, onProgress)
-  return parseTextTable(result.text, delimiter, file.name)
+  return { ...parseTextTable(result.text, delimiter, file.name), rawText: result.text, pageStats: result.pageStats }
 }

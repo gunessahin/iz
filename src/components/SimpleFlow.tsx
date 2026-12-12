@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord, SkippedRow } from '../types'
+import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord, SkippedRow, PageStat } from '../types'
 import { autoMap, normalizeTable, parseFile } from '../lib/import'
 import { extractPdf, ocrImage } from '../lib/pdf'
 import { isEncryptedFileError } from '../lib/parseTable'
@@ -44,6 +44,8 @@ export function SimpleFlow(props: Props) {
     count: number
     warnings: string[]
     skipped: SkippedRow[]
+    rawText?: string
+    pages?: PageStat[]
   } | null>(null)
   const [passwordFile, setPasswordFile] = useState<File | null>(null)
   const [password, setPassword] = useState('')
@@ -77,12 +79,12 @@ export function SimpleFlow(props: Props) {
         if (!extracted.text.trim()) {
           throw new Error('PDF içinden metin çıkarılamadı. Dosyayı Excel veya CSV olarak yükleyin.')
         }
-        table = parseTextTable(extracted.text, 'auto', file.name)
+        table = { ...parseTextTable(extracted.text, 'auto', file.name), rawText: extracted.text, pageStats: extracted.pageStats }
       } else if (file.type.startsWith('image/')) {
         setStatus('Görsel okunuyor…')
         const extracted = await ocrImage(file, setProgress)
         if (!extracted.text.trim()) throw new Error('Görselden metin çıkarılamadı. Excel veya PDF deneyin.')
-        table = parseTextTable(extracted.text, 'auto', file.name)
+        table = { ...parseTextTable(extracted.text, 'auto', file.name), rawText: extracted.text, pageStats: extracted.pageStats }
       } else {
         setStatus('Dosya okunuyor…')
         table = await parseFile(file, pass)
@@ -106,7 +108,8 @@ export function SimpleFlow(props: Props) {
         kind: kindOf(file.name),
         declaredCount: table.declaredCount,
         parsedRows: table.rows.length,
-        skippedRows: result.skippedRows
+        skippedRows: result.skippedRows,
+        pageStats: table.pageStats
       }
       await props.onImport(result.records, meta)
       const warnings: string[] = []
@@ -129,7 +132,25 @@ export function SimpleFlow(props: Props) {
       if (duplicates > 0) {
         warnings.push(`${fmtNumber(duplicates)} satır birebir tekrar ediyor (aynı tarih, süre ve numaralar).`)
       }
-      setImported({ name: file.name, count: result.records.length, warnings, skipped })
+      for (const page of table.pageStats || []) {
+        if (!page.lines) {
+          warnings.push(`Sayfa ${page.page}: metin okunamadı.`)
+        } else if (page.withDate >= 3 && page.withTime < page.withDate / 2) {
+          warnings.push(
+            `Sayfa ${page.page}: ${fmtNumber(page.withDate)} tarihli satırın yalnızca ${fmtNumber(
+              page.withTime
+            )} tanesinde saat okundu.`
+          )
+        }
+      }
+      setImported({
+        name: file.name,
+        count: result.records.length,
+        warnings,
+        skipped,
+        rawText: table.rawText,
+        pages: table.pageStats
+      })
       setPasswordFile(null)
       setPassword('')
     } catch (e) {
@@ -351,6 +372,52 @@ export function SimpleFlow(props: Props) {
                 <Notice kind="warn">{warning}</Notice>
               </div>
             ))}
+            {imported.pages && imported.pages.length > 0 && (
+              <details style={{ marginTop: 8 }}>
+                <summary className="small" style={{ cursor: 'pointer' }}>
+                  Sayfa bazında okuma ({fmtNumber(imported.pages.length)} sayfa)
+                </summary>
+                <div className="table-wrap" style={{ marginTop: 8 }}>
+                  <table className="data">
+                    <thead>
+                      <tr>
+                        <th>Sayfa</th>
+                        <th>Satır</th>
+                        <th>Tarihli satır</th>
+                        <th>Saatli satır</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {imported.pages.map((page) => (
+                        <tr key={page.page}>
+                          <td>{page.page}</td>
+                          <td>{fmtNumber(page.lines)}</td>
+                          <td>{fmtNumber(page.withDate)}</td>
+                          <td className={page.withDate >= 3 && page.withTime < page.withDate / 2 ? 'cell-long' : ''}>
+                            {fmtNumber(page.withTime)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="small" style={{ margin: '6px 0 0' }}>
+                  Satır: sayfadan çıkan metin satırı. Tarihli/Saatli: içinde tarih (gg/aa/yyyy) ve saat (ss:dd)
+                  bulunan satır sayısı. Saatli sayısı tarihli sayısının yarısından azsa o sayfada sütunlar kaymış
+                  olabilir.
+                </p>
+              </details>
+            )}
+            {imported.rawText && (
+              <div style={{ marginTop: 8 }}>
+                <button
+                  className="btn btn-sm"
+                  onClick={() => downloadBlob(new Blob([imported.rawText || ''], { type: 'text/plain;charset=utf-8' }), `${imported.name.replace(/\.[^.]+$/, '')}-okunan-metin.txt`)}
+                >
+                  Dosyadan okunan ham metni indir (TXT)
+                </button>
+              </div>
+            )}
             {imported.skipped.length > 0 && (
               <details style={{ marginTop: 8 }}>
                 <summary className="small" style={{ cursor: 'pointer' }}>
@@ -360,7 +427,9 @@ export function SimpleFlow(props: Props) {
                   {imported.skipped.map((item) => (
                     <li key={`${item.row}-${item.reason}`}>
                       <strong>Satır {fmtNumber(item.row)}</strong> · {item.reason}
-                      {item.preview ? <span style={{ color: 'var(--muted)' }}> · {item.preview}</span> : null}
+                      {item.raw ? (
+                        <div style={{ fontFamily: 'monospace', marginTop: 2 }}>{item.raw}</div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

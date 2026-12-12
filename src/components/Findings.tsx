@@ -219,7 +219,10 @@ export function Findings(props: Props) {
       duplicates,
       extra: duplicates.reduce((sum, group) => sum + group.count - 1, 0),
       files,
-      skipped: files.reduce((sum, file) => sum + file.skipped.length, 0)
+      skipped: files.reduce((sum, file) => sum + file.skipped.length, 0),
+      pages: props.evidence.flatMap((item) => (item.pageStats || []).map((page) => ({ file: item.name, ...page }))),
+      noTime: props.records.filter((record) => record.start.slice(11, 19) === '00:00:00'),
+      zeroVoice: props.records.filter((record) => record.type === 'VOICE' && !record.durationSec)
     }
   }, [props.records, props.evidence])
 
@@ -405,6 +408,57 @@ export function Findings(props: Props) {
                 ))
               )}
             </ul>
+          </details>
+        )}
+
+        {(check.noTime.length > 0 || check.zeroVoice.length > 0) && (
+          <p className="small" style={{ margin: '10px 0 0' }}>
+            {check.noTime.length > 0 && (
+              <>
+                Saati 00:00 görünen {fmtNumber(check.noTime.length)} kayıt var (ilk satırlar:{' '}
+                {check.noTime.slice(0, 5).map((record) => fmtNumber(record.sourceRow || 0)).join(', ')}).{' '}
+              </>
+            )}
+            {check.zeroVoice.length > 0 && (
+              <>
+                Süresi 0 olan {fmtNumber(check.zeroVoice.length)} sesli arama var (ilk satırlar:{' '}
+                {check.zeroVoice.slice(0, 5).map((record) => fmtNumber(record.sourceRow || 0)).join(', ')}).
+              </>
+            )}
+          </p>
+        )}
+
+        {check.pages.length > 0 && (
+          <details style={{ marginTop: 8 }}>
+            <summary className="small" style={{ cursor: 'pointer' }}>
+              Sayfa bazında okuma ({fmtNumber(check.pages.length)} sayfa)
+            </summary>
+            <div className="table-wrap" style={{ marginTop: 8 }}>
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Dosya</th>
+                    <th>Sayfa</th>
+                    <th>Satır</th>
+                    <th>Tarihli</th>
+                    <th>Saatli</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {check.pages.map((page) => (
+                    <tr key={`${page.file}-${page.page}`}>
+                      <td>{page.file}</td>
+                      <td>{page.page}</td>
+                      <td>{fmtNumber(page.lines)}</td>
+                      <td>{fmtNumber(page.withDate)}</td>
+                      <td className={page.withDate >= 3 && page.withTime < page.withDate / 2 ? 'cell-long' : ''}>
+                        {fmtNumber(page.withTime)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </details>
         )}
 

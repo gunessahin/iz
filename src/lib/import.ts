@@ -205,18 +205,17 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
     }
     if (!dt.iso) dt = recoverDateTime(row, table.headers, mapping, opts.timezone)
     if (!dt.iso) {
-      const reason = dt.error || 'Tarih çözümlenemedi.'
+      const seen = [dateRaw, timeRaw].map((value) => (value || '').trim()).filter(Boolean).join(' ')
+      const reason = seen
+        ? `Tarih çözümlenemedi. Bulunan tarih/saat metni: "${seen}"`
+        : 'Tarih/saat hücresi boş.'
       if (issues.length < 40) issues.push(`Satır ${i + 2}: ${reason}`)
       if (skippedRows.length < 200) {
-        skippedRows.push({
-          row: i + 2,
-          reason,
-          preview: row
-            .map((cell) => String(cell || '').trim())
-            .filter(Boolean)
-            .join(' · ')
-            .slice(0, 160)
-        })
+        const raw = row
+          .map((cell) => String(cell || '').trim())
+          .filter(Boolean)
+          .join(' · ')
+        skippedRows.push({ row: i + 2, reason, preview: raw.slice(0, 160), raw })
       }
       skipped++
       return

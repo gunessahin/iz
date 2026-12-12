@@ -90,6 +90,8 @@ export interface EvidenceMeta {
   parsedRows?: number
   /** Okunamayan satırlar; nedenleriyle birlikte. */
   skippedRows?: SkippedRow[]
+  /** PDF sayfa bazında okuma sayıları. */
+  pageStats?: PageStat[]
 }
 
 export interface ParsedTable {
@@ -99,6 +101,10 @@ export interface ParsedTable {
   sheetName: string
   /** Dosyanın kendi bildirdiği kayıt sayısı (ör. PDF'teki "tespit edilen kayıt sayısı"). */
   declaredCount?: number
+  /** PDF/OCR'den okunan ham metin (yalnızca PDF için). */
+  rawText?: string
+  /** PDF sayfa bazında okuma sayıları. */
+  pageStats?: PageStat[]
 }
 
 export interface ImportMapping {
@@ -122,12 +128,21 @@ export interface ImportOptions {
   sourceLabel: string
 }
 
+export interface PageStat {
+  page: number
+  lines: number
+  withDate: number
+  withTime: number
+}
+
 export interface SkippedRow {
   /** Tablodaki satır numarası (başlık 1. satır). */
   row: number
   reason: string
   /** Satırın okunabilen içeriği; dosyada bulmayı kolaylaştırır. */
   preview: string
+  /** Satırın kesilmemiş ham içeriği (hücreler " · " ile ayrılmış). */
+  raw?: string
 }
 
 export interface ImportResult {
