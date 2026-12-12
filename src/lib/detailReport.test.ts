@@ -21,7 +21,7 @@ function rec(part: Partial<CommunicationRecord> & { start: string }): Communicat
     ip: '',
     port: '',
     roaming: false,
-    sourceRow: 1,
+    sourceRow: 2,
     ...part
   }
 }
@@ -146,7 +146,7 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
     const night = text.slice(text.indexOf('İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'))
 
-    expect(night).toContain('1 - Numara: 0555 999 88 77 — 2 Gece Kaydı (1 arama, 1 SMS) · Toplam 200 sn')
+    expect(night).toContain('6 - Numara: 0555 999 88 77 — 2 Gece Kaydı (1 arama, 1 SMS) · Toplam 200 sn')
     expect(night).toContain('Yalnızca gece saatlerine denk gelen kayıtlar')
     expect(night).not.toContain('0555 111 00 00')
   })
@@ -167,8 +167,7 @@ describe('generateDetailReportDocx', () => {
     const start = text.indexOf('Numara Bazında Döküm')
     const detail = text.slice(start, start + 400)
 
-    expect(detail).toContain('# Numara Tür Tarih Saat Süre (sn) Görüşme aralığı')
-    expect(detail).not.toContain('Gece Uzun')
+    expect(detail).toContain('# Numara Tür Tarih Saat Süre (sn) Görüşme aralığı Gece Uzun')
     expect(detail).toMatch(/1 0555 111 00 00 Arama 01\.12\.2026 11:00:00 30 11:00:00 – 11:00:30/)
   })
 

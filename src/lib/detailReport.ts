@@ -49,8 +49,8 @@ export interface DetailReportInput {
 const NIGHT_FILL = 'FFD9D9'
 const LONG_FILL = 'FFF2CC'
 const TOP_COUNT = 5
-const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı']
-const DETAIL_WIDTHS = [560, 1500, 800, 1200, 1000, 1100, 2866]
+const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
+const DETAIL_WIDTHS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
 
 interface GridCell {
   text: string
@@ -149,8 +149,13 @@ function timeRange(record: CommunicationRecord, tz: string): string {
   return `${start} – ${sameDay ? fmtTime(end, tz) : fmtRange(record.start, record.durationSec, tz)}`
 }
 
-function sourceRowOf(list: CommunicationRecord[]): number {
-  const rows = list.map((record) => record.sourceRow).filter((row) => Number.isFinite(row) && row > 0)
+// sourceRow, sayfadaki satır numarasıdır (başlık satırı 1); dökümde başlık sayılmaz.
+function dataRowOf(record: CommunicationRecord): number {
+  return record.sourceRow > 1 ? record.sourceRow - 1 : 0
+}
+
+function firstDataRow(list: CommunicationRecord[]): number {
+  const rows = list.map(dataRowOf).filter((row) => row > 0)
   return rows.length ? Math.min(...rows) : 0
 }
 
@@ -167,18 +172,20 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         const night = isNightRecord(record, criteria, tz)
         const long = criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec
         return [
-          { text: record.sourceRow ? fmtNumber(record.sourceRow) : '—' },
+          { text: dataRowOf(record) ? fmtNumber(dataRowOf(record)) : '—' },
           { text: formatMsisdn(record.counterpart || '—') },
           { text: typeLabel(record) },
           { text: fmtDate(record.start, tz) },
           { text: fmtTime(record.start, tz), fill: night ? NIGHT_FILL : undefined },
           { text: fmtNumber(record.durationSec), fill: long ? LONG_FILL : undefined },
-          { text: timeRange(record, tz) }
+          { text: timeRange(record, tz) },
+          { text: night ? 'Evet' : '', fill: night ? NIGHT_FILL : undefined },
+          { text: long ? 'Evet' : '', fill: long ? LONG_FILL : undefined }
         ]
       })
 
-  const numberLine = (row: CounterpartRow, list: CommunicationRecord[]): string =>
-    `${fmtNumber(sourceRowOf(list))} - Numara: ${formatMsisdn(row.number)} — ` +
+  const numberLine = (seq: number, row: CounterpartRow): string =>
+    `${seq} - Numara: ${formatMsisdn(row.number)} — ` +
     `${fmtNumber(row.nightCount)} Gece Kaydı (${fmtNumber(row.callCount)} arama, ${fmtNumber(row.smsCount)} SMS) · ` +
     `Toplam ${fmtNumber(row.totalDuration)} sn`
 
@@ -212,6 +219,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     const top = counterparts.slice(0, TOP_COUNT)
     const busiest = new Set(counterparts.slice(0, NIGHT_EXCLUDE_TOP).map((row) => row.number))
     const nightRows = nightCounterpartRows(group.records, criteria, tz).filter((row) => !busiest.has(row.number))
+    let seq = 0
     const recordsOf = (number: string, nightOnly = false) =>
       group.records.filter(
         (record) => (record.counterpart || '—') === number && (!nightOnly || isNightRecord(record, criteria, tz))
@@ -224,7 +232,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [
           [
-            { text: fmtNumber(sourceRowOf(group.records)) },
+            { text: fmtNumber(firstDataRow(group.records)) },
             { text: fmtNumber(counts.total) },
             { text: fmtNumber(counts.voice) },
             { text: fmtNumber(counts.sms) },
@@ -242,7 +250,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         gridTable(
           ['#', 'Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son'],
           top.map((row) => [
-            { text: fmtNumber(sourceRowOf(recordsOf(row.number))) },
+            { text: fmtNumber(firstDataRow(recordsOf(row.number))) },
             { text: formatMsisdn(row.number) },
             { text: fmtNumber(row.callCount) },
             { text: fmtNumber(row.smsCount) },
@@ -257,7 +265,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       )
       for (const row of top) {
         const list = recordsOf(row.number)
-        children.push(groupTitle(numberLine(row, list)), gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS))
+        seq += 1
+        children.push(groupTitle(numberLine(seq, row)), gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS))
       }
     }
 
@@ -275,7 +284,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
 
     for (const row of nightRows) {
       const list = recordsOf(row.number, true)
-      children.push(groupTitle(numberLine(row, list)), gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS))
+      seq += 1
+      children.push(groupTitle(numberLine(seq, row)), gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS))
     }
   })
 

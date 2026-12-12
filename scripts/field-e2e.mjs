@@ -213,12 +213,14 @@ try {
     check('Döküm gece kırmızı zemin / uzun sarı zemin', xml.includes('FFD9D9') && xml.includes('FFF2CC'))
     check(
       'Döküm tablo sütunları',
-      ['Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı'].every((item) => text.includes(item)) &&
-        text.includes('# Numara Tür Tarih Saat Süre (sn) Görüşme aralığı')
+      ['Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun'].every((item) =>
+        text.includes(item)
+      ) && text.includes('# Numara Tür Tarih Saat Süre (sn) Görüşme aralığı Gece Uzun')
     )
     check(
       'Döküm numara grubu satırı',
-      /\d+ - Numara: 0500 000 30 01 — \d+ Gece Kaydı \(\d+ arama, \d+ SMS\) · Toplam [\d.]+ sn/.test(text)
+      /1 - Numara: 0500 000 30 01 — \d+ Gece Kaydı \(\d+ arama, \d+ SMS\) · Toplam [\d.]+ sn/.test(text) &&
+        /# Numara Tür Tarih Saat Süre \(sn\) Görüşme aralığı Gece Uzun 1 0500 000 30 01/.test(text)
     )
   }
 
