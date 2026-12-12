@@ -232,8 +232,17 @@ try {
   check('Bulgular: gece kırmızı, uzun sarı', marked.night > 0 && marked.long > 0)
   await clickTab('Gece görüşmeleri')
   check(
-    'Bulgular: gece sekmesi',
-    await multi.evaluate(() => document.body.innerText.includes('Gece görüşmesi yapılan numaralar'))
+    'Bulgular: gece sekmesi gruplu liste',
+    await multi.evaluate(() => {
+      const groups = document.querySelectorAll('tr.group-row').length
+      const nightHeaders = [...document.querySelectorAll('table.data th')].map((th) => th.textContent)
+      return (
+        document.body.innerText.includes('En çok gece görüşmesi yapılan') &&
+        document.body.innerText.includes('Bu numaraların gece görüşmeleri') &&
+        groups > 0 &&
+        nightHeaders.includes('Görüşme aralığı')
+      )
+    })
   )
   await clickTab('En uzun 10 görüşme')
   check(

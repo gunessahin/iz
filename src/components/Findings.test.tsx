@@ -78,7 +78,7 @@ describe('Findings', () => {
     expect(screen.getAllByText('05551112233').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('tab', { name: 'Gece görüşmeleri' }))
-    expect(screen.getByText('Gece görüşmesi yapılan numaralar')).toBeTruthy()
+    expect(screen.getByText('En çok gece görüşmesi yapılan 1 numara')).toBeTruthy()
     expect(screen.getByText('Bu numaraların gece görüşmeleri')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('tab', { name: 'En uzun 10 görüşme' }))
@@ -109,6 +109,37 @@ describe('Findings', () => {
     expect(screen.getByText('02.12.2026 00:30:00 – 00:34:00')).toBeTruthy()
     expect(screen.getByText('240')).toBeTruthy()
     expect(screen.getByText('02.12.2026')).toBeTruthy()
+  })
+
+  it('gece sekmesinde en çok 10 numarayı ve numaraya göre gruplu kayıtları gösterir', () => {
+    const many = Array.from({ length: 12 }, (_, index) => {
+      const hour = String(22 + (index % 2)).padStart(2, '0')
+      return rec({
+        start: `2026-12-0${(index % 5) + 1}T${hour}:30:00.000Z`,
+        counterpart: `0555000${String(index).padStart(4, '0')}`,
+        durationSec: 60 + index,
+        sourceFile: 'c.xlsx'
+      })
+    })
+    const { container } = render(
+      <Findings
+        records={many}
+        criteria={DEFAULT_CRITERIA}
+        timezone="UTC+3"
+        operators={{}}
+        setOperator={() => {}}
+        onBack={() => {}}
+      />
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Gece görüşmeleri' }))
+
+    const tables = [...container.querySelectorAll('table.data')]
+    const topTable = tables[0]
+    expect(topTable.querySelectorAll('tbody tr')).toHaveLength(10)
+    const grouped = tables[1]
+    expect(grouped.querySelectorAll('tr.group-row')).toHaveLength(10)
+    expect(grouped.querySelectorAll('th')).toHaveLength(8)
+    expect(grouped.textContent).toContain('gece görüşmesi')
   })
 
   it('operatör seçimini bildirir ve seçilen operatörü başlıkta gösterir', () => {

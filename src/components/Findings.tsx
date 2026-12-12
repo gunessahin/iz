@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CommunicationRecord } from '../types'
 import { summarize } from '../lib/analyze'
 import {
   LONGEST_CALL_COUNT,
+  NIGHT_TOP_COUNT,
   allCounterpartRows,
   bulguCounts,
   fmtHour,
   isNightRecord,
   longestCallRows,
   nightCounterpartRows,
+  type CounterpartRow,
   type ReportCriteria
 } from '../lib/criteria'
 import { groupBySourceFile, groupLine } from '../lib/group'
@@ -48,13 +50,9 @@ const typeLabel = (record: CommunicationRecord) =>
 
 function RecordList(props: {
   rows: CommunicationRecord[]
-  criteria: ReportCriteria
   timezone: 'UTC' | 'UTC+3'
   visible: number
   onMore: () => void
-  showNumber?: boolean
-  markNight?: boolean
-  markLong?: boolean
   empty: string
 }) {
   const tz = props.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
@@ -62,42 +60,23 @@ function RecordList(props: {
 
   if (!props.rows.length) return <div className="empty">{props.empty}</div>
 
-  const headers = props.showNumber
-    ? ['Başlangıç', 'Numara', 'Yön', 'Tür', 'Süre (sn)']
-    : ['Başlangıç', 'Yön', 'Tür', 'Karşı taraf', 'Süre (sn)']
-
   return (
     <>
       <div className="table-wrap">
         <table className="data">
           <thead>
-            <tr>{headers.map((header) => <th key={header}>{header}</th>)}</tr>
+            <tr>{['Başlangıç', 'Yön', 'Tür', 'Karşı taraf', 'Süre (sn)'].map((header) => <th key={header}>{header}</th>)}</tr>
           </thead>
           <tbody>
-            {shown.map((record) => {
-              const time = fmtDateTime(record.start, tz)
-              const duration = fmtNumber(record.durationSec)
-              const night = props.markNight && isNightRecord(record, props.criteria, tz)
-              const long =
-                props.markLong &&
-                props.criteria.longCallSec > 0 &&
-                record.durationSec > props.criteria.longCallSec
-
-              const cells: ReactNode[] = [
-                night ? <span className="cell-night">{time}</span> : time,
-                ...(props.showNumber ? [record.counterpart || '—'] : []),
-                directionLabel(record),
-                typeLabel(record),
-                ...(props.showNumber ? [] : [record.counterpart || '—']),
-                long ? <span className="cell-long">{duration}</span> : duration
-              ]
-
-              return (
-                <tr key={record.id}>
-                  {cells.map((cell, index) => <td key={index}>{cell}</td>)}
-                </tr>
-              )
-            })}
+            {shown.map((record) => (
+              <tr key={record.id}>
+                <td>{fmtDateTime(record.start, tz)}</td>
+                <td>{directionLabel(record)}</td>
+                <td>{typeLabel(record)}</td>
+                <td>{record.counterpart || '—'}</td>
+                <td>{fmtNumber(record.durationSec)}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -110,6 +89,74 @@ function RecordList(props: {
         )}
       </div>
     </>
+  )
+}
+
+function detailCells(record: CommunicationRecord, criteria: ReportCriteria, tz: string): ReactNode[] {
+  const night = isNightRecord(record, criteria, tz)
+  const long = criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec
+  const time = fmtTime(record.start, tz)
+
+  return [
+    record.counterpart || '—',
+    typeLabel(record),
+    fmtDate(record.start, tz),
+    night ? <span className="cell-night">{time}</span> : time,
+    long ? <span className="cell-long">{fmtNumber(record.durationSec)}</span> : fmtNumber(record.durationSec),
+    fmtRange(record.start, record.durationSec, tz),
+    night ? <span className="cell-night">Evet</span> : '',
+    long ? <span className="cell-long">Evet</span> : ''
+  ]
+}
+
+const DETAIL_HEADERS = [
+  'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun'
+]
+
+function NightGroups(props: {
+  rows: CommunicationRecord[]
+  numbers: CounterpartRow[]
+  criteria: ReportCriteria
+  tz: string
+}) {
+  const byNumber = new Map<string, CommunicationRecord[]>()
+  for (const record of props.rows) {
+    const key = record.counterpart || '—'
+    byNumber.set(key, [...(byNumber.get(key) || []), record])
+  }
+
+  const groups = props.numbers.filter((row) => byNumber.has(row.number))
+  if (!groups.length) return <div className="empty">Gece görüşmesi bulunmuyor.</div>
+
+  return (
+    <div className="table-wrap">
+      <table className="data">
+        <thead>
+          <tr>{DETAIL_HEADERS.map((header) => <th key={header}>{header}</th>)}</tr>
+        </thead>
+        <tbody>
+          {groups.map((row) => {
+            const records = byNumber.get(row.number) || []
+            return (
+              <Fragment key={row.number}>
+                <tr className="group-row">
+                  <td colSpan={DETAIL_HEADERS.length}>
+                    {row.number} · {fmtNumber(records.length)} gece görüşmesi
+                  </td>
+                </tr>
+                {records.map((record) => (
+                  <tr key={record.id}>
+                    {detailCells(record, props.criteria, props.tz).map((cell, index) => (
+                      <td key={index}>{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </Fragment>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -161,7 +208,7 @@ export function Findings(props: Props) {
     const counterparts = allCounterpartRows(group.records, criteria, tz)
     const topNumbers = counterparts.slice(0, TOP_TAB_COUNT)
     const topSet = new Set(topNumbers.map((row) => row.number))
-    const nightNumbers = nightCounterpartRows(group.records, criteria, tz)
+    const nightNumbers = nightCounterpartRows(group.records, criteria, tz).slice(0, NIGHT_TOP_COUNT)
     const nightSet = new Set(nightNumbers.map((row) => row.number))
     const byStart = (a: CommunicationRecord, b: CommunicationRecord) => a.start.localeCompare(b.start)
 
@@ -281,7 +328,6 @@ export function Findings(props: Props) {
             </p>
             <RecordList
               rows={data.records}
-              criteria={props.criteria}
               timezone={props.timezone}
               visible={visible}
               onMore={() => setVisible((value) => value + ROW_PAGE)}
@@ -333,26 +379,8 @@ export function Findings(props: Props) {
               <span className="cell-long">Uzun = Evet</span> {fmtNumber(props.criteria.longCallSec)} sn üzeri
             </p>
             <TableMore
-              headers={['Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']}
-              rows={data.topRecords.map((record) => {
-                const night = isNightRecord(record, props.criteria, tz)
-                const long =
-                  props.criteria.longCallSec > 0 && record.durationSec > props.criteria.longCallSec
-                return [
-                  record.counterpart || '—',
-                  typeLabel(record),
-                  fmtDate(record.start, tz),
-                  night ? <span className="cell-night">{fmtTime(record.start, tz)}</span> : fmtTime(record.start, tz),
-                  long ? (
-                    <span className="cell-long">{fmtNumber(record.durationSec)}</span>
-                  ) : (
-                    fmtNumber(record.durationSec)
-                  ),
-                  fmtRange(record.start, record.durationSec, tz),
-                  night ? <span className="cell-night">Evet</span> : '',
-                  long ? <span className="cell-long">Evet</span> : ''
-                ]
-              })}
+              headers={DETAIL_HEADERS}
+              rows={data.topRecords.map((record) => detailCells(record, props.criteria, tz))}
               visible={visible}
               onMore={() => setVisible((value) => value + ROW_PAGE)}
               empty={`Bu ${TOP_TAB_COUNT} numarayla görüşme bulunmuyor.`}
@@ -362,10 +390,10 @@ export function Findings(props: Props) {
 
         {tab === 'night' && (
           <>
-            <h3>Gece görüşmesi yapılan numaralar</h3>
+            <h3>En çok gece görüşmesi yapılan {Math.min(NIGHT_TOP_COUNT, data.nightNumbers.length)} numara</h3>
             <p className="small" style={{ margin: '0 0 10px' }}>
               Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığında arama veya SMS
-              olan numaralar (gece görüşme sayısına göre).
+              sayısına göre.
             </p>
             <DataTable
               headers={['Numara', 'Gece arama', 'Gece SMS', 'Gece toplam sn']}
@@ -379,16 +407,14 @@ export function Findings(props: Props) {
             />
 
             <h3 style={{ marginTop: 22 }}>Bu numaraların gece görüşmeleri</h3>
-            <p className="small" style={{ margin: '0 0 10px' }}>Yalnızca gece saatine düşen kayıtlar.</p>
-            <RecordList
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              Numaraya göre gruplandı; yalnızca gece saatine düşen kayıtlar.
+            </p>
+            <NightGroups
               rows={data.nightRecords}
+              numbers={data.nightNumbers}
               criteria={props.criteria}
-              timezone={props.timezone}
-              visible={visible}
-              onMore={() => setVisible((value) => value + ROW_PAGE)}
-              showNumber
-              markNight
-              empty="Gece görüşmesi bulunmuyor."
+              tz={tz}
             />
           </>
         )}
