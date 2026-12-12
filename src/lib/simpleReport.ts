@@ -147,7 +147,7 @@ export function textTwips(text: string, size = TABLE_SIZE / 2): number {
   return Math.ceil(em * size * 20)
 }
 
-export function fitColumns(head: string[], body: string[][], flex?: number): number[] {
+export function fitColumns(head: string[], body: string[][], flex?: number, width = PAGE_TEXT_WIDTH): number[] {
   const needed = head.map(
     (header, column) =>
       Math.max(textTwips(header), ...body.map((row) => textTwips(row[column] || '')), 240) + CELL_PADDING
@@ -156,23 +156,23 @@ export function fitColumns(head: string[], body: string[][], flex?: number): num
   if (flex === undefined) {
     const total = needed.reduce((sum, value) => sum + value, 0)
     const widths =
-      total <= PAGE_TEXT_WIDTH
-        ? needed.map((value) => value + Math.round(((PAGE_TEXT_WIDTH - total) * value) / total))
-        : needed.map((value) => Math.max(320, Math.round((value * PAGE_TEXT_WIDTH) / total)))
-    widths[widths.length - 1] += PAGE_TEXT_WIDTH - widths.reduce((sum, value) => sum + value, 0)
+      total <= width
+        ? needed.map((value) => value + Math.round(((width - total) * value) / total))
+        : needed.map((value) => Math.max(320, Math.round((value * width) / total)))
+    widths[widths.length - 1] += width - widths.reduce((sum, value) => sum + value, 0)
     return widths
   }
 
   const others = needed.filter((_, column) => column !== flex)
   const othersTotal = others.reduce((sum, value) => sum + value, 0)
-  const budget = PAGE_TEXT_WIDTH - 1000
+  const budget = width - 1000
   const widths = needed.map(() => 0)
   needed.forEach((value, column) => {
     if (column === flex) return
     widths[column] =
       othersTotal > budget ? Math.max(320, Math.round((value * budget) / othersTotal)) : Math.round(value * 1.2)
   })
-  widths[flex] = PAGE_TEXT_WIDTH - widths.reduce((sum, value) => sum + value, 0)
+  widths[flex] = width - widths.reduce((sum, value) => sum + value, 0)
   return widths
 }
 

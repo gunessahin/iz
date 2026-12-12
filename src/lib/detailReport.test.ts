@@ -171,6 +171,14 @@ describe('generateDetailReportDocx', () => {
     expect(detail).toMatch(/1 0555 111 00 00 Arama 01\.12\.2026 11:00:00 30 11:00:00 – 11:00:30/)
   })
 
+  it('dar sayfa kenar boşluğu ve sayfa genişliğinde tablolar kullanır', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const xml = await docXml(blob)
+
+    expect(xml).toContain('<w:pgMar w:top="900" w:right="850" w:bottom="900" w:left="850"')
+    expect(xml).toContain('<w:tblW w:type="dxa" w:w="10206"/>')
+  })
+
   it('dosya yoksa yalnızca başlık ve künye yazar', async () => {
     const blob = await generateDetailReportDocx({ ...base, records: [] })
     const text = await docText(blob)

@@ -46,12 +46,27 @@ export interface DetailReportInput {
   criteria: ReportCriteria
 }
 
+const PAGE_WIDTH = 11906
+const MARGIN_X = 850
+const MARGIN_Y = 900
+const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2
+
 const NIGHT_FILL = 'FFD9D9'
 const LONG_FILL = 'FFF2CC'
 const TOP_COUNT = 5
 const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
-const DETAIL_WIDTHS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
-const TOP_WIDTHS = [560, 1500, 800, 750, 1100, 750, 750, 1408, 1408]
+const DETAIL_RATIOS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
+const TOP_RATIOS = [560, 1500, 800, 750, 1100, 750, 750, 1408, 1408]
+
+function fitToPage(ratios: number[]): number[] {
+  const total = ratios.reduce((sum, value) => sum + value, 0)
+  const widths = ratios.map((value) => Math.max(280, Math.round((value * CONTENT_WIDTH) / total)))
+  widths[widths.length - 1] += CONTENT_WIDTH - widths.reduce((sum, value) => sum + value, 0)
+  return widths
+}
+
+const DETAIL_WIDTHS = fitToPage(DETAIL_RATIOS)
+const TOP_WIDTHS = fitToPage(TOP_RATIOS)
 
 interface GridCell {
   text: string
@@ -102,10 +117,8 @@ function gridTable(headers: string[], rows: GridCell[][], widths?: number[]): Ta
   const compact = Boolean(widths)
   const size = compact ? NOTE_SIZE : TABLE_SIZE
   const pad = compact ? 10 : 60
-  const columnWidths = widths ?? fitColumns(
-    headers,
-    rows.map((row) => row.map((item) => item.text))
-  )
+  const columnWidths =
+    widths ?? fitColumns(headers, rows.map((row) => row.map((item) => item.text)), undefined, CONTENT_WIDTH)
   const width = columnWidths.reduce((sum, value) => sum + value, 0)
   const height = { value: compact ? 200 : 420, rule: HeightRule.ATLEAST }
 
@@ -322,7 +335,14 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     creator: profile.fullName || 'Bilirkişi',
     title: 'Ayrıntılı Döküm',
     description: 'Bilirkişi raporuna ilişkin ayrıntılı döküm',
-    sections: [{ children }]
+    sections: [
+      {
+        properties: {
+          page: { margin: { top: MARGIN_Y, right: MARGIN_X, bottom: MARGIN_Y, left: MARGIN_X } }
+        },
+        children
+      }
+    ]
   })
 
   return Packer.toBlob(doc)
