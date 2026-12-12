@@ -329,9 +329,10 @@ try {
   )
   check('Bulgular: gece kırmızı, uzun sarı', marked.night > 0 && marked.long > 0)
   check(
-    'Bulgular: anonim dosya düğmesi',
+    'Bulgular: anonim ve ham veri düğmeleri',
     await multi.evaluate(() =>
-      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Anonim dosyayı indir'))
+      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Anonim dosyayı indir')) &&
+      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Ham veriyi indir'))
     )
   )
   await clickTab('Gece görüşmeleri')

@@ -17,6 +17,7 @@ import { groupBySourceFile, groupLine } from '../lib/group'
 import { operatorOf } from '../lib/operator'
 import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
 import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
+import { rawWorkbook } from '../lib/exportRaw'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
 
@@ -195,6 +196,17 @@ export function Findings(props: Props) {
   const group = groups[Math.min(fileIndex, Math.max(groups.length - 1, 0))]
   const summary = summarize(props.records)
 
+  const [anonymized, setAnonymized] = useState<Awaited<ReturnType<typeof anonymizedTable>> | null>(null)
+  useEffect(() => {
+    let alive = true
+    anonymizedTable(props.records, { timeZone: tz })
+      .then((table) => alive && setAnonymized(table))
+      .catch(() => alive && setAnonymized(null))
+    return () => {
+      alive = false
+    }
+  }, [props.records, tz])
+
   const data = useMemo(() => {
     if (!group) return null
     const criteria = props.criteria
@@ -233,12 +245,16 @@ export function Findings(props: Props) {
     )
   }
 
-  const anonymized = useMemo(() => anonymizedTable(props.records, { timeZone: tz }), [props.records, tz])
-
-  function downloadAnonymized() {
-    const blob = anonymizedWorkbook(props.records, { timeZone: tz })
+  async function downloadAnonymized() {
+    const blob = await anonymizedWorkbook(props.records, { timeZone: tz })
     const stamp = new Date().toISOString().slice(0, 10)
     downloadBlob(blob, `Anonim-Kayitlar-${stamp}.xlsx`)
+  }
+
+  function downloadRaw() {
+    const blob = rawWorkbook(group.records, { timeZone: tz })
+    const base = (group.name || 'kayitlar').replace(/\.[^.]+$/, '')
+    downloadBlob(blob, `Ham-Veri-${base}.xlsx`)
   }
 
   const autoOperator = operatorOf(group.records.find((record) => record.msisdn)?.msisdn || '')
@@ -279,20 +295,22 @@ export function Findings(props: Props) {
         }
       >
         <p className="small" style={{ margin: 0 }}>
-          Numaralar takma numaraya çevrilir (kısa numaralar kısa kalır), tarihler {''}
+          Numaralar deterministik takma numaraya çevrilir: aynı numara her oturumda ve her dosyada aynı takma
+          numarayı alır (kısa numaralar kısa kalır), tarihler {''}
           haftanın günü ve saati korunarak {DATE_SHIFT_DAYS} gün geriye kaydırılır, dosya adları
           “Dosya-1, Dosya-2…” olur. IMEI, IMSI, hücre ve IP alanları dosyaya yazılmaz. Aynı numara her
           yerde aynı takma numarayı alır; böylece tablolar birebir tekrar üretilebilir.
         </p>
         <div style={{ marginTop: 12 }}>
           <DataTable
-            headers={anonymized.headers}
-            rows={anonymized.rows.slice(0, 5)}
+            headers={anonymized?.headers || []}
+            rows={(anonymized?.rows || []).slice(0, 5)}
             empty="Henüz kayıt yok."
           />
           <p className="small" style={{ margin: '8px 0 0' }}>
-            Önizleme: ilk {Math.min(5, anonymized.rows.length)} satır · {fmtNumber(anonymized.rows.length)} kayıt ·{' '}
-            {fmtNumber(anonymized.numberCount)} numara takma numaraya çevrildi.
+            Önizleme: ilk {Math.min(5, anonymized?.rows.length || 0)} satır ·{' '}
+            {fmtNumber(anonymized?.rows.length || 0)} kayıt · {fmtNumber(anonymized?.numberCount || 0)} numara takma
+            numaraya çevrildi.
           </p>
         </div>
       </Card>
@@ -317,6 +335,9 @@ export function Findings(props: Props) {
         hint={`Kaynak dosya: ${group.name}`}
         actions={
           <label className="row" style={{ gap: 8 }}>
+            <button className="btn" onClick={downloadRaw}>
+              Ham veriyi indir (XLSX)
+            </button>
             <span className="small">Operatör</span>
             <select
               className="input"

@@ -38,7 +38,8 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - `src/lib/heatmap.ts` / `src/components/Heatmap.tsx` — gün × saat arama yoğunluğu
 - `src/lib/criteria.ts` — rapor ölçütleri (numara sayısı, gece aralığı, uzun görüşme eşiği)
 - `src/lib/cryptoShim.ts` — şifreli Excel için tarayıcı kripto köprüsü
-- `src/lib/anonymize.ts` — paylaşılabilir anonim kayıt çıktısı
+- `src/lib/anonymize.ts` — deterministik takma numaralı anonim çıktı
+- `src/lib/exportRaw.ts` — okunan kayıtların ham Excel çıktısı
 - `src/lib/db.ts` — cihaz içi dosya arşivi
 - `src/App.tsx` — durum, gezinme, otomatik kayıt
 - `public/samples/` — kurgusal örnekler
