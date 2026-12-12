@@ -201,11 +201,17 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
       durationRaw
     }, !mapping.duration)
     const typeRaw = repaired.typeRaw
+    const direction = parseDirection(directionRaw || typeRaw)
+    const lineNumber = normalizeMsisdn(repaired.msisdn)
+    const otherNumber = normalizeMsisdn(repaired.counterpart)
+    // Gelen (MT) kayıtta aranan numara hattın kendisidir; karşı taraf arayandır.
+    const incoming = direction === 'MT' || direction === 'SMS-MT'
+    const swap = incoming && otherNumber && lineNumber && otherNumber !== lineNumber
     records.push({
       id: newId(),
-      msisdn: normalizeMsisdn(repaired.msisdn),
-      counterpart: normalizeMsisdn(repaired.counterpart),
-      direction: parseDirection(directionRaw || typeRaw),
+      msisdn: swap ? otherNumber : lineNumber,
+      counterpart: swap ? lineNumber : otherNumber,
+      direction,
       type: parseRecordType(directionRaw, typeRaw),
       start: dt.iso,
       durationSec: parseDuration(repaired.durationRaw),

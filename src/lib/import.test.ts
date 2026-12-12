@@ -79,6 +79,23 @@ describe('normalizeTable', () => {
     expect(out.records.map((record) => record.durationSec)).toEqual([1717, 582])
   })
 
+  it('gelen kayıtta karşı taraf arayan numaradır', () => {
+    const headers = ['TIP', 'ARAYAN', 'ARANAN', 'YÖNLENDIRME', 'TARIH/SAAT', 'SÜRE']
+    const rows = [
+      ['01', '5393836389', '5321111111', '1', '28/08/2025 23:10:00', '120'],
+      ['02', '5321111111', '5393836389', '1', '28/08/2025 23:20:00', '90']
+    ]
+    const out = normalizeTable(
+      { headers, rows, fileName: 'yon.xlsx', sheetName: 'Sayfa1' },
+      autoMap(headers),
+      { timezone: 'UTC+3', sourceLabel: 'test' }
+    )
+    expect(out.records.map((record) => [record.direction, record.msisdn, record.counterpart])).toEqual([
+      ['MO', '05393836389', '05321111111'],
+      ['MT', '05393836389', '05321111111']
+    ])
+  })
+
   it('süre sütunu boşsa başka sütundan süre uydurmaz', () => {
     const headers = ['TIP', 'ARAYAN', 'ARANAN', 'YÖNLENDIRME', 'TARIH/SAAT', 'SÜRE']
     const out = normalizeTable(
