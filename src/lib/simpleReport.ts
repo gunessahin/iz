@@ -146,7 +146,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Gece görüşmesi en çok olan numaralar', bold: true })] }),
       p(
         `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
-        `en çok görüşülen ${fmtNumber(Math.min(NIGHT_TOP_COUNT, nightRows.length))} numara.`,
+        `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}).`,
         { italic: true }
       ),
       counterpartTable(nightRows)
