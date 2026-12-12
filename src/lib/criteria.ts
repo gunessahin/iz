@@ -5,13 +5,16 @@ export interface ReportCriteria {
   nightStart: number
   nightEnd: number
   longCallSec: number
+  /** Tüm alanları birebir aynı olan satırları tek kayıt say. */
+  dedupeDuplicates: boolean
 }
 
 export const DEFAULT_CRITERIA: ReportCriteria = {
   topCount: 10,
   nightStart: 22,
   nightEnd: 7,
-  longCallSec: 100
+  longCallSec: 100,
+  dedupeDuplicates: true
 }
 
 export const MAX_TOP_COUNT = 50

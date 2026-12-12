@@ -18,7 +18,7 @@ import { operatorOf } from '../lib/operator'
 import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
 import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
 import { rawWorkbook } from '../lib/exportRaw'
-import { checkWorkbook, duplicateGroups } from '../lib/importCheck'
+import { checkWorkbook, dedupeRecords, duplicateGroups } from '../lib/importCheck'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
 
@@ -180,7 +180,11 @@ function GroupedRecords(props: {
 
 export function Findings(props: Props) {
   const tz = props.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
-  const groups = groupBySourceFile(props.records)
+  const analysisRecords = useMemo(
+    () => (props.criteria.dedupeDuplicates ? dedupeRecords(props.records) : props.records),
+    [props.records, props.criteria.dedupeDuplicates]
+  )
+  const groups = groupBySourceFile(analysisRecords)
   const [fileIndex, setFileIndex] = useState(0)
   const [tab, setTab] = useState<TabKey>('records')
   const [visible, setVisible] = useState(ROW_PAGE)
@@ -196,7 +200,7 @@ export function Findings(props: Props) {
   }, [fileIndex, groups.length])
 
   const group = groups[Math.min(fileIndex, Math.max(groups.length - 1, 0))]
-  const summary = summarize(props.records)
+  const summary = summarize(analysisRecords)
 
   const check = useMemo(() => {
     const duplicates = duplicateGroups(props.records)
@@ -280,7 +284,8 @@ export function Findings(props: Props) {
   }
 
   function downloadRaw() {
-    const blob = rawWorkbook(group.records, { timeZone: tz })
+    const all = props.records.filter((record) => (record.sourceFile || 'Dosya') === group.name)
+    const blob = rawWorkbook(all, { timeZone: tz })
     const base = (group.name || 'kayitlar').replace(/\.[^.]+$/, '')
     downloadBlob(blob, `Ham-Veri-${base}.xlsx`)
   }
@@ -306,6 +311,14 @@ export function Findings(props: Props) {
           </button>
         }
       >
+        <p className="small" style={{ margin: '0 0 6px' }}>
+          Sayımlar:{' '}
+          {props.criteria.dedupeDuplicates
+            ? 'birebir aynı satırlar tek kayıt sayılıyor.'
+            : 'dosyadaki tüm satırlar sayılıyor.'}{' '}
+          Değiştirmek için Başla ekranındaki “Rapor ölçütleri” kartını kullanın.
+        </p>
+
         {check.files.map((file) => (
           <p className="small" key={file.item.id} style={{ margin: '0 0 6px' }}>
             <strong>{file.item.name}</strong> · bildirilen {file.declared ? fmtNumber(file.declared) : '—'} · okunan{' '}

@@ -108,7 +108,8 @@ try {
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     check(
       'Rapor bölümleri',
-      ['1. GÖREVLENDİRME KONUSU', '2. İNCELEME MATERYALİ', '3. BULGULAR', '4. SONUÇ'].every((s) => text.includes(s))
+      ['1. GÖREVLENDİRME KONUSU', '2. İNCELEME MATERYALİ', '3. BULGULAR'].every((s) => text.includes(s)) &&
+        /[45]\. SONUÇ/.test(text)
     )
     check(
       'Rapor künyesi',
@@ -161,11 +162,20 @@ try {
         const order = [
           '3. BULGULAR',
           'Arama yoğunluğu (gün × saat)',
-          'En çok görüşülen numaralar',
-          '4. SONUÇ'
-        ].map((heading) => text.indexOf(heading))
+          'En çok görüşülen numaralar'
+        ]
+          .map((heading) => text.indexOf(heading))
+          .concat(text.search(/[45]\. SONUÇ/))
         return order.every((index) => index > -1) && [...order].sort((a, b) => a - b).join() === order.join()
-      })()
+      })(),
+      String(
+        [
+          text.indexOf('3. BULGULAR'),
+          text.indexOf('Arama yoğunluğu (gün × saat)'),
+          text.indexOf('En çok görüşülen numaralar'),
+          text.search(/[45]\. SONUÇ/)
+        ].join(' < ')
+      )
     )
     check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
     check('Rapor gece tablosu (tek numara ilk 5 içinde)', !text.includes('Gece görüşmeleri (ilk 5 numara hariç)'))

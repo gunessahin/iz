@@ -544,7 +544,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       records,
-      criteria: { topCount: 2, nightStart: 0, nightEnd: 6, longCallSec: 30 }
+      criteria: { topCount: 2, nightStart: 0, nightEnd: 6, longCallSec: 30, dedupeDuplicates: true }
     })
     const text = await docText(blob)
 
@@ -560,5 +560,39 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(firstSection).toContain('05551110001')
     expect(firstSection).toContain('05551110002')
     expect(firstSection).not.toContain('05551110003')
+  })
+})
+
+describe('mükerrer kayıtlar', () => {
+  const duplicatePair = [
+    rec({ id: 'a', start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart: '05551110001' }),
+    rec({ id: 'b', start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart: '05551110001' }),
+    rec({ id: 'c', start: '2026-12-01T10:00:00.000Z', durationSec: 30, counterpart: '05551110002' })
+  ]
+
+  it('mükerrer bölümünü ve iki sayıyı yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: duplicatePair,
+      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true }
+    })
+    const text = await docText(blob)
+    expect(text).toContain('MÜKERRER KAYITLAR')
+    expect(text).toContain('tüm alanları birebir aynı olan 1 satır (1 grup)')
+    expect(text).toContain('Dosyadaki toplam satır sayısı 3')
+    expect(text).toContain('geriye 2 farklı kayıt')
+    expect(text).toContain('tek kayıt sayılarak yapılmıştır')
+    expect(text).toContain('5. SONUÇ')
+  })
+
+  it('tek sayma kapalıyken tüm satırları sayar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: duplicatePair,
+      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: false }
+    })
+    const text = await docText(blob)
+    expect(text).toContain('tüm satırlar üzerinden yapılmıştır')
+    expect(text).toContain('toplam 3 kayıt')
   })
 })

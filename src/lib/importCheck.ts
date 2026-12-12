@@ -7,8 +7,10 @@ export interface DuplicateGroup {
   records: CommunicationRecord[]
 }
 
+/** Dosya içinde birebir aynı satırları bulmak için anahtar (dosya adı dahil). */
 function recordKey(record: CommunicationRecord): string {
   return [
+    record.sourceFile || '',
     record.msisdn,
     record.counterpart,
     record.direction,
@@ -22,7 +24,7 @@ function recordKey(record: CommunicationRecord): string {
   ].join('|')
 }
 
-/** Aynı tarih, süre ve numaralarla tekrar eden kayıt grupları (en çok tekrar eden başta). */
+/** Aynı dosyada, aynı tarih, süre ve numaralarla tekrar eden kayıt grupları (en çok tekrar eden başta). */
 export function duplicateGroups(records: CommunicationRecord[]): DuplicateGroup[] {
   const map = new Map<string, CommunicationRecord[]>()
   for (const record of records) {
@@ -35,6 +37,19 @@ export function duplicateGroups(records: CommunicationRecord[]): DuplicateGroup[
     .filter((list) => list.length > 1)
     .map((list) => ({ count: list.length, records: list }))
     .sort((a, b) => b.count - a.count || a.records[0].start.localeCompare(b.records[0].start))
+}
+
+/** Aynı dosyadaki birebir aynı satırların ilkini bırakır; diğer dosyalara dokunmaz. */
+export function dedupeRecords(records: CommunicationRecord[]): CommunicationRecord[] {
+  const seen = new Set<string>()
+  const out: CommunicationRecord[] = []
+  for (const record of records) {
+    const key = recordKey(record)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(record)
+  }
+  return out
 }
 
 const DIRECTION_TEXT: Record<string, string> = {

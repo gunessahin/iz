@@ -407,6 +407,19 @@ export function SimpleFlow(props: Props) {
               }}
             />
           </Field>
+          <Field
+            label="Mükerrer satırlar"
+            help="Tüm alanları birebir aynı olan satırlar tek kayıt sayılır. Rapor bu satırları ayrıca bildirir."
+          >
+            <label className="row" style={{ gap: 8, alignItems: 'center' }}>
+              <input
+                type="checkbox"
+                checked={props.criteria.dedupeDuplicates}
+                onChange={(e) => props.setCriteria({ ...props.criteria, dedupeDuplicates: e.target.checked })}
+              />
+              <span className="small">Birebir aynı satırları tek kayıt say</span>
+            </label>
+          </Field>
           <Field label="Gece görüşmesi başlangıcı">
             <select
               className="select"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord, EvidenceMeta } from '../types'
 import * as XLSX from 'xlsx'
-import { checkWorkbook, duplicateGroups } from './importCheck'
+import { checkWorkbook, dedupeRecords, duplicateGroups } from './importCheck'
 
 function readBlob(blob: Blob): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {
@@ -57,6 +57,18 @@ describe('duplicateGroups', () => {
     ])
     expect(groups).toHaveLength(1)
     expect(groups[0].count).toBe(2)
+  })
+})
+
+describe('dedupeRecords', () => {
+  it('aynı dosyadaki tekrarı atar, farklı dosyadakini korur', () => {
+    const records = [
+      rec({ id: 'a', sourceFile: 'bir.xlsx' }),
+      rec({ id: 'b', sourceFile: 'bir.xlsx' }),
+      rec({ id: 'c', sourceFile: 'iki.xlsx' })
+    ]
+    expect(dedupeRecords(records).map((item) => item.id)).toEqual(['a', 'c'])
+    expect(duplicateGroups(records)).toHaveLength(1)
   })
 })
 

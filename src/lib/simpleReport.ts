@@ -29,6 +29,7 @@ import {
 } from './criteria'
 import { groupBySourceFile, groupLine } from './group'
 import { formatMsisdn, operatorOf } from './operator'
+import { dedupeRecords, duplicateGroups } from './importCheck'
 import { HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap } from './heatmap'
 import { fmtDate, fmtDateTime, fmtDuration, fmtNumber } from './util'
 
@@ -253,8 +254,11 @@ function table(
 export async function generateSimpleReportDocx(input: SimpleReportInput): Promise<Blob> {
   const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
-  const summary = summarize(records)
-  const groups = groupBySourceFile(records)
+  const duplicates = duplicateGroups(records)
+  const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
+  const analysis = criteria.dedupeDuplicates && duplicates.length ? dedupeRecords(records) : records
+  const summary = summarize(analysis)
+  const groups = groupBySourceFile(analysis)
   const singleLine = groups.length === 1 ? groupLine(groups[0]) : ''
   const lineLabel = singleLine && singleLine !== '—' ? singleLine : ''
   const first = summary.first ? fmtDateTime(summary.first, tz) : '—'
@@ -512,10 +516,49 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     children.push(...fileBlocks(group.records, heatmapImages?.[index]))
   })
 
+  if (duplicates.length) {
+    children.push(
+      h('4. Mükerrer kayıtlar', true),
+      p(
+        `Dosyada, tüm alanları birebir aynı olan ${fmtNumber(extraDuplicates)} satır (${fmtNumber(
+          duplicates.length
+        )} grup) bulunmaktadır. Dosyadaki toplam satır sayısı ${fmtNumber(records.length)}; bu satırlar tek kayıt ` +
+        `sayıldığında geriye ${fmtNumber(analysis.length)} farklı kayıt kalmaktadır. ` +
+        (criteria.dedupeDuplicates
+          ? 'Rapordaki sayımlar bu satırlar tek kayıt sayılarak yapılmıştır.'
+          : 'Rapordaki sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır.')
+      ),
+      table(
+        ['Tarih/Saat', 'Arayan', 'Aranan', 'Süre (sn)', 'Adet'],
+        duplicates.slice(0, 20).map((group) => {
+          const record = group.records[0]
+          return [
+            fmtDateTime(record.start, tz),
+            formatMsisdn(record.msisdn) || '—',
+            record.counterpart ? formatMsisdn(record.counterpart) : '—',
+            fmtNumber(record.durationSec),
+            fmtNumber(group.count)
+          ]
+        })
+      ),
+      note(
+        `Aynı tarih, saat, süre ve numaralarla birden fazla kez yer alan satırlar yukarıda gösterilmiştir` +
+          (duplicates.length > 20 ? ' (ilk 20 grup).' : '.') +
+          ' Tamamı, ayrıca düzenlenen kontrol listesinde (Kontrol-Satirlar.xlsx) yer almaktadır. ' +
+          'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden tespit edilememektedir.'
+      )
+    )
+  }
+
   children.push(
-    h('4. Sonuç', true),
+    h(duplicates.length ? '5. Sonuç' : '4. Sonuç', true),
     p(
       `Kayıtlar, ${first} – ${last} aralığında toplam ${fmtNumber(summary.total)} kayıt içermektedir. ` +
+      (duplicates.length
+        ? `(Dosyadaki satır sayısı ${fmtNumber(records.length)}; birebir aynı ${fmtNumber(
+            extraDuplicates
+          )} satır tek kayıt sayılmıştır.) `
+        : '') +
       `Bu kayıtların ${fmtNumber(summary.voice)} adedi sesli görüşme, ${fmtNumber(summary.sms)} adedi SMS, ` +
       `${fmtNumber(summary.data)} adedi veri oturumudur. Toplam görüşme süresi ${fmtDuration(summary.totalDuration)} olarak hesaplanmıştır.`,
       { bold: true }
@@ -523,6 +566,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     p('Bu bulgular yalnızca dosyadaki kayıtlara dayanır; içerik, kimlik veya hukuki nitelendirme hakkında sonuç içermez.'),
     p(
       'Sınırlılık: Kayıtların içeriği incelenmemiştir; yalnızca dosyadaki teknik alanlar değerlendirilmiştir. ' +
+      (duplicates.length
+        ? 'Dosyada birebir aynı alanlara sahip satırlar bulunmaktadır; sayımlarda bu satırlar tek kayıt sayılmıştır. '
+        : '') +
       'Kayıtların doğruluğu dosyaya ve seçilen saat dilimine bağlıdır. Konum veya cihaz bilgisi dosyada yoksa bu yönde ' +
       'değerlendirme yapılmamıştır. Rapor bilirkişi tarafından gözden geçirilip imzalanmalıdır.'
     ),
