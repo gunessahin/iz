@@ -138,7 +138,7 @@ describe('generateDetailReportDocx', () => {
 
     expect(order.every((index) => index > -1)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(text).toContain('Numara: 0555 111 00 00 — 0 gece kaydı (2 arama, 0 SMS) · toplam 90 sn')
+    expect(text).toContain('1 - Numara: 0555 111 00 00 — 0 Gece Kaydı (2 arama, 0 SMS) · Toplam 90 sn')
   })
 
   it('gece bölümünde ilk 5 dışındaki numaraların gece kayıtlarını gruplar', async () => {
@@ -146,18 +146,29 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
     const night = text.slice(text.indexOf('İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'))
 
-    expect(night).toContain('Numara: 0555 999 88 77 — 2 gece kaydı (1 arama, 1 SMS) · toplam 200 sn')
+    expect(night).toContain('1 - Numara: 0555 999 88 77 — 2 Gece Kaydı (1 arama, 1 SMS) · Toplam 200 sn')
     expect(night).toContain('Yalnızca gece saatlerine denk gelen kayıtlar')
     expect(night).not.toContain('0555 111 00 00')
   })
 
-  it('gece saatini kırmızı, uzun görüşmeyi sarı ile işaretler', async () => {
+  it('gece kaydını yumuşak kırmızı zemin, uzun görüşmeyi sarı zemin ile işaretler', async () => {
     const blob = await generateDetailReportDocx({ ...base, records })
     const xml = await docXml(blob)
 
-    expect(xml).toMatch(/<w:color w:val="C00000"\/>[^]{0,80}00:30:00/)
+    expect(xml).toMatch(/<w:shd w:fill="FFD9D9"\/>[^]{0,700}>00:30:00</)
     expect(xml).toMatch(/<w:shd w:fill="FFF2CC"\/>[^]{0,400}>200</)
-    expect(xml).not.toMatch(/<w:color w:val="C00000"\/>[^]{0,80}11:00:00/)
+    expect(xml).not.toMatch(/<w:shd w:fill="FFD9D9"\/>[^]{0,700}>11:00:00</)
+    expect(xml).not.toContain('C00000')
+  })
+
+  it('döküm tablosunda numara, gece ve uzun sütunlarını dosya satır numarasıyla verir', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const text = await docText(blob)
+    const start = text.indexOf('Numara Bazında Döküm')
+    const detail = text.slice(start, start + 400)
+
+    expect(detail).toContain('Numara Tür Tarih Saat Süre (sn) Görüşme aralığı Gece Uzun')
+    expect(detail).toMatch(/1 0555 111 00 00 Arama 01\.12\.2026 11:00:00 30 11:00:00 – 11:00:30/)
   })
 
   it('dosya yoksa yalnızca başlık ve künye yazar', async () => {

@@ -30,7 +30,6 @@ import {
   BORDER_COLOR,
   HEAD_FILL,
   NOTE_SIZE,
-  PAGE_TEXT_WIDTH,
   TABLE_SIZE,
   TEXT_COLOR,
   caseDate,
@@ -47,10 +46,16 @@ export interface DetailReportInput {
   criteria: ReportCriteria
 }
 
-const NIGHT_COLOR = 'C00000'
+const NIGHT_FILL = 'FFD9D9'
 const LONG_FILL = 'FFF2CC'
 const TOP_COUNT = 5
-const DETAIL_HEADERS = ['Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı']
+const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
+const DETAIL_WIDTHS = [520, 1400, 660, 960, 800, 820, 1600, 560, 560]
+
+interface GridCell {
+  text: string
+  fill?: string
+}
 
 function typeLabel(record: CommunicationRecord): string {
   if (record.type === 'VOICE') return 'Arama'
@@ -91,20 +96,21 @@ function groupTitle(text: string): Paragraph {
   })
 }
 
-function gridTable(
-  headers: string[],
-  rows: Array<Array<{ text: string; color?: string; fill?: string }>>
-): Table {
+function gridTable(headers: string[], rows: GridCell[][], widths?: number[]): Table {
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
-  const columnWidths = fitColumns(
+  const compact = Boolean(widths)
+  const size = compact ? NOTE_SIZE : TABLE_SIZE
+  const pad = compact ? 30 : 60
+  const columnWidths = widths ?? fitColumns(
     headers,
     rows.map((row) => row.map((item) => item.text))
   )
-  const height = { value: 420, rule: HeightRule.ATLEAST }
+  const width = columnWidths.reduce((sum, value) => sum + value, 0)
+  const height = { value: compact ? 300 : 420, rule: HeightRule.ATLEAST }
 
   return new Table({
     layout: TableLayoutType.FIXED,
-    width: { size: PAGE_TEXT_WIDTH, type: WidthType.DXA },
+    width: { size: width, type: WidthType.DXA },
     columnWidths,
     borders: {
       top: border,
@@ -119,7 +125,7 @@ function gridTable(
         tableHeader: true,
         height,
         children: headers.map((header, index) =>
-          cell(header, { bold: true, size: TABLE_SIZE, width: columnWidths[index], color: '000000' })
+          cell(header, { bold: true, size, width: columnWidths[index], pad, color: '000000' })
         )
       }),
       ...rows.map(
@@ -127,17 +133,25 @@ function gridTable(
           new TableRow({
             height,
             children: row.map((item, index) =>
-              cell(item.text, {
-                width: columnWidths[index],
-                size: TABLE_SIZE,
-                color: item.color ?? '000000',
-                shade: item.fill
-              })
+              cell(item.text, { width: columnWidths[index], size, pad, color: '000000', shade: item.fill })
             )
           })
       )
     ]
   })
+}
+
+function timeRange(record: CommunicationRecord, tz: string): string {
+  const start = fmtTime(record.start, tz)
+  if (!(record.durationSec > 0)) return start
+  const end = new Date(new Date(record.start).getTime() + record.durationSec * 1000).toISOString()
+  const sameDay = fmtDate(record.start, tz) === fmtDate(end, tz)
+  return `${start} – ${sameDay ? fmtTime(end, tz) : fmtRange(record.start, record.durationSec, tz)}`
+}
+
+function sourceRowOf(list: CommunicationRecord[]): number {
+  const rows = list.map((record) => record.sourceRow).filter((row) => Number.isFinite(row) && row > 0)
+  return rows.length ? Math.min(...rows) : 0
 }
 
 export async function generateDetailReportDocx(input: DetailReportInput): Promise<Blob> {
@@ -146,24 +160,29 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const groups = groupBySourceFile(records)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
-  const detailRows = (list: CommunicationRecord[]): Array<Array<{ text: string; color?: string; fill?: string }>> =>
+  const detailRows = (list: CommunicationRecord[]): GridCell[][] =>
     [...list]
       .sort((a, b) => a.start.localeCompare(b.start))
       .map((record) => {
         const night = isNightRecord(record, criteria, tz)
         const long = criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec
         return [
+          { text: record.sourceRow ? fmtNumber(record.sourceRow) : '—' },
+          { text: formatMsisdn(record.counterpart || '—') },
           { text: typeLabel(record) },
           { text: fmtDate(record.start, tz) },
-          { text: fmtTime(record.start, tz), color: night ? NIGHT_COLOR : undefined },
+          { text: fmtTime(record.start, tz), fill: night ? NIGHT_FILL : undefined },
           { text: fmtNumber(record.durationSec), fill: long ? LONG_FILL : undefined },
-          { text: fmtRange(record.start, record.durationSec, tz) }
+          { text: timeRange(record, tz) },
+          { text: night ? 'Evet' : '', fill: night ? NIGHT_FILL : undefined },
+          { text: long ? 'Evet' : '', fill: long ? LONG_FILL : undefined }
         ]
       })
 
-  const numberLine = (row: CounterpartRow): string =>
-    `Numara: ${formatMsisdn(row.number)} — ${fmtNumber(row.nightCount)} gece kaydı ` +
-    `(${fmtNumber(row.callCount)} arama, ${fmtNumber(row.smsCount)} SMS) · toplam ${fmtNumber(row.totalDuration)} sn`
+  const numberLine = (row: CounterpartRow, list: CommunicationRecord[]): string =>
+    `${fmtNumber(sourceRowOf(list))} - Numara: ${formatMsisdn(row.number)} — ` +
+    `${fmtNumber(row.nightCount)} Gece Kaydı (${fmtNumber(row.callCount)} arama, ${fmtNumber(row.smsCount)} SMS) · ` +
+    `Toplam ${fmtNumber(row.totalDuration)} sn`
 
   const children: Array<Paragraph | Table> = [
     new Paragraph({
@@ -195,18 +214,19 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     const top = counterparts.slice(0, TOP_COUNT)
     const busiest = new Set(counterparts.slice(0, NIGHT_EXCLUDE_TOP).map((row) => row.number))
     const nightRows = nightCounterpartRows(group.records, criteria, tz).filter((row) => !busiest.has(row.number))
+    const recordsOf = (number: string, nightOnly = false) =>
+      group.records.filter(
+        (record) => (record.counterpart || '—') === number && (!nightOnly || isNightRecord(record, criteria, tz))
+      )
 
     children.push(
-      sectionTitle(
-        `${index + 1} — Telefon: ${hat?.number ?? '—'} Operatör: ${hat?.operator ?? '—'}`,
-        index > 0
-      ),
+      sectionTitle(`${index + 1} — Telefon: ${hat?.number ?? '—'} Operatör: ${hat?.operator ?? '—'}`, index > 0),
       para(`Dosya: ${group.name}`, { size: NOTE_SIZE, after: 120 }),
       gridTable(
         ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [
           [
-            { text: '1' },
+            { text: fmtNumber(sourceRowOf(group.records)) },
             { text: fmtNumber(counts.total) },
             { text: fmtNumber(counts.voice) },
             { text: fmtNumber(counts.sms) },
@@ -222,8 +242,9 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     if (top.length) {
       children.push(
         gridTable(
-          ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son'],
+          ['#', 'Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son'],
           top.map((row) => [
+            { text: fmtNumber(sourceRowOf(recordsOf(row.number))) },
             { text: formatMsisdn(row.number) },
             { text: fmtNumber(row.callCount) },
             { text: fmtNumber(row.smsCount) },
@@ -237,8 +258,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         subTitle(`Numara Bazında Döküm — İlk ${top.length}`)
       )
       for (const row of top) {
-        const list = group.records.filter((record) => (record.counterpart || '—') === row.number)
-        children.push(groupTitle(numberLine(row)), gridTable(DETAIL_HEADERS, detailRows(list)))
+        const list = recordsOf(row.number)
+        children.push(groupTitle(numberLine(row, list)), gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS))
       }
     }
 
@@ -255,12 +276,9 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     }
 
     for (const row of nightRows) {
-      const list = group.records.filter(
-        (record) => (record.counterpart || '—') === row.number && isNightRecord(record, criteria, tz)
-      )
-      children.push(groupTitle(numberLine(row)), gridTable(DETAIL_HEADERS, detailRows(list)))
+      const list = recordsOf(row.number, true)
+      children.push(groupTitle(numberLine(row, list)), gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS))
     }
-
   })
 
   const doc = new Document({

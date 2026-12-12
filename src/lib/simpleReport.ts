@@ -132,9 +132,9 @@ export function cell(
 
 export const PAGE_TEXT_WIDTH = 9026
 
-const CELL_PADDING = 160
+export const CELL_PADDING = 160
 
-function textTwips(text: string, size = TABLE_SIZE / 2): number {
+export function textTwips(text: string, size = TABLE_SIZE / 2): number {
   let em = 0
   for (const char of text) {
     if (/[0-9]/.test(char)) em += 0.5

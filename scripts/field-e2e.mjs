@@ -210,10 +210,16 @@ try {
         'İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'
       ].every((item) => text.includes(item))
     )
-    check('Döküm gece kırmızı / uzun sarı', xml.includes('C00000') && xml.includes('FFF2CC'))
+    check('Döküm gece kırmızı zemin / uzun sarı zemin', xml.includes('FFD9D9') && xml.includes('FFF2CC'))
+    check(
+      'Döküm tablo sütunları',
+      ['Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun'].every((item) =>
+        text.includes(item)
+      )
+    )
     check(
       'Döküm numara grubu satırı',
-      /Numara: 0500 000 30 01 — \d+ gece kaydı \(\d+ arama, \d+ SMS\) · toplam [\d.]+ sn/.test(text)
+      /\d+ - Numara: 0500 000 30 01 — \d+ Gece Kaydı \(\d+ arama, \d+ SMS\) · Toplam [\d.]+ sn/.test(text)
     )
   }
 
