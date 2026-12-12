@@ -99,7 +99,12 @@ try {
     check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
     check('Rapor gece tablosu (tek numara ilk tabloda)', !text.includes('Gece görüşmesi en çok olan numaralar'))
     check('Rapor en uzun görüşmeler tablosu', text.includes('En uzun süren görüşmeler') && text.includes('Başlangıç zamanı'))
-    check('Rapor ısı haritası', text.includes('Arama yoğunluğu (gün × saat)') && text.includes('Pazartesi'))
+    check(
+      'Rapor ısı haritası (resim)',
+      text.includes('Arama yoğunluğu (gün × saat)') &&
+        (xml || '').includes('<w:drawing') &&
+        Object.keys(zip.files).some((name) => name.startsWith('word/media/'))
+    )
   }
 
   await page.reload({ waitUntil: 'networkidle2' })

@@ -1,4 +1,4 @@
-import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableLayoutType, TableRow, TextRun, WidthType } from 'docx'
+import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize } from './analyze'
 import {
@@ -11,7 +11,7 @@ import {
   type CounterpartRow,
   type ReportCriteria
 } from './criteria'
-import { DAY_LABELS, HEAT_FILLS, buildHeatmap, heatLevel, type HeatmapData } from './heatmap'
+import { HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap } from './heatmap'
 import { fmtDateTime, fmtDuration, fmtNumber } from './util'
 
 export interface SimpleReportInput {
@@ -21,6 +21,7 @@ export interface SimpleReportInput {
   evidence: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
   criteria: ReportCriteria
+  heatmapImage?: Uint8Array
 }
 
 function h(text: string): Paragraph {
@@ -59,49 +60,8 @@ function table(headers: string[], rows: string[][], widths?: number[], size?: nu
   })
 }
 
-function heatmapTable(data: HeatmapData): Table {
-  const hourWidth = 92 / 24
-  const heatCell = (text: string, level: number): TableCell =>
-    new TableCell({
-      width: { size: hourWidth, type: WidthType.PERCENTAGE },
-      shading: { fill: HEAT_FILLS[level] },
-      children: [
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          children: [new TextRun({ text, size: 12, color: level >= 3 ? 'FFFFFF' : '1B2430' })]
-        })
-      ]
-    })
-
-  return new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    layout: TableLayoutType.FIXED,
-    margins: { left: 20, right: 20, top: 0, bottom: 0 },
-    rows: [
-      new TableRow({
-        tableHeader: true,
-        children: [
-          cell('Gün', { bold: true, width: 8, shade: 'E8EEF6', size: 12 }),
-          ...Array.from({ length: 24 }, (_, hour) =>
-            cell(String(hour).padStart(2, '0'), { bold: true, width: hourWidth, shade: 'E8EEF6', size: 12 })
-          )
-        ]
-      }),
-      ...DAY_LABELS.map(
-        (label, day) =>
-          new TableRow({
-            children: [
-              cell(label, { bold: true, width: 8, size: 12 }),
-              ...data.counts[day].map((value) => heatCell(value ? fmtNumber(value) : '–', heatLevel(value, data.max)))
-            ]
-          })
-      )
-    ]
-  })
-}
-
 export async function generateSimpleReportDocx(input: SimpleReportInput): Promise<Blob> {
-  const { profile, caseInfo, records, evidence, timezone, criteria } = input
+  const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImage } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const summary = summarize(records)
   const first = summary.first ? fmtDateTime(summary.first, tz) : '—'
@@ -212,15 +172,32 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   }
 
   const heat = buildHeatmap(records, tz)
-  if (heat.total > 0) {
+  if (heat.total > 0 && heatmapImage) {
     children.push(
       new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true })] }),
       p(
         `Sesli aramaların gün ve saate göre dağılımı (toplam ${fmtNumber(heat.total)} arama; en yoğun hücrede ${fmtNumber(heat.max)} arama). ` +
-        'Koyu hücreler yoğunluğun yüksek olduğu gün ve saatleri, "–" işareti arama olmayan saatleri gösterir.',
+        'Koyu renkler yoğunluğun yüksek olduğu gün ve saatleri gösterir.',
         { italic: true }
       ),
-      heatmapTable(heat)
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 140 },
+        children: [
+          new ImageRun({
+            data: heatmapImage,
+            transformation: {
+              width: 600,
+              height: Math.round((600 * HEATMAP_HEIGHT) / HEATMAP_WIDTH)
+            },
+            altText: {
+              name: 'Arama yoğunluğu',
+              description: 'Gün ve saat bazında arama yoğunluğu ısı haritası',
+              title: 'Arama yoğunluğu (gün × saat)'
+            }
+          })
+        ]
+      })
     )
   }
 

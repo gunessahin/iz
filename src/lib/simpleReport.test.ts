@@ -49,6 +49,9 @@ async function docTableRows(blob: Blob, firstCell: string): Promise<string[][]> 
     .filter((cells) => cells[0] === firstCell)
 }
 
+const PNG_1PX =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+
 const base = {
   profile: { fullName: 'Örnek Bilirkişi', sicilNo: '1234', title: '', field: '', institution: '' },
   caseInfo: { fileNo: '2026/1', authority: '', parties: '', crimeDate: '', assignmentDate: '', deadlineDays: '', subject: '' },
@@ -145,31 +148,33 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(longest).toContain('01.12.2026 13:00:00')
   })
 
-  it('gün ve saat bazında arama yoğunluğu ısı haritası ekler', async () => {
+  it('gün ve saat bazında arama yoğunluğunu resim olarak ekler', async () => {
     const records = [
       rec({ start: '2026-11-30T07:00:00.000Z' }),
       rec({ start: '2026-11-30T07:30:00.000Z' }),
-      rec({ start: '2026-12-01T09:00:00.000Z' }),
-      rec({ start: '2026-12-01T09:30:00.000Z', type: 'SMS' })
+      rec({ start: '2026-12-01T09:00:00.000Z' })
     ]
-    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records,
+      criteria: DEFAULT_CRITERIA,
+      heatmapImage: Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))
+    })
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
     expect(text).toContain('Arama yoğunluğu (gün × saat)')
-    expect(text).toContain('Pazartesi')
-    expect(text).toContain('Salı')
-    expect(text).toContain('23')
-    expect(xml).toContain('3C6187')
-    expect(xml).toContain('B6CDE4')
+    expect(text).toContain('toplam 3 arama')
+    expect(xml).toContain('<w:drawing')
+    expect(text).not.toMatch(/Gün 00 01 02/)
+    expect(Object.keys(zip.files).some((name) => name.startsWith('word/media/'))).toBe(true)
+  })
 
-    const grid = [...xml.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>/g)]
-      .map((m) => [...m[0].matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)])
-      .find((rows) => rows.length === 8)
-    expect(grid).toBeDefined()
-    const headerCells = [...grid![0][0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)]
-    expect(headerCells).toHaveLength(25)
+  it('resim verilmezse ısı haritası bölümü eklemez', async () => {
+    const blob = await generateSimpleReportDocx({ ...base, records: [rec({ start: '2026-11-30T07:00:00.000Z' })], criteria: DEFAULT_CRITERIA })
+    const text = await docText(blob)
+    expect(text).not.toContain('Arama yoğunluğu (gün × saat)')
   })
 
   it('seçilen ölçütleri tabloya uygular', async () => {

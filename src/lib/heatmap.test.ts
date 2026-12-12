@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord } from '../types'
-import { DAY_LABELS, buildHeatmap, heatLevel } from './heatmap'
+import { DAY_LABELS, buildHeatmap, heatLevel, heatmapSvg } from './heatmap'
 
 const TZ = 'Europe/Istanbul'
 
@@ -95,5 +95,37 @@ describe('heatLevel', () => {
 
   it('en yüksek değer sıfırsa sıfır kademe verir', () => {
     expect(heatLevel(0, 0)).toBe(0)
+  })
+})
+
+describe('heatmapSvg', () => {
+  const data = buildHeatmap(
+    [
+      rec({ start: '2026-11-30T07:00:00.000Z' }),
+      rec({ start: '2026-11-30T07:30:00.000Z' }),
+      rec({ start: '2026-12-01T09:00:00.000Z' })
+    ],
+    TZ
+  )
+
+  it('yedi gün ve yirmi dört saat etiketi çizer', () => {
+    const svg = heatmapSvg(data)
+    expect(svg.startsWith('<svg')).toBe(true)
+    expect(svg.trimEnd().endsWith('</svg>')).toBe(true)
+    for (const label of DAY_LABELS) expect(svg).toContain(`>${label}</text>`)
+    expect(svg.match(/>\d{2}<\/text>/g)).toHaveLength(24)
+  })
+
+  it('hücreleri yoğunluğa göre renklendirir', () => {
+    const svg = heatmapSvg(data)
+    expect(svg).toContain('fill="#3C6187"')
+    expect(svg).toContain('fill="#B6CDE4"')
+    expect(svg).toContain('fill="#F4F6F9"')
+  })
+
+  it('arama sayısını hücreye yazar', () => {
+    const svg = heatmapSvg(data)
+    expect(svg).toContain('>2</text>')
+    expect(svg).toContain('>1</text>')
   })
 })

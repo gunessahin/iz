@@ -58,3 +58,58 @@ export function heatLevel(value: number, max: number): number {
 }
 
 export const HEAT_FILLS = ['F4F6F9', 'DBE6F2', 'B6CDE4', '7EA6C8', '3C6187']
+
+export const HEATMAP_WIDTH = 632
+export const HEATMAP_HEIGHT = 188
+
+export function heatmapSvg(data: HeatmapData): string {
+  const left = 76
+  const cellW = 23
+  const cellH = 20
+  const top = 18
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${HEATMAP_WIDTH}" height="${HEATMAP_HEIGHT}" ` +
+      `viewBox="0 0 ${HEATMAP_WIDTH} ${HEATMAP_HEIGHT}" font-family="Arial, Helvetica, sans-serif">`,
+    `<rect width="${HEATMAP_WIDTH}" height="${HEATMAP_HEIGHT}" fill="#ffffff"/>`
+  ]
+
+  for (let hour = 0; hour < 24; hour++) {
+    parts.push(
+      `<text x="${left + hour * cellW + cellW / 2}" y="${top - 6}" font-size="8" fill="#5b6b7f" ` +
+        `text-anchor="middle">${String(hour).padStart(2, '0')}</text>`
+    )
+  }
+
+  DAY_LABELS.forEach((label, day) => {
+    const y = top + day * cellH
+    parts.push(
+      `<text x="${left - 6}" y="${y + cellH - 6}" font-size="9" fill="#1b2430" text-anchor="end">${label}</text>`
+    )
+    for (let hour = 0; hour < 24; hour++) {
+      const value = data.counts[day][hour]
+      const level = heatLevel(value, data.max)
+      const x = left + hour * cellW
+      parts.push(`<rect x="${x}" y="${y}" width="${cellW - 1}" height="${cellH - 1}" fill="#${HEAT_FILLS[level]}"/>`)
+      if (value > 0) {
+        parts.push(
+          `<text x="${x + (cellW - 1) / 2}" y="${y + cellH - 6}" font-size="8" ` +
+            `fill="${level >= 3 ? '#ffffff' : '#1b2430'}" text-anchor="middle">${value}</text>`
+        )
+      }
+    }
+  })
+
+  const legendY = top + cellH * 7 + 10
+  parts.push(`<text x="${left}" y="${legendY + 8}" font-size="8" fill="#5b6b7f">Az</text>`)
+  HEAT_FILLS.forEach((fill, index) => {
+    parts.push(
+      `<rect x="${left + 22 + index * 14}" y="${legendY}" width="12" height="10" fill="#${fill}" ` +
+        `stroke="#dde3ec" stroke-width="0.5"/>`
+    )
+  })
+  parts.push(
+    `<text x="${left + 22 + HEAT_FILLS.length * 14 + 6}" y="${legendY + 8}" font-size="8" fill="#5b6b7f">Çok</text>`
+  )
+  parts.push('</svg>')
+  return parts.join('')
+}

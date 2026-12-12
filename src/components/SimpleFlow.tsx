@@ -7,6 +7,8 @@ import { parseTextTable } from '../lib/textTable'
 import { generateSimpleReportDocx } from '../lib/simpleReport'
 import { MAX_TOP_COUNT, fmtHour, type ReportCriteria } from '../lib/criteria'
 import { Heatmap } from './Heatmap'
+import { buildHeatmap } from '../lib/heatmap'
+import { heatmapPng } from '../lib/heatmapImage'
 import { downloadBlob, fmtDateTime, fmtNumber, newId, sha256Hex } from '../lib/util'
 import { Badge, Card, Field, Notice } from './ui'
 
@@ -122,13 +124,16 @@ export function SimpleFlow(props: Props) {
     setReportError('')
     setReportDone('')
     try {
+      const tz = props.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
+      const heatmap = buildHeatmap(props.records, tz)
       const blob = await generateSimpleReportDocx({
         profile: props.profile,
         caseInfo: props.caseInfo,
         records: props.records,
         evidence: props.evidence,
         timezone: props.timezone,
-        criteria: props.criteria
+        criteria: props.criteria,
+        heatmapImage: heatmap.total > 0 ? await heatmapPng(heatmap) : undefined
       })
       const safe = (props.caseInfo.fileNo || 'rapor').replace(/[^\w.-]+/g, '_')
       downloadBlob(blob, `Teknik-Inceleme-Raporu-${safe}.docx`)
