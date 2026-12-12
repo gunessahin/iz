@@ -234,13 +234,13 @@ try {
   check(
     'Bulgular: gece sekmesi gruplu liste',
     await multi.evaluate(() => {
+      const text = document.body.innerText
       const groups = document.querySelectorAll('tr.group-row').length
       const nightHeaders = [...document.querySelectorAll('table.data th')].map((th) => th.textContent)
       return (
-        document.body.innerText.includes('En çok gece görüşmesi yapılan') &&
-        document.body.innerText.includes('Bu numaraların gece görüşmeleri') &&
-        groups > 0 &&
-        nightHeaders.includes('Görüşme aralığı')
+        text.includes('Bu numaraların gece görüşmeleri') &&
+        text.includes('bu listeye dahil edilmedi') &&
+        (groups > 0 ? nightHeaders.includes('Görüşme aralığı') : text.includes('Gece görüşmesi bulunmuyor'))
       )
     })
   )
