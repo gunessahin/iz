@@ -78,8 +78,8 @@ describe('Findings', () => {
     expect(screen.getAllByText('05551112233').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('tab', { name: 'Gece görüşmeleri' }))
-    expect(screen.getByText('En çok gece görüşmesi yapılan 1 numara')).toBeTruthy()
     expect(screen.getByText('Bu numaraların gece görüşmeleri')).toBeTruthy()
+    expect(screen.getByText(/En çok görüşülen 5 numara bu listeye dahil edilmedi/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('tab', { name: 'En uzun 10 görüşme' }))
     expect(screen.getAllByText('05551112233').length).toBeGreaterThan(0)
@@ -113,8 +113,8 @@ describe('Findings', () => {
     expect(screen.getByText('02.12.2026')).toBeTruthy()
   })
 
-  it('gece sekmesinde üstte 10 numara, altta tüm gece numaraları gruplu', () => {
-    const many = Array.from({ length: 12 }, (_, index) => {
+  it('gece sekmesinde en çok görüşülen 5 numarayı dışarıda bırakır', () => {
+    const many = Array.from({ length: 18 }, (_, index) => {
       const hour = String(22 + (index % 2)).padStart(2, '0')
       return rec({
         start: `2026-12-0${(index % 5) + 1}T${hour}:30:00.000Z`,
@@ -137,13 +137,13 @@ describe('Findings', () => {
 
     const tables = [...container.querySelectorAll('table.data')]
     expect(tables[0].querySelectorAll('tbody tr')).toHaveLength(10)
-    expect(screen.getByText('10 / 12 numara gösteriliyor')).toBeTruthy()
+    expect(tables[0].textContent).not.toContain('0555000017')
+    expect(screen.getByText('10 / 13 numara gösteriliyor')).toBeTruthy()
     expect(tables[1].querySelectorAll('tr.group-row')).toHaveLength(10)
     expect(tables[1].querySelectorAll('th')).toHaveLength(8)
-    expect(tables[1].textContent).toContain('gece görüşmesi')
 
     fireEvent.click(screen.getByRole('button', { name: 'Daha fazla numara göster' }))
-    expect([...container.querySelectorAll('table.data')][1].querySelectorAll('tr.group-row')).toHaveLength(12)
+    expect([...container.querySelectorAll('table.data')][1].querySelectorAll('tr.group-row')).toHaveLength(13)
   })
 
   it('operatör seçimini bildirir ve seçilen operatörü başlıkta gösterir', () => {

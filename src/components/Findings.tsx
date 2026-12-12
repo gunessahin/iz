@@ -4,6 +4,7 @@ import type { CommunicationRecord } from '../types'
 import { summarize } from '../lib/analyze'
 import {
   LONGEST_CALL_COUNT,
+  NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
   allCounterpartRows,
   bulguCounts,
@@ -202,7 +203,10 @@ export function Findings(props: Props) {
     const counterparts = allCounterpartRows(group.records, criteria, tz)
     const topNumbers = counterparts.slice(0, TOP_TAB_COUNT)
     const topSet = new Set(topNumbers.map((row) => row.number))
-    const nightNumbers = nightCounterpartRows(group.records, criteria, tz)
+    const busiest = new Set(counterparts.slice(0, NIGHT_EXCLUDE_TOP).map((row) => row.number))
+    const nightNumbers = nightCounterpartRows(group.records, criteria, tz).filter(
+      (row) => !busiest.has(row.number)
+    )
     const nightTopNumbers = nightNumbers.slice(0, NIGHT_TOP_COUNT)
     const nightSet = new Set(nightNumbers.map((row) => row.number))
     const byStart = (a: CommunicationRecord, b: CommunicationRecord) => a.start.localeCompare(b.start)
@@ -389,10 +393,14 @@ export function Findings(props: Props) {
 
         {tab === 'night' && (
           <>
-            <h3>En çok gece görüşmesi yapılan {Math.min(NIGHT_TOP_COUNT, data.nightTopNumbers.length)} numara</h3>
+            <h3>
+              {data.nightTopNumbers.length
+                ? `En çok gece görüşmesi yapılan ${Math.min(NIGHT_TOP_COUNT, data.nightTopNumbers.length)} numara`
+                : 'Gece görüşmesi bulunmuyor'}
+            </h3>
             <p className="small" style={{ margin: '0 0 10px' }}>
               Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığında arama veya SMS
-              sayısına göre.
+              sayısına göre. En çok görüşülen {NIGHT_EXCLUDE_TOP} numara bu listeye dahil edilmedi.
             </p>
             <DataTable
               headers={['Numara', 'Gece arama', 'Gece SMS', 'Gece toplam sn']}
