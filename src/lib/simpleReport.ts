@@ -226,8 +226,7 @@ function table(
                   size: TABLE_SIZE,
                   pad,
                   width: columnWidths[index],
-                  color,
-                  shade: HEAD_BG
+                  color
                 })
               )
             })
