@@ -225,7 +225,7 @@ try {
   }))
   check(
     'Bulgular: 5 numara listesi sütunları',
-    ['Numara', 'Tür', 'Tarih', 'Saat', 'Görüşme aralığı', 'Gece', 'Uzun'].every((header) =>
+    ['Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun'].every((header) =>
       marked.headers.includes(header)
     )
   )

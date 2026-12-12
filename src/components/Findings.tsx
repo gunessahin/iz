@@ -333,7 +333,7 @@ export function Findings(props: Props) {
               <span className="cell-long">Uzun = Evet</span> {fmtNumber(props.criteria.longCallSec)} sn üzeri
             </p>
             <TableMore
-              headers={['Numara', 'Tür', 'Tarih', 'Saat', 'Görüşme aralığı', 'Gece', 'Uzun']}
+              headers={['Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']}
               rows={data.topRecords.map((record) => {
                 const night = isNightRecord(record, props.criteria, tz)
                 const long =
@@ -343,6 +343,11 @@ export function Findings(props: Props) {
                   typeLabel(record),
                   fmtDate(record.start, tz),
                   night ? <span className="cell-night">{fmtTime(record.start, tz)}</span> : fmtTime(record.start, tz),
+                  long ? (
+                    <span className="cell-long">{fmtNumber(record.durationSec)}</span>
+                  ) : (
+                    fmtNumber(record.durationSec)
+                  ),
                   fmtRange(record.start, record.durationSec, tz),
                   night ? <span className="cell-night">Evet</span> : '',
                   long ? <span className="cell-long">Evet</span> : ''
