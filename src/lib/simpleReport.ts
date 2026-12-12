@@ -3,7 +3,9 @@ import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from 
 import { summarize } from './analyze'
 import {
   LONGEST_CALL_COUNT,
+  NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
+  bulguCounts,
   fmtHour,
   longestCallRows,
   topCounterpartRows,
@@ -99,19 +101,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       'Kayıtlar tarih/saat, yön, tür ve süre alanlarına göre düzenlenmiş; dosya SHA-256 özeti ile mühürlenmiştir. ' +
       'İnceleme yalnızca dosyadaki kayıtlara dayanır; konuşma veya mesaj içeriği incelenmemiştir.'
     ),
-    h('3. Bulgular'),
-    table(
-      ['Bulgu', 'Değer'],
-      [
-        ['İncelenen kayıt sayısı', fmtNumber(summary.total)],
-        ['İnceleme aralığı', `${first} – ${last}`],
-        ['Toplam görüşme süresi', fmtDuration(summary.totalDuration)],
-        ['Sesli / SMS / Veri', `${fmtNumber(summary.voice)} / ${fmtNumber(summary.sms)} / ${fmtNumber(summary.data)}`],
-        ['Giden / Gelen', `${fmtNumber(summary.mo)} / ${fmtNumber(summary.mt)}`],
-        ['Hat sayısı / karşı taraf sayısı', `${fmtNumber(summary.uniqueHats)} / ${fmtNumber(summary.uniqueCounterparts)}`]
-      ],
-      [62, 38]
-    )
+    h('3. Bulgular')
   ]
 
   const counterpartTable = (rows: CounterpartRow[]) =>
@@ -131,45 +121,29 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       18
     )
 
-  const counterpartRows = topCounterpartRows(records, criteria, tz)
-  if (counterpartRows.length) {
-    children.push(
-      new Paragraph({ spacing: { before: 160, after: 60 }, children: [new TextRun({ text: 'Rapor ölçütlerine göre numara özeti', bold: true })] }),
-      p(
-        `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
-        `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} ve üzeri.`,
-        { italic: true }
-      ),
-      counterpartTable(counterpartRows)
+  const counts = bulguCounts(records, criteria, tz)
+  children.push(
+    table(
+      ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
+      [[
+        fmtNumber(counts.total),
+        fmtNumber(counts.voice),
+        fmtNumber(counts.sms),
+        fmtNumber(counts.data),
+        fmtNumber(counts.night),
+        fmtNumber(counts.long)
+      ]],
+      [20, 16, 14, 14, 16, 20]
+    ),
+    p(
+      `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS sayısı. ` +
+      `Uzun: süresi ${fmtDuration(criteria.longCallSec)} değerini aşan sesli arama sayısı. ` +
+      `İnceleme aralığı ${first} – ${last}; toplam görüşme süresi ${fmtDuration(summary.totalDuration)}; ` +
+      `giden/gelen ${fmtNumber(summary.mo)}/${fmtNumber(summary.mt)}; hat sayısı ${fmtNumber(summary.uniqueHats)}, ` +
+      `karşı taraf sayısı ${fmtNumber(summary.uniqueCounterparts)}.`,
+      { italic: true }
     )
-  }
-
-  const nightRows = topNightRows(records, criteria, tz)
-  if (nightRows.length) {
-    children.push(
-      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Gece görüşmesi en çok olan numaralar', bold: true })] }),
-      p(
-        `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
-        `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; ilk tablodaki numaralar hariç).`,
-        { italic: true }
-      ),
-      counterpartTable(nightRows)
-    )
-  }
-
-  const longestRows = longestCallRows(records)
-  if (longestRows.length) {
-    children.push(
-      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En uzun süren görüşmeler', bold: true })] }),
-      p(`Görüşme süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.`, { italic: true }),
-      table(
-        ['Numara', 'Başlangıç zamanı', 'Süre'],
-        longestRows.map((item) => [item.number, fmtDateTime(item.start, tz), fmtDuration(item.durationSec)]),
-        [30, 42, 28],
-        18
-      )
-    )
-  }
+  )
 
   const heat = buildHeatmap(records, tz)
   if (heat.total > 0 && heatmapImage) {
@@ -198,6 +172,46 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           })
         ]
       })
+    )
+  }
+
+  const counterpartRows = topCounterpartRows(records, criteria, tz)
+  if (counterpartRows.length) {
+    children.push(
+      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En çok görüşülen numaralar', bold: true })] }),
+      p(
+        `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
+        `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} üzeri.`,
+        { italic: true }
+      ),
+      counterpartTable(counterpartRows)
+    )
+  }
+
+  const nightRows = topNightRows(records, criteria, tz)
+  if (nightRows.length) {
+    children.push(
+      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Gece görüşmeleri (ilk 5 numara hariç)', bold: true })] }),
+      p(
+        `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
+        `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç).`,
+        { italic: true }
+      ),
+      counterpartTable(nightRows)
+    )
+  }
+
+  const longestRows = longestCallRows(records)
+  if (longestRows.length) {
+    children.push(
+      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En çok konuşma süresi olan 10 kayıt', bold: true })] }),
+      p(`Konuşma süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.`, { italic: true }),
+      table(
+        ['Numara', 'Başlangıç zamanı', 'Süre'],
+        longestRows.map((item) => [item.number, fmtDateTime(item.start, tz), fmtDuration(item.durationSec)]),
+        [30, 42, 28],
+        18
+      )
     )
   }
 

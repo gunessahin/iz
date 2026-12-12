@@ -16,6 +16,7 @@ export const DEFAULT_CRITERIA: ReportCriteria = {
 
 export const MAX_TOP_COUNT = 50
 export const NIGHT_TOP_COUNT = 10
+export const NIGHT_EXCLUDE_TOP = 5
 export const LONGEST_CALL_COUNT = 10
 
 export interface CounterpartRow {
@@ -46,6 +47,46 @@ export function longestCallRows(records: CommunicationRecord[], limit = LONGEST_
     )
     .slice(0, Math.max(1, limit))
     .map((record) => ({ number: record.counterpart, start: record.start, durationSec: record.durationSec }))
+}
+
+export interface BulguCounts {
+  total: number
+  voice: number
+  sms: number
+  data: number
+  night: number
+  long: number
+}
+
+export function bulguCounts(
+  records: CommunicationRecord[],
+  criteria: ReportCriteria,
+  timeZone: string
+): BulguCounts {
+  let voice = 0
+  let sms = 0
+  let data = 0
+  let night = 0
+  let long = 0
+
+  for (const record of records) {
+    if (record.type === 'VOICE') {
+      voice++
+      if (criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec) long++
+    } else if (record.type === 'SMS') {
+      sms++
+    } else if (record.type === 'DATA') {
+      data++
+    }
+    if (
+      (record.type === 'VOICE' || record.type === 'SMS') &&
+      isNight(hourInZone(record.start, timeZone), criteria.nightStart, criteria.nightEnd)
+    ) {
+      night++
+    }
+  }
+
+  return { total: records.length, voice, sms, data, night, long }
 }
 
 export function fmtHour(hour: number): string {
@@ -87,7 +128,7 @@ function aggregateCounterparts(
     const isSms = record.type === 'SMS'
     if (isVoice) {
       row.callCount++
-      if (criteria.longCallSec > 0 && record.durationSec >= criteria.longCallSec) row.longCount++
+      if (criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec) row.longCount++
     } else if (isSms) {
       row.smsCount++
     }
@@ -103,19 +144,25 @@ function aggregateCounterparts(
   return [...map.values()]
 }
 
+function sortedCounterparts(
+  records: CommunicationRecord[],
+  criteria: ReportCriteria,
+  timeZone: string
+): CounterpartRow[] {
+  return aggregateCounterparts(records, criteria, timeZone).sort(
+    (a, b) =>
+      b.callCount - a.callCount ||
+      b.totalDuration - a.totalDuration ||
+      a.number.localeCompare(b.number)
+  )
+}
+
 export function topCounterpartRows(
   records: CommunicationRecord[],
   criteria: ReportCriteria,
   timeZone: string
 ): CounterpartRow[] {
-  return aggregateCounterparts(records, criteria, timeZone)
-    .sort(
-      (a, b) =>
-        b.callCount - a.callCount ||
-        b.totalDuration - a.totalDuration ||
-        a.number.localeCompare(b.number)
-    )
-    .slice(0, Math.max(1, criteria.topCount))
+  return sortedCounterparts(records, criteria, timeZone).slice(0, Math.max(1, criteria.topCount))
 }
 
 export function topNightRows(
@@ -123,7 +170,11 @@ export function topNightRows(
   criteria: ReportCriteria,
   timeZone: string
 ): CounterpartRow[] {
-  const listed = new Set(topCounterpartRows(records, criteria, timeZone).map((row) => row.number))
+  const listed = new Set(
+    sortedCounterparts(records, criteria, timeZone)
+      .slice(0, NIGHT_EXCLUDE_TOP)
+      .map((row) => row.number)
+  )
   return aggregateCounterparts(records, criteria, timeZone)
     .filter((row) => row.nightCount > 0 && !listed.has(row.number))
     .sort(

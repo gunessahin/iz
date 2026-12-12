@@ -35,17 +35,35 @@ function readArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
   })
 }
 
+function decode(xml: string): string {
+  return xml
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+}
+
 async function docText(blob: Blob): Promise<string> {
   const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
   const xml = (await zip.file('word/document.xml')?.async('string')) || ''
-  return xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  return decode(xml.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ')
+}
+
+async function docRows(blob: Blob): Promise<string[][]> {
+  const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+  const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+  return [...xml.matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)].map((row) =>
+    [...row[0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)].map((c) => decode(c[0].replace(/<[^>]+>/g, '')).trim())
+  )
 }
 
 async function docTableRows(blob: Blob, firstCell: string): Promise<string[][]> {
   const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
   const xml = (await zip.file('word/document.xml')?.async('string')) || ''
   return [...xml.matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)]
-    .map((row) => [...row[0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)].map((c) => c[0].replace(/<[^>]+>/g, '').trim()))
+    .map((row) =>
+      [...row[0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)].map((c) => decode(c[0].replace(/<[^>]+>/g, '')).trim())
+    )
     .filter((cells) => cells[0] === firstCell)
 }
 
@@ -69,7 +87,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
     const text = await docText(blob)
 
-    expect(text).toContain('Rapor ölçütlerine göre numara özeti')
+    expect(text).toContain('En çok görüşülen numaralar')
     expect(text).toContain('en sık görüşülen 10 numara')
     expect(text).toContain('gece 22:00–07:00')
     expect(text).toContain('1 dk 40 sn')
@@ -99,35 +117,84 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     ])
   })
 
-  it('gece görüşmesi en çok olan numaraları ilk tablo dışından verir', async () => {
+  it('bulgular tablosunu toplam kayıt, arama, SMS, veri, gece ve uzun sayılarıyla yazar', async () => {
     const records = [
-      rec({ counterpart: '05550000000', start: '2026-12-01T09:00:00.000Z', durationSec: 30 }),
-      rec({ counterpart: '05550000000', start: '2026-12-01T10:00:00.000Z', durationSec: 30 }),
-      rec({ counterpart: '05550000000', start: '2026-12-01T11:00:00.000Z', durationSec: 30 }),
-      rec({ counterpart: '05550000001', start: '2026-12-01T21:00:00.000Z', durationSec: 30 }),
-      rec({ counterpart: '05550000002', start: '2026-12-01T21:00:00.000Z', durationSec: 30 }),
-      rec({ counterpart: '05550000002', start: '2026-12-01T22:00:00.000Z', durationSec: 30 }),
-      rec({ counterpart: '05550000003', start: '2026-12-01T12:00:00.000Z', durationSec: 30 })
+      rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 }),
+      rec({ start: '2026-12-02T20:30:00.000Z', durationSec: 150 }),
+      rec({ start: '2026-12-02T09:00:00.000Z', type: 'SMS' }),
+      rec({ start: '2026-12-02T10:00:00.000Z', type: 'DATA' })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const rows = await docRows(blob)
+    const headerIndex = rows.findIndex((cells) => cells[0] === 'Toplam kayıt')
+    const header = rows[headerIndex]
+    const row = rows[headerIndex + 1]
+
+    expect(header).toEqual(['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', 'Uzun (> 100 sn)'])
+    expect(row).toEqual(['4', '2', '1', '1', '1', '1'])
+  })
+
+  it('bulgular, ısı haritası, numaralar, gece ve süre sırasını korur', async () => {
+    const records = [
+      ...Array.from({ length: 5 }, (_, i) => [
+        rec({ counterpart: `0555999000${i}`, start: '2026-12-01T09:00:00.000Z', durationSec: 30 }),
+        rec({ counterpart: `0555999000${i}`, start: '2026-12-01T10:00:00.000Z', durationSec: 30 }),
+        rec({ counterpart: `0555999000${i}`, start: '2026-12-01T11:00:00.000Z', durationSec: 30 })
+      ]).flat(),
+      rec({ counterpart: '05559990009', start: '2026-12-02T20:30:00.000Z', durationSec: 150 }),
+      rec({ counterpart: '05559990009', start: '2026-12-02T21:30:00.000Z', durationSec: 60 })
     ]
     const blob = await generateSimpleReportDocx({
       ...base,
       records,
-      criteria: { ...DEFAULT_CRITERIA, topCount: 1 }
+      criteria: DEFAULT_CRITERIA,
+      heatmapImage: Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))
     })
     const text = await docText(blob)
-    const start = text.indexOf('Gece görüşmesi en çok olan numaralar')
+    const order = [
+      '3. Bulgular',
+      'Arama yoğunluğu (gün × saat)',
+      'En çok görüşülen numaralar',
+      'Gece görüşmeleri (ilk 5 numara hariç)',
+      'En çok konuşma süresi olan 10 kayıt',
+      '4. Sonuç'
+    ].map((heading) => text.indexOf(heading))
+
+    expect(order.every((index) => index > -1)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+
+  it('gece görüşmelerini ilk 5 numara dışından verir', async () => {
+    const fillers = Array.from({ length: 4 }, (_, i) => [
+      rec({ counterpart: `0555000001${i}`, start: '2026-12-01T09:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: `0555000001${i}`, start: '2026-12-01T10:00:00.000Z', durationSec: 30 })
+    ]).flat()
+    const records = [
+      rec({ counterpart: '05550000000', start: '2026-12-01T09:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: '05550000000', start: '2026-12-01T10:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: '05550000000', start: '2026-12-01T11:00:00.000Z', durationSec: 30 }),
+      ...fillers,
+      rec({ counterpart: '05550000002', start: '2026-12-01T21:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: '05550000002', start: '2026-12-01T22:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: '05550000003', start: '2026-12-01T21:30:00.000Z', durationSec: 30 }),
+      rec({ counterpart: '05550000004', start: '2026-12-01T12:00:00.000Z', durationSec: 30 })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const text = await docText(blob)
+    const start = text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)')
     expect(start).toBeGreaterThan(-1)
 
-    const night = text.slice(start, text.indexOf('En uzun süren görüşmeler'))
-    expect(night.indexOf('05550000002')).toBeLessThan(night.indexOf('05550000001'))
+    const night = text.slice(start, text.indexOf('En çok konuşma süresi olan 10 kayıt'))
+    expect(night.indexOf('05550000002')).toBeLessThan(night.indexOf('05550000003'))
     expect(night).not.toContain('05550000000')
-    expect(night).not.toContain('05550000003')
+    expect(night).not.toContain('05550000010')
+    expect(night).not.toContain('05550000004')
     for (const header of ['Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme']) {
       expect(night).toContain(header)
     }
   })
 
-  it('en uzun süren görüşmeleri üçüncü tabloda verir', async () => {
+  it('en çok konuşma süresi olan kayıtları son tabloda verir', async () => {
     const records = [
       rec({ counterpart: '05550000001', start: '2026-12-01T09:00:00.000Z', durationSec: 60 }),
       rec({ counterpart: '05550000002', start: '2026-12-01T10:00:00.000Z', durationSec: 900 }),
@@ -135,7 +202,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     ]
     const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
     const text = await docText(blob)
-    const start = text.indexOf('En uzun süren görüşmeler')
+    const start = text.indexOf('En çok konuşma süresi olan 10 kayıt')
     expect(start).toBeGreaterThan(-1)
 
     const longest = text.slice(start)
@@ -192,9 +259,9 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
 
     expect(text).toContain('en sık görüşülen 2 numara')
     expect(text).toContain('gece 00:00–06:00')
-    const startIdx = text.indexOf('Rapor ölçütlerine göre numara özeti')
+    const startIdx = text.indexOf('En çok görüşülen numaralar')
     const nextHeading = Math.min(
-      ...[text.indexOf('Gece görüşmesi en çok olan numaralar'), text.indexOf('En uzun süren görüşmeler')].filter(
+      ...[text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)'), text.indexOf('En çok konuşma süresi olan 10 kayıt')].filter(
         (index) => index > startIdx
       )
     )

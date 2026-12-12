@@ -92,13 +92,30 @@ try {
     check('Rapor yazarı bilirkişi', text.includes('Örnek Bilirkişi') && text.includes('TEST-1234'))
     check('Raporda HTS/56.13 yok', !/HTS|56\.13/.test(text))
     check(
-      'Rapor ölçüt tablosu',
-      ['Rapor ölçütlerine göre numara özeti', 'Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme']
+      'Rapor bulgu tablosu',
+      ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece'].every((item) => text.includes(item)) && /Uzun \(&gt; \d+ sn\)/.test(text)
+    )
+    check(
+      'Rapor numara tablosu',
+      ['En çok görüşülen numaralar', 'Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme']
         .every((item) => text.includes(item))
     )
+    check(
+      'Rapor bölüm sırası',
+      (() => {
+        const order = [
+          '3. Bulgular',
+          'Arama yoğunluğu (gün × saat)',
+          'En çok görüşülen numaralar',
+          'En çok konuşma süresi olan 10 kayıt',
+          '4. Sonuç'
+        ].map((heading) => text.indexOf(heading))
+        return order.every((index) => index > -1) && [...order].sort((a, b) => a - b).join() === order.join()
+      })()
+    )
     check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
-    check('Rapor gece tablosu (tek numara ilk tabloda)', !text.includes('Gece görüşmesi en çok olan numaralar'))
-    check('Rapor en uzun görüşmeler tablosu', text.includes('En uzun süren görüşmeler') && text.includes('Başlangıç zamanı'))
+    check('Rapor gece tablosu (tek numara ilk 5 içinde)', !text.includes('Gece görüşmeleri (ilk 5 numara hariç)'))
+    check('Rapor en uzun görüşmeler tablosu', text.includes('En çok konuşma süresi olan 10 kayıt') && text.includes('Başlangıç zamanı'))
     check(
       'Rapor ısı haritası (resim)',
       text.includes('Arama yoğunluğu (gün × saat)') &&

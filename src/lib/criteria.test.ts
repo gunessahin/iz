@@ -56,11 +56,12 @@ describe('topCounterpartRows', () => {
     expect(row.last).toBe('2026-12-03T09:30:00.000Z')
   })
 
-  it('uzun görüşme eşiğini dahil ederek sayar', () => {
+  it('uzun görüşme eşiğini aşanları sayar', () => {
     const records = [
       rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 100 }),
       rec({ counterpart: 'A', start: '2026-12-01T07:00:00.000Z', durationSec: 99 }),
-      rec({ counterpart: 'A', start: '2026-12-01T08:00:00.000Z', durationSec: 1200 })
+      rec({ counterpart: 'A', start: '2026-12-01T08:00:00.000Z', durationSec: 101 }),
+      rec({ counterpart: 'A', start: '2026-12-01T09:00:00.000Z', durationSec: 1200 })
     ]
     const [row] = topCounterpartRows(records, { ...DEFAULT_CRITERIA, longCallSec: 100 }, TZ)
     expect(row.longCount).toBe(2)
@@ -127,66 +128,67 @@ describe('topCounterpartRows', () => {
 })
 
 describe('topNightRows', () => {
-  const topOnly = { ...DEFAULT_CRITERIA, topCount: 1 }
+  const fillers = Array.from({ length: 5 }, (_, i) => [
+    rec({ counterpart: `F0${i}`, start: '2026-12-01T09:00:00.000Z', durationSec: 10 }),
+    rec({ counterpart: `F0${i}`, start: '2026-12-01T10:00:00.000Z', durationSec: 10 }),
+    rec({ counterpart: `F0${i}`, start: '2026-12-01T11:00:00.000Z', durationSec: 10 })
+  ]).flat()
 
-  it('ilk tabloda yer alan numarayı dışarıda bırakır', () => {
+  it('en çok görüşülen ilk 5 numarayı dışarıda bırakır', () => {
     const records = [
-      rec({ counterpart: 'A', start: '2026-12-01T09:00:00.000Z' }),
-      rec({ counterpart: 'A', start: '2026-12-01T21:00:00.000Z' }),
+      ...fillers,
       rec({ counterpart: 'A', start: '2026-12-01T22:00:00.000Z' }),
       rec({ counterpart: 'B', start: '2026-12-01T21:00:00.000Z' }),
-      rec({ counterpart: 'C', start: '2026-12-01T21:30:00.000Z' }),
-      rec({ counterpart: 'C', start: '2026-12-01T22:30:00.000Z' })
+      rec({ counterpart: 'B', start: '2026-12-01T21:30:00.000Z' })
     ]
-    const first = topCounterpartRows(records, topOnly, TZ).map((r) => r.number)
-    expect(first).toEqual(['A'])
-    expect(topNightRows(records, topOnly, TZ).map((r) => r.number)).toEqual(['C', 'B'])
+    const top = topCounterpartRows(records, DEFAULT_CRITERIA, TZ).map((r) => r.number)
+    expect(top.slice(0, 5)).toEqual(['F00', 'F01', 'F02', 'F03', 'F04'])
+    expect(topNightRows(records, DEFAULT_CRITERIA, TZ).map((r) => r.number)).toEqual(['B', 'A'])
+  })
+
+  it('ilk 5 dışındaki numara ilk tabloda da görünebilir', () => {
+    const records = [
+      ...fillers,
+      rec({ counterpart: 'B', start: '2026-12-01T21:00:00.000Z' }),
+      rec({ counterpart: 'B', start: '2026-12-01T21:30:00.000Z' })
+    ]
+    const wide = { ...DEFAULT_CRITERIA, topCount: 8 }
+    expect(topCounterpartRows(records, wide, TZ).map((r) => r.number)).toContain('B')
+    expect(topNightRows(records, wide, TZ).map((r) => r.number)).toEqual(['B'])
   })
 
   it('gece SMS’ini de sayar', () => {
     const records = [
+      ...fillers,
       rec({ counterpart: 'T', start: '2026-12-01T09:00:00.000Z' }),
-      rec({ counterpart: 'T', start: '2026-12-01T10:00:00.000Z' }),
       rec({ counterpart: 'A', start: '2026-12-01T21:00:00.000Z', durationSec: 20 }),
       rec({ counterpart: 'B', start: '2026-12-01T21:00:00.000Z', type: 'SMS' }),
       rec({ counterpart: 'B', start: '2026-12-01T21:30:00.000Z', type: 'SMS' })
     ]
-    const rows = topNightRows(records, topOnly, TZ)
+    const rows = topNightRows(records, DEFAULT_CRITERIA, TZ)
     expect(rows.map((r) => r.number)).toEqual(['B', 'A'])
     expect(rows[0].nightCount).toBe(2)
   })
 
   it('gece görüşmesi olmayan numarayı listelemez', () => {
     const records = [
+      ...fillers,
       rec({ counterpart: 'T', start: '2026-12-01T09:00:00.000Z' }),
-      rec({ counterpart: 'T', start: '2026-12-01T11:00:00.000Z' }),
       rec({ counterpart: 'A', start: '2026-12-01T10:00:00.000Z' })
     ]
-    expect(topNightRows(records, topOnly, TZ)).toEqual([])
+    expect(topNightRows(records, DEFAULT_CRITERIA, TZ)).toEqual([])
   })
 
   it('en fazla 10 numara döndürür', () => {
     const records = [
-      rec({ counterpart: 'T', start: '2026-12-01T09:00:00.000Z' }),
-      rec({ counterpart: 'T', start: '2026-12-01T10:00:00.000Z' }),
+      ...fillers,
       ...Array.from({ length: 12 }, (_, i) =>
         rec({ counterpart: `N${String(i).padStart(2, '0')}`, start: `2026-12-01T21:${String(i).padStart(2, '0')}:00.000Z` })
       )
     ]
-    expect(topNightRows(records, topOnly, TZ)).toHaveLength(10)
-  })
-
-  it('eşit gece sayısında aramaya, süreye, numaraya göre sıralar', () => {
-    const records = [
-      rec({ counterpart: 'T', start: '2026-12-01T09:00:00.000Z' }),
-      rec({ counterpart: 'T', start: '2026-12-01T10:00:00.000Z' }),
-      rec({ counterpart: 'T', start: '2026-12-01T11:00:00.000Z' }),
-      rec({ counterpart: 'A', start: '2026-12-01T21:00:00.000Z', durationSec: 10 }),
-      rec({ counterpart: 'B', start: '2026-12-01T21:00:00.000Z', durationSec: 90 }),
-      rec({ counterpart: 'C', start: '2026-12-01T21:00:00.000Z', durationSec: 10 }),
-      rec({ counterpart: 'C', start: '2026-12-01T21:30:00.000Z', durationSec: 10 })
-    ]
-    expect(topNightRows(records, topOnly, TZ).map((r) => r.number)).toEqual(['C', 'B', 'A'])
+    const rows = topNightRows(records, DEFAULT_CRITERIA, TZ)
+    expect(rows).toHaveLength(10)
+    expect(rows[0].number).toBe('N00')
   })
 })
 
