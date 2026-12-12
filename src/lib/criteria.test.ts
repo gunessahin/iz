@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord, RecordType } from '../types'
-import { DEFAULT_CRITERIA, fmtHour, longestCallRows, topCounterpartRows, topNightRows } from './criteria'
+import { DEFAULT_CRITERIA, fmtHour, topCounterpartRows, topNightRows } from './criteria'
 
 let seq = 0
 
@@ -189,45 +189,6 @@ describe('topNightRows', () => {
     const rows = topNightRows(records, DEFAULT_CRITERIA, TZ)
     expect(rows).toHaveLength(10)
     expect(rows[0].number).toBe('N00')
-  })
-})
-
-describe('longestCallRows', () => {
-  it('süresi en uzun sesli aramaları azalan sırada verir', () => {
-    const records = [
-      rec({ counterpart: 'A', start: '2026-12-01T10:00:00.000Z', durationSec: 60 }),
-      rec({ counterpart: 'B', start: '2026-12-01T11:00:00.000Z', durationSec: 900 }),
-      rec({ counterpart: 'C', start: '2026-12-01T12:00:00.000Z', durationSec: 300 })
-    ]
-    const rows = longestCallRows(records)
-    expect(rows.map((r) => r.number)).toEqual(['B', 'C', 'A'])
-    expect(rows[0]).toEqual({ number: 'B', start: '2026-12-01T11:00:00.000Z', durationSec: 900 })
-  })
-
-  it('SMS ve süresiz kaydı listelemez', () => {
-    const records = [
-      rec({ counterpart: 'A', start: '2026-12-01T10:00:00.000Z', durationSec: 60 }),
-      rec({ counterpart: 'B', start: '2026-12-01T11:00:00.000Z', type: 'SMS' }),
-      rec({ counterpart: 'C', start: '2026-12-01T12:00:00.000Z', durationSec: 0 })
-    ]
-    expect(longestCallRows(records).map((r) => r.number)).toEqual(['A'])
-  })
-
-  it('eşit sürede önce başlayanı üste alır', () => {
-    const records = [
-      rec({ counterpart: 'A', start: '2026-12-01T12:00:00.000Z', durationSec: 300 }),
-      rec({ counterpart: 'B', start: '2026-12-01T10:00:00.000Z', durationSec: 300 })
-    ]
-    expect(longestCallRows(records).map((r) => r.number)).toEqual(['B', 'A'])
-  })
-
-  it('en fazla 10 görüşme döndürür', () => {
-    const records = Array.from({ length: 14 }, (_, i) =>
-      rec({ counterpart: `N${i}`, start: `2026-12-01T10:${String(i).padStart(2, '0')}:00.000Z`, durationSec: 100 + i })
-    )
-    const rows = longestCallRows(records)
-    expect(rows).toHaveLength(10)
-    expect(rows[0].durationSec).toBe(113)
   })
 })
 

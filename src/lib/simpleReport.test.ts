@@ -359,7 +359,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text).toContain('Kaynak dosya: a.xlsx')
 
     const firstSection = text.slice(firstStart, secondStart)
-    for (const heading of ['Arama yoğunluğu (gün × saat)', 'En çok görüşülen numaralar', 'En çok konuşma süresi olan 10 kayıt']) {
+    for (const heading of ['Arama yoğunluğu (gün × saat)', 'En çok görüşülen numaralar']) {
       expect(firstSection).toContain(heading)
     }
     expect(text.slice(secondStart)).toContain('En çok görüşülen numaralar')
@@ -408,7 +408,6 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       'Arama yoğunluğu (gün × saat)',
       'En çok görüşülen numaralar',
       'Gece görüşmeleri (ilk 5 numara hariç)',
-      'En çok konuşma süresi olan 10 kayıt',
       '4. SONUÇ'
     ].map((heading) => text.indexOf(heading))
 
@@ -418,16 +417,13 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const heatNote = text.indexOf('Sesli aramaların gün ve saate göre dağılımı')
     const counterpartNote = text.indexOf('Ölçütler: en sık görüşülen')
     const nightNote = text.indexOf('aralığındaki arama ve SMS toplamına göre')
-    const longestNote = text.indexOf('Konuşma süresine göre en uzun')
     expect(heatNote).toBeGreaterThan(text.indexOf('Arama yoğunluğu (gün × saat)'))
     expect(counterpartNote).toBeGreaterThan(text.indexOf('Toplam sn'))
     expect(nightNote).toBeGreaterThan(text.indexOf('Toplam sn'))
-    expect(longestNote).toBeGreaterThan(text.indexOf('Süre (sn)'))
-    expect([heatNote, counterpartNote, nightNote, longestNote].sort((a, b) => a - b)).toEqual([
+    expect([heatNote, counterpartNote, nightNote].sort((a, b) => a - b)).toEqual([
       heatNote,
       counterpartNote,
-      nightNote,
-      longestNote
+      nightNote
     ])
 
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
@@ -461,7 +457,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const start = text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)')
     expect(start).toBeGreaterThan(-1)
 
-    const night = text.slice(start, text.indexOf('En çok konuşma süresi olan 10 kayıt'))
+    const night = text.slice(start, text.indexOf('4. SONUÇ'))
     expect(night.indexOf('05550000002')).toBeLessThan(night.indexOf('05550000003'))
     expect(night).not.toContain('05550000000')
     expect(night).not.toContain('05550000010')
@@ -479,37 +475,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(xml).not.toContain('<w:i/>')
   })
 
-  it('numarası olmayan kaydı tire ile gösterir', async () => {
-    const records = [
-      rec({ counterpart: '', start: '2026-12-01T09:00:00.000Z', durationSec: 900 }),
-      rec({ counterpart: '05550000001', start: '2026-12-01T10:00:00.000Z', durationSec: 60 })
-    ]
-    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
-    const text = await docText(blob)
-    const longest = text.slice(text.indexOf('En çok konuşma süresi olan 10 kayıt'))
-    expect(longest).toContain('— 01.12.2026 12:00:00 900')
-  })
 
-  it('en çok konuşma süresi olan kayıtları son tabloda verir', async () => {
-    const records = [
-      rec({ counterpart: '05550000001', start: '2026-12-01T09:00:00.000Z', durationSec: 60 }),
-      rec({ counterpart: '05550000002', start: '2026-12-01T10:00:00.000Z', durationSec: 900 }),
-      rec({ counterpart: '05550000003', start: '2026-12-01T11:00:00.000Z', type: 'SMS' })
-    ]
-    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
-    const text = await docText(blob)
-    const start = text.indexOf('En çok konuşma süresi olan 10 kayıt')
-    expect(start).toBeGreaterThan(-1)
-
-    const longest = text.slice(start)
-    expect(longest).toContain('Numara')
-    expect(longest).toContain('Başlangıç')
-    expect(longest).toContain('Süre (sn)')
-    expect(longest.indexOf('05550000002')).toBeLessThan(longest.indexOf('05550000001'))
-    expect(longest).not.toContain('05550000003')
-    expect(longest).toContain('900')
-    expect(longest).toContain('01.12.2026 13:00:00')
-  })
 
   it('gün ve saat bazında arama yoğunluğunu resim olarak ekler', async () => {
     const records = [
@@ -557,7 +523,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text).toContain('gece 00:00–06:00')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
     const nextHeading = Math.min(
-      ...[text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)'), text.indexOf('En çok konuşma süresi olan 10 kayıt')].filter(
+      ...[text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)'), text.indexOf('4. SONUÇ')].filter(
         (index) => index > startIdx
       )
     )

@@ -18,12 +18,10 @@ import {
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize } from './analyze'
 import {
-  LONGEST_CALL_COUNT,
   NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
   bulguCounts,
   fmtHour,
-  longestCallRows,
   topCounterpartRows,
   topNightRows,
   type CounterpartRow,
@@ -489,24 +487,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       )
     }
 
-    const longestRows = longestCallRows(fileRecords)
-    if (longestRows.length) {
-      blocks.push(
-        new Paragraph({
-          spacing: { before: 200, after: 60 },
-          children: [new TextRun({ text: 'En çok konuşma süresi olan 10 kayıt', bold: true, size: 20, color: '000000' })]
-        }),
-        table(
-          ['Numara', 'Başlangıç', 'Süre (sn)'],
-          longestRows.map((item) => [item.number || '—', fmtDateTime(item.start, tz), fmtNumber(item.durationSec)]),
-          { numbered: true }
-        ),
-        note(
-          `Konuşma süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.` +
-          (longestRows.some((item) => !item.number) ? ' Numarası dosyada bulunmayan kayıtlar "—" ile gösterilir.' : '')
-        )
-      )
-    }
 
     return blocks
   }

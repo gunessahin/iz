@@ -162,7 +162,6 @@ try {
           '3. BULGULAR',
           'Arama yoğunluğu (gün × saat)',
           'En çok görüşülen numaralar',
-          'En çok konuşma süresi olan 10 kayıt',
           '4. SONUÇ'
         ].map((heading) => text.indexOf(heading))
         return order.every((index) => index > -1) && [...order].sort((a, b) => a - b).join() === order.join()
@@ -170,7 +169,6 @@ try {
     )
     check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
     check('Rapor gece tablosu (tek numara ilk 5 içinde)', !text.includes('Gece görüşmeleri (ilk 5 numara hariç)'))
-    check('Rapor en uzun görüşmeler tablosu', text.includes('En çok konuşma süresi olan 10 kayıt') && text.includes('Süre (sn)'))
     check(
       'Rapor ısı haritası (resim)',
       text.includes('Arama yoğunluğu (gün × saat)') &&
@@ -279,7 +277,7 @@ try {
     const section = text.slice(first, second)
     check(
       'Her dosya bölümünde dört analiz',
-      ['Arama yoğunluğu (gün × saat)', 'En çok görüşülen numaralar', 'En çok konuşma süresi olan 10 kayıt']
+      ['Arama yoğunluğu (gün × saat)', 'En çok görüşülen numaralar']
         .every((item) => section.includes(item)) && text.slice(second).includes('En çok görüşülen numaralar')
     )
     check(
@@ -306,7 +304,7 @@ try {
   )
   check(
     'Bulgular: alt sekmeler ve tüm kayıt listesi',
-    ['Tüm kayıtlar', 'Isı haritası', 'En çok konuşulan 5 numara', 'Bu 5 numaranın görüşmeleri', 'Gece görüşmeleri', 'En uzun 10 görüşme']
+    ['Tüm kayıtlar', 'Isı haritası', 'En çok konuşulan 5 numara', 'Bu 5 numaranın görüşmeleri', 'Gece görüşmeleri']
       .every((label) => findings.tabs.includes(label)) && findings.rows > 0 && findings.selected === 2
   )
   const clickTab = (label) =>
@@ -343,11 +341,6 @@ try {
         (groups > 0 ? nightHeaders.includes('Görüşme aralığı') : text.includes('Gece görüşmesi bulunmuyor'))
       )
     })
-  )
-  await clickTab('En uzun 10 görüşme')
-  check(
-    'Bulgular: en uzun görüşme sekmesi',
-    await multi.evaluate(() => document.body.innerText.includes('Süre (sn)'))
   )
   const operatorChanged = await multi.evaluate(() => {
     const select = document.querySelector('.card select')

@@ -3,14 +3,12 @@ import type { ReactNode } from 'react'
 import type { CommunicationRecord } from '../types'
 import { summarize } from '../lib/analyze'
 import {
-  LONGEST_CALL_COUNT,
   NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
   allCounterpartRows,
   bulguCounts,
   fmtHour,
   isNightRecord,
-  longestCallRows,
   nightCounterpartRows,
   type CounterpartRow,
   type ReportCriteria
@@ -26,15 +24,14 @@ const ROW_PAGE = 200
 const GROUP_PAGE = 10
 const OPERATORS = ['Turkcell', 'Vodafone', 'Türk Telekom', 'Diğer']
 
-type TabKey = 'records' | 'heat' | 'top' | 'topRecords' | 'night' | 'longest'
+type TabKey = 'records' | 'heat' | 'top' | 'topRecords' | 'night'
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'records', label: 'Tüm kayıtlar' },
   { key: 'heat', label: 'Isı haritası' },
   { key: 'top', label: `En çok konuşulan ${TOP_TAB_COUNT} numara` },
   { key: 'topRecords', label: `Bu ${TOP_TAB_COUNT} numaranın görüşmeleri` },
-  { key: 'night', label: 'Gece görüşmeleri' },
-  { key: 'longest', label: `En uzun ${LONGEST_CALL_COUNT} görüşme` }
+  { key: 'night', label: 'Gece görüşmeleri' }
 ]
 
 interface Props {
@@ -220,8 +217,7 @@ export function Findings(props: Props) {
       nightRecords: group.records
         .filter((record) => nightSet.has(record.counterpart) && isNightRecord(record, criteria, tz))
         .sort(byStart),
-      records: [...group.records].sort(byStart),
-      longest: longestCallRows(group.records)
+      records: [...group.records].sort(byStart)
     }
   }, [group, props.criteria, tz])
 
@@ -445,22 +441,6 @@ export function Findings(props: Props) {
           </>
         )}
 
-        {tab === 'longest' && (
-          <>
-            <p className="small" style={{ margin: '0 0 10px' }}>
-              Konuşma süresine göre en uzun {Math.min(LONGEST_CALL_COUNT, data.longest.length)} sesli arama.
-            </p>
-            <DataTable
-              headers={['Numara', 'Başlangıç', 'Süre (sn)']}
-              rows={data.longest.map((row) => [
-                row.number || '—',
-                fmtDateTime(row.start, tz),
-                fmtNumber(row.durationSec)
-              ])}
-              empty="Sesli arama bulunmuyor."
-            />
-          </>
-        )}
       </Card>
     </div>
   )
