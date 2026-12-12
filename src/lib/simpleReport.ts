@@ -185,15 +185,14 @@ function table(
     labelBold?: boolean
     pad?: number
     numbered?: boolean
-    tight?: boolean
     flex?: number
     widths?: number[]
     color?: string
   } = {}
 ): Table {
   const withHeader = opts.header !== false
-  const height = { value: opts.tight ? 200 : opts.pad ? 520 : 420, rule: HeightRule.ATLEAST }
-  const pad = opts.tight ? 10 : opts.pad
+  const height = { value: opts.pad ? 520 : 420, rule: HeightRule.ATLEAST }
+  const pad = opts.pad
   const head = opts.numbered ? ['#', ...headers] : headers
   const body = opts.numbered ? rows.map((row, index) => [String(index + 1), ...row]) : rows
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
@@ -412,7 +411,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           fmtNumber(counts.night),
           fmtNumber(counts.long)
         ]],
-        { numbered: true, tight: true }
+        { numbered: true }
       ),
       p(
         `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS sayısı. ` +

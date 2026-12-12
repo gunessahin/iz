@@ -166,6 +166,22 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(xml).toContain('<w:tblW w:type="dxa" w:w="10206"/>')
   })
 
+  it('bulgular özet tablosu diğer tablolarla aynı satır yüksekliğini kullanır', async () => {
+    const records = [
+      rec({ counterpart: '05551112233', start: '2026-12-01T09:00:00.000Z', durationSec: 120 }),
+      rec({ counterpart: '05554445566', start: '2026-12-02T10:00:00.000Z', type: 'SMS' })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, caseInfo, records, criteria: DEFAULT_CRITERIA })
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const rows = xml.split('<w:tr>').slice(1)
+    const summaryRow = rows.find((row) => row.includes('Toplam kayıt')) || ''
+    const counterpartRow = rows.find((row) => row.includes('Toplam sn')) || ''
+    expect(summaryRow).toMatch(/<w:trHeight w:val="420"/)
+    expect(counterpartRow).toMatch(/<w:trHeight w:val="420"/)
+    expect(xml).not.toMatch(/<w:trHeight w:val="200"/)
+  })
+
   it('tablo başlıklarında arka plan zemini kullanmaz', async () => {
     const records = [
       rec({ counterpart: '05551112233', start: '2026-12-01T09:00:00.000Z', durationSec: 120 }),
