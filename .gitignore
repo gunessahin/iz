@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.DS_Store
+.agent_tmp/
+research/
+*.local
+public/tesseract/worker.min.js
+public/tesseract/tesseract-core-*.wasm
+public/tesseract/tesseract-core-*.wasm.js
+public/belgeler/
+release/

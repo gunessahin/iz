@@ -1,0 +1,41 @@
+# Bilirkişi Rapor Asistanı
+
+Bilirkişinin dosyasını bırakıp kısa bir teknik inceleme raporu indirmesini sağlayan, tarayıcı tabanlı ve çevrimdışı çalışabilen sade bir araç.
+
+- **Üç adım:** bilgiler → dosyayı bırak → raporu indir.
+- **Dosya türleri:** Excel (.xlsx/.xls), CSV, PDF, görsel (OCR).
+- **Otomatik:** dosya okunur, kayıtlar alınır; sütun eşleme ekranı yoktur.
+- **Şifreli Excel:** parola bir kez sorulur, saklanmaz.
+- **Rapor:** kısa DOCX; bilirkişinin adı ve sicili ile üretilir.
+- **Gizlilik:** veriler yalnızca cihazda tutulur; sunucu, telemetri ve uzak API yoktur.
+- **Çevrimdışı:** ilk açılıştan sonra internet olmadan çalışır.
+- **Güncelleme:** yeni sürüm hazır olduğunda “Yeni sürüm hazır · Yenile” bildirimi çıkar.
+
+## Geliştirme
+
+```bash
+npm install
+npm run dev        # geliştirme
+npm run test       # birim testleri
+npm run build      # üretim derlemesi (dist/)
+npm run preview    # derlemeyi önizleme
+npm run test:field # uçtan uca akış testi (yerel Chromium gerekir)
+```
+
+## Örnek dosyalar
+
+`public/samples/` altındadır; kurgusaldır:
+
+- `ornek-veri.xlsx` — 380 kayıtlık örnek
+- `ornek-veri-sifreli.xlsx` — aynı dosyanın parola korumalı sürümü (parola `1234`)
+- `ornek-veri.pdf` — 3 kayıtlık PDF örneği
+
+## Yayın
+
+`main` dalına push, GitHub Actions ile test + derleme yapar ve `gh-pages` dalına yayınlar. Pages kaynağı `gh-pages` dalıdır.
+
+## Sınırlılıklar
+
+- PDF’ten kayıt çıkmazsa Excel/CSV önerilir.
+- OCR kalitesi taranmış belge kalitesine bağlıdır.
+- Rapor bilirkişi tarafından gözden geçirilip imzalanmalıdır.

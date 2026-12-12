@@ -1,0 +1,160 @@
+export type Direction = 'MO' | 'MT' | 'SMS-MO' | 'SMS-MT' | 'DATA' | 'UNKNOWN'
+export type RecordType = 'VOICE' | 'SMS' | 'DATA' | 'OTHER'
+
+export interface HtsRecord {
+  id: string
+  msisdn: string
+  counterpart: string
+  direction: Direction
+  type: RecordType
+  start: string
+  durationSec: number
+  cellId: string
+  lac: string
+  mcc: string
+  mnc: string
+  imei: string
+  imsi: string
+  ip: string
+  port: string
+  roaming: boolean
+  sourceRow: number
+}
+
+export interface CellSite {
+  cgi: string
+  mcc: string
+  mnc: string
+  lac: string
+  cid: string
+  lat: number
+  lon: number
+  azimuth?: number
+  name?: string
+}
+
+export interface CgnatRecord {
+  id: string
+  at: string
+  publicIp: string
+  port: string
+  privateIp: string
+  subscriber: string
+}
+
+export interface CgnatMatch {
+  recordId: string
+  cgnatId: string
+  deltaSec: number
+  privateIp: string
+  subscriber: string
+}
+
+export interface ExpertProfile {
+  fullName: string
+  sicilNo: string
+  title: string
+  field: string
+  institution: string
+}
+
+export interface CaseInfo {
+  fileNo: string
+  authority: string
+  parties: string
+  crimeDate: string
+  assignmentDate: string
+  deadlineDays: string
+  subject: string
+}
+
+export interface EvidenceMeta {
+  id: string
+  name: string
+  size: number
+  sha256: string
+  importedAt: string
+  kind: string
+}
+
+export interface ParsedTable {
+  headers: string[]
+  rows: string[][]
+  fileName: string
+  sheetName: string
+}
+
+export interface ImportMapping {
+  msisdn: string
+  counterpart: string
+  date: string
+  time: string
+  duration: string
+  direction: string
+  type: string
+  cellId: string
+  lac: string
+  imei: string
+  imsi: string
+  ip: string
+  port: string
+}
+
+export interface ImportOptions {
+  timezone: 'UTC' | 'UTC+3'
+  sourceLabel: string
+}
+
+export interface ImportResult {
+  records: HtsRecord[]
+  issues: string[]
+}
+
+export type ReportTemplate = 'ceza' | 'hukuk' | 'idare' | 'icra' | 'mutalaa'
+
+export interface ReportCustomSection {
+  id: string
+  title: string
+  body: string
+}
+
+export interface ReportPreset {
+  id: string
+  name: string
+  template: ReportTemplate
+  sections: ReportCustomSection[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TransferProjectEntry {
+  name: string
+  snapshot: ProjectSnapshot
+}
+
+export interface TransferPayload {
+  projects: TransferProjectEntry[]
+  presets: ReportPreset[]
+}
+
+export interface AuditEntry {
+  seq: number
+  at: string
+  action: string
+  detail: string
+  prevHash: string
+  hash: string
+}
+
+export interface ProjectSnapshot {
+  version: number
+  profile: ExpertProfile
+  caseInfo: CaseInfo
+  records: HtsRecord[]
+  cells: CellSite[]
+  cgnat: CgnatRecord[]
+  customSections: ReportCustomSection[]
+  evidence: EvidenceMeta[]
+  audit: AuditEntry[]
+  savedAt: string
+}

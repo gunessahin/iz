@@ -1,0 +1,46 @@
+{
+  "name": "bilirkisi-rapor",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Bilirkişi için sade rapor hazırlama aracı",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/copy-ocr-assets.mjs && tsc --noEmit && vite build && node scripts/check-dist.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:field": "node scripts/field-e2e.mjs"
+  },
+  "dependencies": {
+    "buffer": "^6.0.3",
+    "crypto-js": "^4.2.0",
+    "dexie": "^4.0.8",
+    "docx": "^8.5.0",
+    "events": "^3.3.0",
+    "officecrypto-tool": "^0.0.19",
+    "pdfjs-dist": "^6.5.438",
+    "process": "^0.11.10",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "stream-browserify": "^3.0.0",
+    "tesseract.js": "^7.0.0",
+    "util": "^0.12.5",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.4.8",
+    "@testing-library/react": "^16.0.0",
+    "@types/crypto-js": "^4.2.2",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "jsdom": "^25.0.0",
+    "puppeteer-core": "^26.1.0",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.2",
+    "vite-plugin-pwa": "^0.20.1",
+    "vitest": "^2.0.5",
+    "jszip": "^3.10.1"
+  }
+}

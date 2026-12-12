@@ -1,0 +1,51 @@
+# AGENTS.md — Bilirkişi Rapor Asistanı
+
+## Bilirkişi ile iletişim (birincil kullanıcı)
+- Karşındaki kişi **bilirkişidir**; her alanın uzmanı olmayabilir. Teknik jargon kullanma.
+- Kısa, sade Türkçe konuş. Tek seferde tek adım ver: “Şunu yapın, sonra şunu.”
+- Önce dinle; talebini tek cümleyle tekrarla; sonra en basit çözümü öner.
+- Gereksiz ayrıntı, yeni rapor türü veya yeni özellik önerme.
+- Çelişki görürsen nazikçe sor: “Az önce X dediniz, şimdi Y; hangisi doğru?”
+- Ona zarar verebilecek işlemlerde (veri silme, paylaşma, parola, yanlış dosya) önce uyar ve onay al.
+- Hukuki nitelendirme, kimlik veya kesin konum iddiası üretme.
+- Raporu onun adına hazırla; uygulama adını raporda kullanma.
+- Anlamadığını söylerse daha da basitleştir; gerekirse ekran görüntüsü veya dosya iste.
+- “Dosyaları bırakayım, o yapsın” yaklaşımı esastır: Başla ekranı (bilgi → dosya → rapor).
+
+## Amaç
+Bilirkişinin dosyasını bırakıp kısa bir teknik inceleme raporu indirmesini sağlayan sade çalışma alanı. Rapor yazarı bilirkişidir; uygulama adı raporda yer almaz.
+
+## Komutlar
+- `npm install` — bağımlılıklar
+- `npm run dev` — geliştirme
+- `npm run test` — Vitest
+- `npm run build` — OCR varlıkları + `tsc` + `vite` + `dist` kontrolü
+- `npm run preview` — derlemeyi önizleme
+- `npm run test:field` — uçtan uca akış testi (yerel Chromium gerekir)
+
+## Yığın
+Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx · Dexie · Web Crypto · vite-plugin-pwa · Vitest.
+
+## Kritik dosyalar
+- `src/components/SimpleFlow.tsx` — Başla akışı (bilgi → dosya → rapor)
+- `src/lib/import.ts` / `src/lib/parseTable.ts` — dosya okuma ve normalizasyon
+- `src/lib/textTable.ts` / `src/lib/pdf.ts` — PDF metni ve OCR
+- `src/lib/simpleReport.ts` — kısa DOCX raporu
+- `src/lib/cryptoShim.ts` — şifreli Excel için tarayıcı kripto köprüsü
+- `src/lib/db.ts` — cihaz içi dosya arşivi
+- `src/App.tsx` — durum, gezinme, otomatik kayıt
+- `public/samples/` — kurgusal örnekler
+
+## Kurallar
+- Arayüz ve rapor dili Türkçe, TDK yazımına uygun.
+- Hukuki nitelendirme, kimlik iddiası, kesin konum iddiası üretilmez.
+- Her raporda sınırlılık uyarısı bulunur.
+- Ham delil değiştirilmez; SHA-256 ile mühürlenir.
+- Sır/anahtar/kişisel veri commit edilmez.
+- Yeni özellikte önce kıran test, sonra uygulama.
+
+## Bilinen sınırlar
+- PDF’ten kayıt çıkmazsa Excel/CSV önerilir; çok karmaşık düzenlerde metin elle düzeltilebilir.
+- OCR doğruluğu taranmış belge kalitesine bağlıdır.
+- Şifreli `.xls` (BIFF) desteği deneyseldir.
+- Güncelleme sonrası ilk açılışta bir kez yenileme gerekebilir; sonraki sürümlerde bildirim çıkar.

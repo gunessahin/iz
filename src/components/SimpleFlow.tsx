@@ -1,0 +1,274 @@
+import { useRef, useState } from 'react'
+import type { CaseInfo, EvidenceMeta, ExpertProfile, HtsRecord } from '../types'
+import { autoMap, normalizeTable, parseFile } from '../lib/import'
+import { extractPdf, ocrImage } from '../lib/pdf'
+import { isEncryptedFileError } from '../lib/parseTable'
+import { parseTextTable } from '../lib/textTable'
+import { generateSimpleReportDocx } from '../lib/simpleReport'
+import { downloadBlob, fmtDateTime, fmtNumber, newId, sha256Hex } from '../lib/util'
+import { Badge, Card, Field, Notice } from './ui'
+
+interface Props {
+  profile: ExpertProfile
+  setProfile: (profile: ExpertProfile) => void
+  caseInfo: CaseInfo
+  setCaseInfo: (caseInfo: CaseInfo) => void
+  records: HtsRecord[]
+  evidence: EvidenceMeta[]
+  timezone: 'UTC' | 'UTC+3'
+  onImport: (records: HtsRecord[], meta: EvidenceMeta) => Promise<void> | void
+}
+
+function kindOf(name: string): string {
+  const ext = name.split('.').pop()?.toUpperCase() || 'DOSYA'
+  return ['JPG', 'JPEG', 'PNG', 'WEBP', 'BMP'].includes(ext) ? 'GÖRSEL' : ext
+}
+
+export function SimpleFlow(props: Props) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [status, setStatus] = useState('')
+  const [error, setError] = useState('')
+  const [imported, setImported] = useState<{ name: string; count: number } | null>(null)
+  const [passwordFile, setPasswordFile] = useState<File | null>(null)
+  const [password, setPassword] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const [reportBusy, setReportBusy] = useState(false)
+  const [reportDone, setReportDone] = useState('')
+  const [reportError, setReportError] = useState('')
+
+  const profileOk = Boolean(props.profile.fullName.trim() && props.profile.sicilNo.trim())
+  const ready = profileOk && props.records.length > 0
+
+  async function processFile(file: File, pass?: string) {
+    setBusy(true)
+    setError('')
+    setPasswordError('')
+    setStatus('')
+    setProgress(0)
+    try {
+      let table
+      if (/\.pdf$/i.test(file.name) || file.type.includes('pdf')) {
+        setStatus('PDF okunuyor…')
+        const extracted = await extractPdf(file, setProgress)
+        if (!extracted.text.trim()) {
+          throw new Error('PDF içinden metin çıkarılamadı. Dosyayı Excel veya CSV olarak yükleyin.')
+        }
+        table = parseTextTable(extracted.text, 'auto', file.name)
+      } else if (file.type.startsWith('image/')) {
+        setStatus('Görsel okunuyor…')
+        const extracted = await ocrImage(file, setProgress)
+        if (!extracted.text.trim()) throw new Error('Görselden metin çıkarılamadı. Excel veya PDF deneyin.')
+        table = parseTextTable(extracted.text, 'auto', file.name)
+      } else {
+        setStatus('Dosya okunuyor…')
+        table = await parseFile(file, pass)
+      }
+
+      const result = normalizeTable(table, autoMap(table.headers), {
+        timezone: props.timezone,
+        sourceLabel: file.name
+      })
+      if (!result.records.length) {
+        throw new Error(result.issues[0] || 'Dosyadan kayıt çıkarılamadı. Dosyayı kontrol edin.')
+      }
+
+      const sha256 = await sha256Hex(await file.arrayBuffer())
+      const meta: EvidenceMeta = {
+        id: newId(),
+        name: file.name,
+        size: file.size,
+        sha256,
+        importedAt: new Date().toISOString(),
+        kind: kindOf(file.name)
+      }
+      await props.onImport(result.records, meta)
+      setImported({ name: file.name, count: result.records.length })
+      setPasswordFile(null)
+      setPassword('')
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Dosya okunamadı.'
+      if (isEncryptedFileError(message) && !pass) {
+        setPasswordFile(file)
+        setError(message)
+      } else if (pass) {
+        setPasswordError(message)
+      } else {
+        setError(message)
+      }
+    } finally {
+      setBusy(false)
+      setStatus('')
+      setProgress(0)
+    }
+  }
+
+  async function openWithPassword() {
+    if (!passwordFile) return
+    if (!password.trim()) {
+      setPasswordError('Dosya parolasını girin.')
+      return
+    }
+    await processFile(passwordFile, password)
+  }
+
+  async function downloadReport() {
+    setReportBusy(true)
+    setReportError('')
+    setReportDone('')
+    try {
+      const blob = await generateSimpleReportDocx({
+        profile: props.profile,
+        caseInfo: props.caseInfo,
+        records: props.records,
+        evidence: props.evidence,
+        timezone: props.timezone
+      })
+      const safe = (props.caseInfo.fileNo || 'rapor').replace(/[^\w.-]+/g, '_')
+      downloadBlob(blob, `Teknik-Inceleme-Raporu-${safe}.docx`)
+      setReportDone('Rapor indirildi. Açıp gözden geçirin ve imzalayın.')
+    } catch (e) {
+      setReportError(e instanceof Error ? e.message : 'Rapor üretilemedi.')
+    } finally {
+      setReportBusy(false)
+    }
+  }
+
+  return (
+    <div className="grid">
+      <Notice kind="info">
+        Üç adım: <strong>bilgileri girin, dosyayı bırakın, raporu indirin.</strong> Verileriniz bu cihazdan çıkmaz.
+      </Notice>
+
+      <Card title="1. Bilgiler" hint="Raporun başında bu bilgiler yer alır.">
+        <div className="grid cols-2">
+          <Field label="Ad Soyad">
+            <input className="input" placeholder="Ad Soyad" value={props.profile.fullName}
+              onChange={(e) => props.setProfile({ ...props.profile, fullName: e.target.value })} />
+          </Field>
+          <Field label="Sicil No">
+            <input className="input" placeholder="Bilirkişi sicil numarası" value={props.profile.sicilNo}
+              onChange={(e) => props.setProfile({ ...props.profile, sicilNo: e.target.value })} />
+          </Field>
+          <Field label="Unvan (varsa)">
+            <input className="input" placeholder="Örn. Bilgisayar Mühendisi" value={props.profile.title}
+              onChange={(e) => props.setProfile({ ...props.profile, title: e.target.value })} />
+          </Field>
+          <Field label="Kurum (varsa)">
+            <input className="input" placeholder="Kurum veya adres" value={props.profile.institution}
+              onChange={(e) => props.setProfile({ ...props.profile, institution: e.target.value })} />
+          </Field>
+          <Field label="Dosya No">
+            <input className="input" placeholder="Örn. 2026/123" value={props.caseInfo.fileNo}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, fileNo: e.target.value })} />
+          </Field>
+          <Field label="Görevlendiren Merci (varsa)">
+            <input className="input" placeholder="Mahkeme / savcılık" value={props.caseInfo.authority}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, authority: e.target.value })} />
+          </Field>
+          <Field label="Taraflar (varsa)">
+            <input className="input" placeholder="Taraflar" value={props.caseInfo.parties}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, parties: e.target.value })} />
+          </Field>
+          <Field label="İnceleme Konusu (varsa)">
+            <input className="input" placeholder="İnceleme konusu" value={props.caseInfo.subject}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, subject: e.target.value })} />
+          </Field>
+        </div>
+      </Card>
+
+      <Card title="2. Dosyayı bırak" hint="Excel (.xlsx/.xls), CSV, PDF veya görsel. Dosya otomatik okunur.">
+        <div
+          className="file-drop simple-drop"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            const file = e.dataTransfer.files?.[0]
+            if (file) void processFile(file)
+          }}
+        >
+          <strong>Dosyayı buraya bırakın</strong>
+          <div className="small">veya</div>
+          <button className="btn btn-primary btn-lg" onClick={() => fileRef.current?.click()} disabled={busy}>
+            Dosya seç
+          </button>
+          <div className="small">.xlsx · .xls · .csv · .pdf · görsel</div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".csv,.xlsx,.xls,.pdf,image/*"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void processFile(file)
+              e.currentTarget.value = ''
+            }}
+          />
+        </div>
+
+        {busy && (
+          <div style={{ marginTop: 12 }}>
+            <div className="small">{status || 'İşleniyor…'} %{Math.round(progress * 100)}</div>
+            <div style={{ marginTop: 6, height: 6, background: '#e6ebf2', borderRadius: 999 }}>
+              <div style={{ width: `${Math.max(4, Math.round(progress * 100))}%`, height: '100%', background: 'var(--navy-3)', borderRadius: 999 }} />
+            </div>
+          </div>
+        )}
+
+        {imported && (
+          <div style={{ marginTop: 12 }}>
+            <Notice kind="info">
+              ✓ <strong>{imported.name}</strong> · {imported.count} kayıt alındı.
+            </Notice>
+          </div>
+        )}
+        {error && <div style={{ marginTop: 12 }}><Notice kind="danger">{error}</Notice></div>}
+      </Card>
+
+      {passwordFile && (
+        <Card title="Dosya parolası" hint="Şifreli Excel yalnızca bu işlem için açılır; parola saklanmaz.">
+          <p className="small" style={{ marginTop: 0 }}>{passwordFile.name}</p>
+          <div className="row">
+            <div className="field" style={{ margin: 0, minWidth: 260 }}>
+              <label>Parola</label>
+              <input className="input" type="password" aria-label="Dosya parolası" value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') void openWithPassword() }} />
+            </div>
+            <button className="btn btn-primary" onClick={() => void openWithPassword()} disabled={busy}>Dosyayı aç</button>
+          </div>
+          {passwordError && <div style={{ marginTop: 10 }}><Notice kind="danger">{passwordError}</Notice></div>}
+        </Card>
+      )}
+
+      <Card title="3. Raporu indir" hint="Kısa teknik inceleme raporu.">
+        <div className="row">
+          <button className="btn btn-accent btn-lg" onClick={() => void downloadReport()} disabled={!ready || reportBusy}>
+            {reportBusy ? 'Rapor hazırlanıyor…' : 'Raporu indir (DOCX)'}
+          </button>
+          <Badge kind={props.records.length ? 'ok' : 'warn'}>{fmtNumber(props.records.length)} kayıt</Badge>
+          <Badge kind={profileOk ? 'ok' : 'warn'}>{profileOk ? 'Bilgiler tamam' : 'Ad soyad ve sicil gerekli'}</Badge>
+        </div>
+        {!ready && <p className="small" style={{ marginTop: 8 }}>Rapor için ad soyad, sicil ve en az bir dosya gerekir.</p>}
+        {reportError && <div style={{ marginTop: 10 }}><Notice kind="danger">{reportError}</Notice></div>}
+        {reportDone && <div style={{ marginTop: 10 }}><Notice kind="info">{reportDone}</Notice></div>}
+      </Card>
+
+      {props.evidence.length > 0 && (
+        <Card title="Alınan dosyalar" hint="Her dosya SHA-256 ile mühürlenir.">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {props.evidence.map((item) => (
+              <div key={item.id} className="row" style={{ alignItems: 'baseline' }}>
+                <Badge>{item.kind}</Badge>
+                <span style={{ flex: 1 }}>{item.name}</span>
+                <span className="small">{fmtDateTime(item.importedAt)}</span>
+                <span className="small" title={item.sha256}>{item.sha256.slice(0, 12)}…</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}

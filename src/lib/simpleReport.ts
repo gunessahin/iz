@@ -1,0 +1,163 @@
+import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
+import type { CaseInfo, EvidenceMeta, ExpertProfile, HtsRecord } from '../types'
+import { summarize } from './analyze'
+import { fmtDateTime, fmtDuration, fmtNumber } from './util'
+
+export interface SimpleReportInput {
+  profile: ExpertProfile
+  caseInfo: CaseInfo
+  records: HtsRecord[]
+  evidence: EvidenceMeta[]
+  timezone: 'UTC' | 'UTC+3'
+}
+
+function h(text: string): Paragraph {
+  return new Paragraph({ text, heading: HeadingLevel.HEADING_1, spacing: { before: 240, after: 100 } })
+}
+
+function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Paragraph {
+  return new Paragraph({
+    spacing: { after: 100, line: 276 },
+    children: [new TextRun({ text, bold: opts.bold, italics: opts.italic })]
+  })
+}
+
+function bullet(text: string): Paragraph {
+  return new Paragraph({ text, bullet: { level: 0 }, spacing: { after: 50, line: 276 } })
+}
+
+function cell(text: string, opts: { bold?: boolean; width?: number; shade?: string } = {}): TableCell {
+  return new TableCell({
+    width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
+    shading: opts.shade ? { fill: opts.shade } : undefined,
+    children: [new Paragraph({ children: [new TextRun({ text, bold: opts.bold, size: 20 })] })]
+  })
+}
+
+function table(headers: string[], rows: string[][], widths?: number[]): Table {
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        tableHeader: true,
+        children: headers.map((header, i) => cell(header, { bold: true, width: widths?.[i], shade: 'E8EEF6' }))
+      }),
+      ...rows.map((row) => new TableRow({ children: row.map((value, i) => cell(value, { width: widths?.[i] })) }))
+    ]
+  })
+}
+
+export async function generateSimpleReportDocx(input: SimpleReportInput): Promise<Blob> {
+  const { profile, caseInfo, records, evidence, timezone } = input
+  const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
+  const summary = summarize(records)
+  const first = summary.first ? fmtDateTime(summary.first, tz) : '—'
+  const last = summary.last ? fmtDateTime(summary.last, tz) : '—'
+
+  const children: Array<Paragraph | Table> = [
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 60 },
+      children: [new TextRun({ text: 'TEKNİK İNCELEME RAPORU', bold: true, size: 32 })]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 220 },
+      children: [new TextRun({ text: 'Dosya kapsamında yapılan teknik inceleme', size: 22 })]
+    }),
+    table(
+      ['Dosya no', 'Taraflar', 'Bilirkişi', 'Rapor tarihi'],
+      [[
+        caseInfo.fileNo || '—',
+        caseInfo.parties || '—',
+        `${profile.fullName || '—'} · Sicil ${profile.sicilNo || '—'}`,
+        fmtDateTime(new Date().toISOString(), tz)
+      ]],
+      [22, 30, 30, 18]
+    ),
+    h('1. Konu ve Kapsam'),
+    p(caseInfo.subject || 'Dosya kapsamında sunulan kayıtların teknik incelemesi.'),
+    p(
+      `İnceleme, dosyada yer alan ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. ` +
+      `Kayıtların tarih aralığı ${first} – ${last} olarak tespit edilmiştir.`
+    ),
+    h('2. İnceleme Yöntemi'),
+    p(
+      'Kayıtlar tarih/saat, yön, tür ve süre alanlarına göre düzenlenmiş; dosya SHA-256 özeti ile mühürlenmiştir. ' +
+      'İnceleme yalnızca dosyadaki kayıtlara dayanır; konuşma veya mesaj içeriği incelenmemiştir.'
+    ),
+    h('3. Bulgular'),
+    table(
+      ['Bulgu', 'Değer'],
+      [
+        ['İncelenen kayıt sayısı', fmtNumber(summary.total)],
+        ['İnceleme aralığı', `${first} – ${last}`],
+        ['Toplam görüşme süresi', fmtDuration(summary.totalDuration)],
+        ['Sesli / SMS / Veri', `${fmtNumber(summary.voice)} / ${fmtNumber(summary.sms)} / ${fmtNumber(summary.data)}`],
+        ['Giden / Gelen', `${fmtNumber(summary.mo)} / ${fmtNumber(summary.mt)}`],
+        ['Hat sayısı / karşı taraf sayısı', `${fmtNumber(summary.uniqueHats)} / ${fmtNumber(summary.uniqueCounterparts)}`]
+      ],
+      [62, 38]
+    )
+  ]
+
+  if (summary.topCounterparts.length) {
+    children.push(
+      new Paragraph({ spacing: { before: 160, after: 80 }, children: [new TextRun({ text: 'En sık iletişim kurulan numaralar', bold: true })] }),
+      table(
+        ['Karşı taraf', 'Kayıt', 'Süre', 'İlk', 'Son'],
+        summary.topCounterparts.slice(0, 10).map((item) => [
+          item.number,
+          fmtNumber(item.count),
+          fmtDuration(item.duration),
+          fmtDateTime(item.first, tz),
+          fmtDateTime(item.last, tz)
+        ]),
+        [24, 12, 16, 24, 24]
+      )
+    )
+  }
+
+  children.push(
+    h('4. Sonuç'),
+    p(
+      `Kayıtlar, ${first} – ${last} aralığında toplam ${fmtNumber(summary.total)} kayıt içermektedir. ` +
+      `Bu kayıtların ${fmtNumber(summary.voice)} adedi sesli görüşme, ${fmtNumber(summary.sms)} adedi SMS, ` +
+      `${fmtNumber(summary.data)} adedi veri oturumudur. Toplam görüşme süresi ${fmtDuration(summary.totalDuration)} olarak hesaplanmıştır.`,
+      { bold: true }
+    ),
+    p('Bu bulgular yalnızca dosyadaki kayıtlara dayanır; içerik, kimlik veya hukuki nitelendirme hakkında sonuç içermez.'),
+    h('5. Sınırlılıklar'),
+    bullet('Kayıtların içeriği incelenmemiştir; yalnızca dosyadaki teknik alanlar değerlendirilmiştir.'),
+    bullet('Kayıtların doğruluğu dosyaya ve seçilen saat dilimine bağlıdır.'),
+    bullet('Konum veya cihaz bilgisi dosyada yoksa bu yönde değerlendirme yapılmamıştır.'),
+    bullet('Rapor bilirkişi tarafından gözden geçirilip imzalanmalıdır.')
+  )
+
+  if (evidence.length) {
+    children.push(
+      h('6. Delil Özeti'),
+      table(
+        ['Dosya', 'SHA-256', 'İçe aktarma'],
+        evidence.map((item) => [item.name, item.sha256, fmtDateTime(item.importedAt, tz)]),
+        [30, 45, 25]
+      )
+    )
+  }
+
+  children.push(
+    new Paragraph({
+      spacing: { before: 320 },
+      children: [new TextRun({ text: `${profile.fullName || ''}${profile.title ? ` · ${profile.title}` : ''}`, bold: true })]
+    }),
+    new Paragraph({ children: [new TextRun({ text: `Sicil no: ${profile.sicilNo || '—'}` })] })
+  )
+
+  const doc = new Document({
+    creator: profile.fullName || 'Bilirkişi',
+    title: 'Teknik İnceleme Raporu',
+    description: 'Dosya kapsamında teknik inceleme',
+    sections: [{ children }]
+  })
+  return Packer.toBlob(doc)
+}

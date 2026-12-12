@@ -1,0 +1,89 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import puppeteer from 'puppeteer-core'
+import JSZip from 'jszip'
+
+const url = process.argv[2] || 'http://127.0.0.1:4300/'
+const downloadDir = '/tmp/bilirkisi-rapor'
+fs.rmSync(downloadDir, { recursive: true, force: true })
+fs.mkdirSync(downloadDir, { recursive: true })
+
+let failures = 0
+function check(name, ok, detail = '') {
+  if (!ok) failures++
+  console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`)
+}
+
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] })
+
+async function newPage() {
+  const context = await browser.createBrowserContext()
+  const page = await context.newPage()
+  const client = await page.createCDPSession()
+  await client.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir })
+  page.on('pageerror', (e) => console.log('PAGE ERROR:', e.message))
+  await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 })
+  return page
+}
+
+const clickText = async (page, text) => {
+  await page.evaluate((value) => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.trim() === value)
+      || [...document.querySelectorAll('button')].find((item) => item.textContent?.includes(value))
+    button?.click()
+  }, text)
+}
+const upload = async (page, file) => {
+  const input = await page.$('input[type=file]')
+  await input.uploadFile(file)
+}
+
+try {
+  const page = await newPage()
+  check('Başla ekranı', (await page.evaluate(() => document.querySelector('h1')?.textContent)) === 'Başla')
+  await page.type('input[placeholder="Ad Soyad"]', 'Örnek Bilirkişi')
+  await page.type('input[placeholder="Bilirkişi sicil numarası"]', 'TEST-1234')
+  await page.type('input[placeholder="Örn. 2026/123"]', '2026/1')
+  await upload(page, 'public/samples/ornek-veri.xlsx')
+  await page.waitForFunction(() => document.body.innerText.includes('380 kayıt alındı'), { timeout: 30000 })
+  check('Excel otomatik alındı', true, '380 kayıt')
+
+  await clickText(page, 'Raporu indir')
+  let docx = ''
+  for (let i = 0; i < 60 && !docx; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const found = fs.readdirSync(downloadDir).find((f) => f.startsWith('Teknik-Inceleme-Raporu-') && f.endsWith('.docx'))
+    if (found) docx = path.join(downloadDir, found)
+  }
+  check('Rapor indirildi', Boolean(docx), docx ? path.basename(docx) : 'yok')
+  if (docx) {
+    const zip = await JSZip.loadAsync(fs.readFileSync(docx))
+    const xml = await zip.file('word/document.xml')?.async('string')
+    const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    check('Rapor bölümleri', ['1. Konu ve Kapsam', '2. İnceleme Yöntemi', '3. Bulgular', '4. Sonuç', '5. Sınırlılıklar', '6. Delil Özeti'].every((s) => text.includes(s)))
+    check('Rapor 380 kayıt', text.includes('380'))
+    check('Rapor yazarı bilirkişi', text.includes('Örnek Bilirkişi') && text.includes('TEST-1234'))
+    check('Raporda HTS/56.13 yok', !/HTS|56\.13/.test(text))
+  }
+  await page.browserContext().close()
+
+  const enc = await newPage()
+  await upload(enc, 'public/samples/ornek-veri-sifreli.xlsx')
+  await enc.waitForFunction(() => document.body.innerText.includes('Dosya parolası'), { timeout: 30000 })
+  await enc.type('input[aria-label="Dosya parolası"]', '1234')
+  await clickText(enc, 'Dosyayı aç')
+  await enc.waitForFunction(() => document.body.innerText.includes('380 kayıt alındı'), { timeout: 60000 })
+  check('Şifreli Excel açıldı', true, '380 kayıt')
+  await enc.browserContext().close()
+
+  const pdf = await newPage()
+  await upload(pdf, 'public/samples/ornek-veri.pdf')
+  await pdf.waitForFunction(() => document.body.innerText.includes('3 kayıt alındı'), { timeout: 60000 })
+  check('PDF otomatik alındı', true, '3 kayıt')
+  await pdf.browserContext().close()
+} finally {
+  await browser.close()
+}
+
+console.log(failures ? `TEST: BAŞARISIZ (${failures})` : 'TEST: GEÇTİ')
+process.exitCode = failures ? 1 : 0

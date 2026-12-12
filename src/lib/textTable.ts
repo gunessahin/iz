@@ -1,0 +1,168 @@
+import type { ParsedTable } from '../types'
+import { autoMap, detectHeaderRow } from './headers'
+import { classifyOperatorCode } from './util'
+
+const DATE_CELL = /^\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}/
+const TIME_CELL = /^\d{1,2}:\d{2}/
+
+function isDateCell(value: string): boolean {
+  return DATE_CELL.test(value.trim())
+}
+
+function isTimeCell(value: string): boolean {
+  return TIME_CELL.test(value.trim())
+}
+
+function isPhoneCell(value: string): boolean {
+  const digits = value.replace(/[^\d]/g, '')
+  return digits.length >= 7 && digits.length <= 15 && !isDateCell(value) && !isTimeCell(value)
+}
+
+function isCodeCell(value: string): boolean {
+  return /^\d{1,3}$/.test(value.trim()) || classifyOperatorCode(value) !== null
+}
+
+function isDurationCell(value: string): boolean {
+  return /^\d{1,5}$/.test(value.trim()) && Number(value) <= 86400 && classifyOperatorCode(value) === null
+}
+
+function scoreAlignment(row: string[], headers: string[]): number {
+  const mapping = autoMap(headers)
+  const valueOf = (key: keyof typeof mapping): string => {
+    const header = mapping[key]
+    if (!header) return ''
+    const index = headers.indexOf(header)
+    return index >= 0 ? (row[index] || '') : ''
+  }
+  let score = 0
+  if (isDateCell(valueOf('date')) || isTimeCell(valueOf('date'))) score += 5
+  if (isPhoneCell(valueOf('msisdn'))) score += 3
+  if (isPhoneCell(valueOf('counterpart'))) score += 3
+  if (isDurationCell(valueOf('duration'))) score += 2
+  if (isCodeCell(valueOf('type')) || isCodeCell(valueOf('direction'))) score += 2
+  return score
+}
+
+function alignRow(row: string[], headers: string[], width: number): string[] {
+  const padEnd = [...row, ...Array(Math.max(0, width - row.length)).fill('')]
+  if (row.length >= width) return padEnd
+  let best = padEnd
+  let bestScore = scoreAlignment(padEnd, headers)
+  headers.forEach((header, index) => {
+    if (header) return
+    const candidate = [...row]
+    candidate.splice(index, 0, '')
+    while (candidate.length < width) candidate.push('')
+    const score = scoreAlignment(candidate, headers)
+    if (score > bestScore) {
+      best = candidate
+      bestScore = score
+    }
+  })
+  return best
+}
+
+function rowKey(row: string[]): string {
+  return row.map((cell) => cell.trim().toLocaleLowerCase('tr-TR')).join('|')
+}
+
+function isFooterRow(row: string[]): boolean {
+  const text = row.join(' ').replace(/\s+/g, ' ').trim()
+  return /^(sayfa|page)\s*[:\-]?\s*\d+(\s*\/\s*\d+)?$/i.test(text)
+    || /^\d+\s*\/\s*\d+$/.test(text)
+    || /^[-–—]\s*\d+\s*[-–—]$/.test(text)
+}
+
+/** Tek hücreli açıklama satırlarını önceki satıra ekler; veri satırlarına dokunmaz. */
+function mergeContinuations(rows: string[][]): string[][] {
+  const out: string[][] = []
+  for (const row of rows) {
+    const nonEmpty = row.filter((cell) => cell.length > 0)
+    if (out.length && nonEmpty.length === 1) {
+      const value = nonEmpty[0]
+      const isData = DATE_CELL.test(value) || TIME_CELL.test(value) || /^\d+([.,]\d+)?$/.test(value)
+      if (!isData && !isFooterRow(row)) {
+        const previous = out[out.length - 1]
+        const lastIdx = previous.map((cell) => cell.length > 0).lastIndexOf(true)
+        const previousLast = lastIdx >= 0 ? previous[lastIdx] : ''
+        const previousIsData = DATE_CELL.test(previousLast) || TIME_CELL.test(previousLast) || /^\d+([.,]\d+)?$/.test(previousLast)
+        if (lastIdx >= 0 && !previousIsData) {
+          previous[lastIdx] = `${previous[lastIdx]} ${value}`.trim()
+          continue
+        }
+      }
+    }
+    out.push([...row])
+  }
+  return out
+}
+
+export type TextDelimiter = 'auto' | 'tab' | 'semicolon' | 'comma' | 'whitespace'
+
+export function guessDelimiter(lines: string[]): TextDelimiter {
+  const sample = lines.filter((line) => line.trim()).slice(0, 25)
+  const split = (line: string, delimiter: TextDelimiter): string[] => {
+    if (delimiter === 'tab') return line.split('\t')
+    if (delimiter === 'semicolon') return line.split(';')
+    if (delimiter === 'comma') return line.split(',')
+    return line.split(/\s{2,}|\t/)
+  }
+  const score = (delimiter: TextDelimiter): number => {
+    const counts = new Map<number, number>()
+    for (const line of sample) {
+      if (line.length > 120) continue
+      const columns = split(line, delimiter).filter((cell) => cell.trim()).length
+      if (columns >= 2) counts.set(columns, (counts.get(columns) || 0) + 1)
+    }
+    let best = 0
+    for (const [columns, occurrences] of counts) best = Math.max(best, columns * occurrences)
+    return best
+  }
+  const candidates: TextDelimiter[] = ['tab', 'semicolon', 'comma', 'whitespace']
+  let best: TextDelimiter = 'whitespace'
+  let bestScore = 0
+  for (const delimiter of candidates) {
+    const value = score(delimiter)
+    if (value > bestScore) {
+      bestScore = value
+      best = delimiter
+    }
+  }
+  return bestScore > 0 ? best : 'whitespace'
+}
+
+export function parseTextTable(
+  text: string,
+  delimiter: TextDelimiter = 'auto',
+  fileName = 'PDF/OCR'
+): ParsedTable {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+$/, ''))
+    .filter((l) => l.trim().length > 0)
+  if (!lines.length) throw new Error('Metin boş; ayrıştırılacak satır yok.')
+
+  const delim = delimiter === 'auto' ? guessDelimiter(lines) : delimiter
+  const hasMultiSpace = lines.some((l) => /\s{2,}|\t/.test(l))
+
+  const split = (line: string): string[] => {
+    if (delim === 'tab') return line.split('\t')
+    if (delim === 'semicolon') return line.split(';')
+    if (delim === 'comma') return line.split(',')
+    if (delim === 'whitespace') return hasMultiSpace ? line.split(/\s{2,}|\t/) : line.split(/\s+/)
+    return [line]
+  }
+
+  const rows = mergeContinuations(lines.map((l) => split(l).map((c) => c.trim())))
+  const maxCols = Math.max(...rows.map((r) => r.length))
+  const headerIdx = detectHeaderRow(rows)
+  const headers = rows[headerIdx].map((h, i) => h || `Sütun ${i + 1}`)
+  while (headers.length < maxCols) headers.push(`Sütun ${headers.length + 1}`)
+  const headerKey = rowKey(rows[headerIdx])
+  const dataRows = rows
+    .slice(headerIdx + 1)
+    .filter((r) => r.some((c) => c.length > 0) && rowKey(r) !== headerKey && !isFooterRow(r))
+    .filter((r) => !(r.filter((c) => c.length > 0).length === 1 && r.join('').length > 120))
+  const padded = dataRows.map((row) => alignRow(row, headers, maxCols))
+  return { headers, rows: padded, fileName, sheetName: 'Metin' }
+}
