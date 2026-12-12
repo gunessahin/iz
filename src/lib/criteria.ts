@@ -16,6 +16,7 @@ export const DEFAULT_CRITERIA: ReportCriteria = {
 
 export const MAX_TOP_COUNT = 50
 export const NIGHT_TOP_COUNT = 10
+export const LONGEST_CALL_COUNT = 10
 
 export interface CounterpartRow {
   number: string
@@ -26,6 +27,25 @@ export interface CounterpartRow {
   longCount: number
   first: string
   last: string
+}
+
+export interface LongestCallRow {
+  number: string
+  start: string
+  durationSec: number
+}
+
+export function longestCallRows(records: CommunicationRecord[], limit = LONGEST_CALL_COUNT): LongestCallRow[] {
+  return records
+    .filter((record) => record.type === 'VOICE' && record.durationSec > 0)
+    .sort(
+      (a, b) =>
+        b.durationSec - a.durationSec ||
+        a.start.localeCompare(b.start) ||
+        a.counterpart.localeCompare(b.counterpart)
+    )
+    .slice(0, Math.max(1, limit))
+    .map((record) => ({ number: record.counterpart, start: record.start, durationSec: record.durationSec }))
 }
 
 export function fmtHour(hour: number): string {

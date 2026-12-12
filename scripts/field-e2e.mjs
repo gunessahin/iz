@@ -91,6 +91,7 @@ try {
     )
     check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
     check('Rapor gece tablosu (tek numara ilk tabloda)', !text.includes('Gece görüşmesi en çok olan numaralar'))
+    check('Rapor en uzun görüşmeler tablosu', text.includes('En uzun süren görüşmeler') && text.includes('Başlangıç zamanı'))
   }
 
   await page.reload({ waitUntil: 'networkidle2' })

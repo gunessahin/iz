@@ -2,8 +2,10 @@ import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableC
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize } from './analyze'
 import {
+  LONGEST_CALL_COUNT,
   NIGHT_TOP_COUNT,
   fmtHour,
+  longestCallRows,
   topCounterpartRows,
   topNightRows,
   type CounterpartRow,
@@ -150,6 +152,20 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         { italic: true }
       ),
       counterpartTable(nightRows)
+    )
+  }
+
+  const longestRows = longestCallRows(records)
+  if (longestRows.length) {
+    children.push(
+      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En uzun süren görüşmeler', bold: true })] }),
+      p(`Görüşme süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.`, { italic: true }),
+      table(
+        ['Numara', 'Başlangıç zamanı', 'Süre'],
+        longestRows.map((item) => [item.number, fmtDateTime(item.start, tz), fmtDuration(item.durationSec)]),
+        [30, 42, 28],
+        18
+      )
     )
   }
 

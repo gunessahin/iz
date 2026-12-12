@@ -288,7 +288,8 @@ export function SimpleFlow(props: Props) {
           Gece aralığında başlangıç saati dahil, bitiş saati hariçtir (ör. 22:00–07:00 → 22:00 ile 06:59 arası).
           Gece sayımına sesli aramalar ve SMS’ler girer; uzun görüşme sayısı yalnızca sesli aramaları sayar.
           Başlangıç ve bitiş aynı seçilirse gece sayımı yapılmaz. Rapora ayrıca, ilk tabloda yer almayan numaralar
-          arasından gece görüşmesi en çok olan 10 numara aynı tablo düzeniyle eklenir.
+          arasından gece görüşmesi en çok olan 10 numara ve numara fark etmeksizin en uzun süren 10 görüşme
+          (numara, başlangıç zamanı, süre) eklenir.
         </p>
       </Card>
 

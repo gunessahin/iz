@@ -115,7 +115,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const start = text.indexOf('Gece görüşmesi en çok olan numaralar')
     expect(start).toBeGreaterThan(-1)
 
-    const night = text.slice(start)
+    const night = text.slice(start, text.indexOf('En uzun süren görüşmeler'))
     expect(night.indexOf('05550000002')).toBeLessThan(night.indexOf('05550000001'))
     expect(night).not.toContain('05550000000')
     expect(night).not.toContain('05550000003')
@@ -124,11 +124,32 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     }
   })
 
+  it('en uzun süren görüşmeleri üçüncü tabloda verir', async () => {
+    const records = [
+      rec({ counterpart: '05550000001', start: '2026-12-01T09:00:00.000Z', durationSec: 60 }),
+      rec({ counterpart: '05550000002', start: '2026-12-01T10:00:00.000Z', durationSec: 900 }),
+      rec({ counterpart: '05550000003', start: '2026-12-01T11:00:00.000Z', type: 'SMS' })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const text = await docText(blob)
+    const start = text.indexOf('En uzun süren görüşmeler')
+    expect(start).toBeGreaterThan(-1)
+
+    const longest = text.slice(start)
+    expect(longest).toContain('Numara')
+    expect(longest).toContain('Başlangıç zamanı')
+    expect(longest).toContain('Süre')
+    expect(longest.indexOf('05550000002')).toBeLessThan(longest.indexOf('05550000001'))
+    expect(longest).not.toContain('05550000003')
+    expect(longest).toContain('15 dk')
+    expect(longest).toContain('01.12.2026 13:00:00')
+  })
+
   it('seçilen ölçütleri tabloya uygular', async () => {
     const records = [
-      rec({ counterpart: 'A', start: '2026-12-01T20:00:00.000Z', durationSec: 60 }),
-      rec({ counterpart: 'B', start: '2026-12-01T09:00:00.000Z', durationSec: 60 }),
-      rec({ counterpart: 'C', start: '2026-12-01T09:00:00.000Z', durationSec: 60 })
+      rec({ counterpart: '05551110001', start: '2026-12-01T20:00:00.000Z', durationSec: 60 }),
+      rec({ counterpart: '05551110002', start: '2026-12-01T09:00:00.000Z', durationSec: 60 }),
+      rec({ counterpart: '05551110003', start: '2026-12-01T09:00:00.000Z', durationSec: 60 })
     ]
     const blob = await generateSimpleReportDocx({
       ...base,
@@ -139,7 +160,15 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
 
     expect(text).toContain('en sık görüşülen 2 numara')
     expect(text).toContain('gece 00:00–06:00')
-    expect(await docTableRows(blob, 'A')).toHaveLength(1)
-    expect(await docTableRows(blob, 'C')).toHaveLength(0)
+    const startIdx = text.indexOf('Rapor ölçütlerine göre numara özeti')
+    const nextHeading = Math.min(
+      ...[text.indexOf('Gece görüşmesi en çok olan numaralar'), text.indexOf('En uzun süren görüşmeler')].filter(
+        (index) => index > startIdx
+      )
+    )
+    const firstSection = text.slice(startIdx, nextHeading)
+    expect(firstSection).toContain('05551110001')
+    expect(firstSection).toContain('05551110002')
+    expect(firstSection).not.toContain('05551110003')
   })
 })
