@@ -53,15 +53,17 @@ jobs:
 
   deploy-pages:
     needs: build
-    if: vars.PAGES_SOURCE_ACTIONS == 'true'
     runs-on: ubuntu-latest
-    continue-on-error: true
     permissions:
       pages: write
       id-token: write
+      contents: read
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - id: deployment
         uses: actions/deploy-pages@v4
