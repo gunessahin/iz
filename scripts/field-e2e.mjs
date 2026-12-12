@@ -172,9 +172,10 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(multiDocx))
     const xml = await zip.file('word/document.xml')?.async('string')
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    const first = text.indexOf('Dosya 1 — ornek-veri.xlsx')
-    const second = text.indexOf('Dosya 2 — ornek-veri-kopya.xlsx')
-    check('İki dosya ayrı bölüm', first > -1 && second > first)
+    const first = text.indexOf('1. 0500 000 20 01 · Türk Telekom')
+    const second = text.indexOf('Kaynak dosya: ornek-veri-kopya.xlsx')
+    check('İki hat ayrı bölüm', first > -1 && second > first)
+    check('Bölümlerde numara ve operatör', text.includes('Kaynak dosya: ornek-veri.xlsx') && text.includes('· Türk Telekom'))
     const section = text.slice(first, second)
     check(
       'Her dosya bölümünde dört analiz',

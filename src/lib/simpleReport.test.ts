@@ -149,10 +149,11 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       heatmapImages: [png, png]
     })
     const text = await docText(blob)
-    const firstStart = text.indexOf('Dosya 1 — a.xlsx')
-    const secondStart = text.indexOf('Dosya 2 — b.xlsx')
+    const firstStart = text.indexOf('1. 0500 000 00 01 · Türk Telekom')
+    const secondStart = text.indexOf('Kaynak dosya: b.xlsx')
     expect(firstStart).toBeGreaterThan(-1)
     expect(secondStart).toBeGreaterThan(firstStart)
+    expect(text).toContain('Kaynak dosya: a.xlsx')
 
     const firstSection = text.slice(firstStart, secondStart)
     for (const heading of ['Arama yoğunluğu (gün × saat)', 'En çok görüşülen numaralar', 'En çok konuşma süresi olan 10 kayıt']) {

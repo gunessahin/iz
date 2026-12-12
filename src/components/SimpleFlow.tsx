@@ -6,7 +6,7 @@ import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
 import { generateSimpleReportDocx } from '../lib/simpleReport'
 import { MAX_TOP_COUNT, fmtHour, type ReportCriteria } from '../lib/criteria'
-import { groupBySourceFile } from '../lib/group'
+import { groupBySourceFile, groupLine } from '../lib/group'
 import { Heatmap } from './Heatmap'
 import { buildHeatmap } from '../lib/heatmap'
 import { heatmapPng } from '../lib/heatmapImage'
@@ -248,9 +248,12 @@ export function SimpleFlow(props: Props) {
           groupBySourceFile(props.records).map((group, index, groups) => (
             <div key={group.name} style={{ marginTop: index === 0 ? 0 : 18 }}>
               {groups.length > 1 && (
-                <p className="small" style={{ margin: '0 0 6px', fontWeight: 600 }}>
-                  Dosya {index + 1} — {group.name}
+                <p className="small" style={{ margin: '0 0 2px', fontWeight: 600 }}>
+                  {index + 1}. {groupLine(group)}
                 </p>
+              )}
+              {groups.length > 1 && (
+                <p className="small" style={{ margin: '0 0 6px' }}>Kaynak dosya: {group.name}</p>
               )}
               <Heatmap records={group.records} timezone={props.timezone} />
             </div>

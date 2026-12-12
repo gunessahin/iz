@@ -13,7 +13,7 @@ import {
   type CounterpartRow,
   type ReportCriteria
 } from './criteria'
-import { groupBySourceFile } from './group'
+import { groupBySourceFile, groupLine } from './group'
 import { HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap } from './heatmap'
 import { fmtDate, fmtDateTime, fmtDuration, fmtNumber } from './util'
 
@@ -67,6 +67,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const summary = summarize(records)
+  const groups = groupBySourceFile(records)
+  const singleLine = groups.length === 1 ? groupLine(groups[0]) : ''
+  const lineLabel = singleLine && singleLine !== '—' ? singleLine : ''
   const first = summary.first ? fmtDateTime(summary.first, tz) : '—'
   const last = summary.last ? fmtDateTime(summary.last, tz) : '—'
 
@@ -94,7 +97,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     h('1. Konu ve Kapsam'),
     p(caseInfo.subject || 'Dosya kapsamında sunulan kayıtların teknik incelemesi.'),
     p(
-      `İnceleme, dosyada yer alan ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. ` +
+      (lineLabel ? `İnceleme, ${lineLabel} hattına ait ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. ` : `İnceleme, dosyada yer alan ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. `) +
       `Kayıtların tarih aralığı ${first} – ${last} olarak tespit edilmiştir.`
     ),
     h('2. İnceleme Yöntemi'),
@@ -242,18 +245,25 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     return blocks
   }
 
-  const groups = groupBySourceFile(records)
   const multiFile = groups.length > 1
   if (multiFile) {
-    children.push(p(`Bulgular, dosya bazında ayrı ayrı verilmiştir (${fmtNumber(groups.length)} dosya).`, { italic: true }))
+    children.push(
+      p(
+        `Bulgular, hat bazında ayrı ayrı verilmiştir (${fmtNumber(groups.length)} hat). ` +
+        'Numara ve operatör bilgisi dosyadaki hat numarasına ve numara bloğuna göre yazılmıştır; ' +
+        'numara taşıma nedeniyle güncel operatör farklı olabilir.',
+        { italic: true }
+      )
+    )
   }
   groups.forEach((group, index) => {
     if (multiFile) {
       children.push(
         new Paragraph({
-          spacing: { before: 260, after: 80 },
-          children: [new TextRun({ text: `Dosya ${index + 1} — ${group.name}`, bold: true, size: 24 })]
-        })
+          spacing: { before: 260, after: 40 },
+          children: [new TextRun({ text: `${index + 1}. ${groupLine(group)}`, bold: true, size: 24 })]
+        }),
+        p(`Kaynak dosya: ${group.name}`, { italic: true })
       )
     }
     children.push(...fileBlocks(group.records, heatmapImages?.[index]))
