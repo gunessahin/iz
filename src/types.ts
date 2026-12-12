@@ -19,6 +19,7 @@ export interface CommunicationRecord {
   port: string
   roaming: boolean
   sourceRow: number
+  sourceFile?: string
 }
 
 export interface CellSite {

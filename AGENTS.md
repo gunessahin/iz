@@ -29,6 +29,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 ## Kritik dosyalar
 - `src/components/SimpleFlow.tsx` — Başla akışı (bilgi → dosya → rapor)
 - `src/lib/import.ts` / `src/lib/parseTable.ts` — dosya okuma ve normalizasyon
+- `src/lib/group.ts` — kayıtları kaynak dosyaya göre gruplar (raporda dosya başına ayrı bölüm)
 - `src/lib/textTable.ts` / `src/lib/pdf.ts` — PDF metni ve OCR
 - `src/lib/simpleReport.ts` — kısa DOCX raporu
 - `src/lib/heatmap.ts` / `src/components/Heatmap.tsx` — gün × saat arama yoğunluğu

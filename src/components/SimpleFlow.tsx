@@ -6,6 +6,7 @@ import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
 import { generateSimpleReportDocx } from '../lib/simpleReport'
 import { MAX_TOP_COUNT, fmtHour, type ReportCriteria } from '../lib/criteria'
+import { groupBySourceFile } from '../lib/group'
 import { Heatmap } from './Heatmap'
 import { buildHeatmap } from '../lib/heatmap'
 import { heatmapPng } from '../lib/heatmapImage'
@@ -110,6 +111,10 @@ export function SimpleFlow(props: Props) {
     }
   }
 
+  async function processFiles(files: File[]) {
+    for (const file of files) await processFile(file)
+  }
+
   async function openWithPassword() {
     if (!passwordFile) return
     if (!password.trim()) {
@@ -125,7 +130,11 @@ export function SimpleFlow(props: Props) {
     setReportDone('')
     try {
       const tz = props.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
-      const heatmap = buildHeatmap(props.records, tz)
+      const heatmapImages: Array<Uint8Array | undefined> = []
+      for (const group of groupBySourceFile(props.records)) {
+        const heatmap = buildHeatmap(group.records, tz)
+        heatmapImages.push(heatmap.total > 0 ? await heatmapPng(heatmap) : undefined)
+      }
       const blob = await generateSimpleReportDocx({
         profile: props.profile,
         caseInfo: props.caseInfo,
@@ -133,7 +142,7 @@ export function SimpleFlow(props: Props) {
         evidence: props.evidence,
         timezone: props.timezone,
         criteria: props.criteria,
-        heatmapImage: heatmap.total > 0 ? await heatmapPng(heatmap) : undefined
+        heatmapImages
       })
       const safe = (props.caseInfo.fileNo || 'rapor').replace(/[^\w.-]+/g, '_')
       downloadBlob(blob, `Teknik-Inceleme-Raporu-${safe}.docx`)
@@ -188,14 +197,14 @@ export function SimpleFlow(props: Props) {
         </div>
       </Card>
 
-      <Card title="2. Dosyayı bırak" hint="Excel (.xlsx/.xls), CSV, PDF veya görsel. Dosya otomatik okunur.">
+      <Card title="2. Dosyayı bırak" hint="Excel (.xlsx/.xls), CSV, PDF veya görsel. Birden fazla dosya bırakabilirsiniz; raporda her dosya ayrı bölüm olur.">
         <div
           className="file-drop simple-drop"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault()
-            const file = e.dataTransfer.files?.[0]
-            if (file) void processFile(file)
+            const files = [...(e.dataTransfer.files || [])]
+            if (files.length) void processFiles(files)
           }}
         >
           <strong>Dosyayı buraya bırakın</strong>
@@ -208,11 +217,12 @@ export function SimpleFlow(props: Props) {
             ref={fileRef}
             type="file"
             accept=".csv,.xlsx,.xls,.pdf,image/*"
+            multiple
             hidden
             onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) void processFile(file)
+              const files = [...(e.target.files || [])]
               e.currentTarget.value = ''
+              if (files.length) void processFiles(files)
             }}
           />
         </div>
@@ -234,7 +244,17 @@ export function SimpleFlow(props: Props) {
           </div>
         )}
 
-        {props.records.length > 0 && <Heatmap records={props.records} timezone={props.timezone} />}
+        {props.records.length > 0 &&
+          groupBySourceFile(props.records).map((group, index, groups) => (
+            <div key={group.name} style={{ marginTop: index === 0 ? 0 : 18 }}>
+              {groups.length > 1 && (
+                <p className="small" style={{ margin: '0 0 6px', fontWeight: 600 }}>
+                  Dosya {index + 1} — {group.name}
+                </p>
+              )}
+              <Heatmap records={group.records} timezone={props.timezone} />
+            </div>
+          ))}
         {error && <div style={{ marginTop: 12 }}><Notice kind="danger">{error}</Notice></div>}
       </Card>
 

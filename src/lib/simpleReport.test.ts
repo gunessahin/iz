@@ -134,6 +134,44 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(row).toEqual(['4', '2', '1', '1', '1', '1'])
   })
 
+  it('her dosya için ayrı bölüm ve ayrı ısı haritası üretir', async () => {
+    const records = [
+      rec({ counterpart: '05550000001', start: '2026-12-01T09:00:00.000Z', durationSec: 60, sourceFile: 'a.xlsx' }),
+      rec({ counterpart: '05550000002', start: '2026-12-01T10:00:00.000Z', durationSec: 120, sourceFile: 'a.xlsx' }),
+      rec({ counterpart: '05550000003', start: '2026-12-02T21:00:00.000Z', durationSec: 300, sourceFile: 'b.xlsx' }),
+      rec({ counterpart: '05550000004', start: '2026-12-02T22:00:00.000Z', type: 'SMS', sourceFile: 'b.xlsx' })
+    ]
+    const png = Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records,
+      criteria: DEFAULT_CRITERIA,
+      heatmapImages: [png, png]
+    })
+    const text = await docText(blob)
+    const firstStart = text.indexOf('Dosya 1 — a.xlsx')
+    const secondStart = text.indexOf('Dosya 2 — b.xlsx')
+    expect(firstStart).toBeGreaterThan(-1)
+    expect(secondStart).toBeGreaterThan(firstStart)
+
+    const firstSection = text.slice(firstStart, secondStart)
+    for (const heading of ['Arama yoğunluğu (gün × saat)', 'En çok görüşülen numaralar', 'En çok konuşma süresi olan 10 kayıt']) {
+      expect(firstSection).toContain(heading)
+    }
+    expect(text.slice(secondStart)).toContain('En çok görüşülen numaralar')
+
+    const rows = await docRows(blob)
+    const counts = rows.filter((cells) => cells[0] === 'Toplam kayıt').map((cells) => rows[rows.indexOf(cells) + 1])
+    expect(counts).toEqual([
+      ['2', '2', '0', '0', '0', '1'],
+      ['2', '1', '1', '0', '2', '1']
+    ])
+
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const media = Object.keys(zip.files).filter((name) => name.startsWith('word/media/') && name.endsWith('.png'))
+    expect(media).toHaveLength(2)
+  })
+
   it('bulgular, ısı haritası, numaralar, gece ve süre sırasını korur', async () => {
     const records = [
       ...Array.from({ length: 5 }, (_, i) => [
@@ -148,7 +186,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       ...base,
       records,
       criteria: DEFAULT_CRITERIA,
-      heatmapImage: Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))
+      heatmapImages: [Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))]
     })
     const text = await docText(blob)
     const order = [
@@ -237,7 +275,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       ...base,
       records,
       criteria: DEFAULT_CRITERIA,
-      heatmapImage: Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))
+      heatmapImages: [Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))]
     })
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''

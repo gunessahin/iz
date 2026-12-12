@@ -164,7 +164,7 @@ export function App() {
   }, [loaded, saveNow])
 
   const handleImport = useCallback(async (newRecords: CommunicationRecord[], meta: EvidenceMeta) => {
-    setRecords((prev) => [...prev, ...newRecords])
+    setRecords((prev) => [...prev, ...newRecords.map((record) => ({ ...record, sourceFile: meta.name }))])
     setEvidence((prev) => [...prev, meta])
     const next = await appendAudit(audit, 'Dosya içe aktarma', `${meta.name} · ${newRecords.length} kayıt · SHA-256 ${meta.sha256.slice(0, 12)}…`)
     setAudit(next)

@@ -142,6 +142,54 @@ try {
   check('Şifreli Excel açıldı', true, '380 kayıt')
   await enc.browserContext().close()
 
+  const multi = await newPage()
+  await multi.type('input[placeholder="Ad Soyad"]', 'Örnek Bilirkişi')
+  await multi.type('input[placeholder="Bilirkişi sicil numarası"]', 'TEST-1234')
+  const secondCopy = '/tmp/ornek-veri-kopya.xlsx'
+  fs.copyFileSync('public/samples/ornek-veri.xlsx', secondCopy)
+  await upload(multi, 'public/samples/ornek-veri.xlsx')
+  await multi.waitForFunction(() => document.body.innerText.includes('380 kayıt alındı'), { timeout: 60000 })
+  await upload(multi, secondCopy)
+  await multi.waitForFunction(() => document.body.innerText.includes('760 kayıt'), { timeout: 60000 })
+  check(
+    'İki dosya için iki ısı haritası',
+    await multi.evaluate(() => document.querySelectorAll('.heatmap-grid').length === 2)
+  )
+  const started = Date.now()
+  await clickText(multi, 'Raporu indir')
+  let multiDocx = ''
+  for (let i = 0; i < 60 && !multiDocx; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const fresh = fs
+      .readdirSync(downloadDir)
+      .filter((f) => f.startsWith('Teknik-Inceleme-Raporu-') && f.endsWith('.docx'))
+      .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
+      .filter((item) => item.t >= started)
+      .sort((a, b) => b.t - a.t)[0]
+    if (fresh) multiDocx = path.join(downloadDir, fresh.f)
+  }
+  if (multiDocx) {
+    const zip = await JSZip.loadAsync(fs.readFileSync(multiDocx))
+    const xml = await zip.file('word/document.xml')?.async('string')
+    const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    const first = text.indexOf('Dosya 1 — ornek-veri.xlsx')
+    const second = text.indexOf('Dosya 2 — ornek-veri-kopya.xlsx')
+    check('İki dosya ayrı bölüm', first > -1 && second > first)
+    const section = text.slice(first, second)
+    check(
+      'Her dosya bölümünde dört analiz',
+      ['Arama yoğunluğu (gün × saat)', 'En çok görüşülen numaralar', 'En çok konuşma süresi olan 10 kayıt']
+        .every((item) => section.includes(item)) && text.slice(second).includes('En çok görüşülen numaralar')
+    )
+    check(
+      'İki ısı haritası resmi',
+      Object.keys(zip.files).filter((name) => name.startsWith('word/media/') && name.endsWith('.png')).length === 2
+    )
+  } else {
+    check('İki dosyalı rapor indirildi', false)
+  }
+  await multi.browserContext().close()
+
   const pdf = await newPage()
   await upload(pdf, 'public/samples/ornek-veri.pdf')
   await pdf.waitForFunction(() => document.body.innerText.includes('3 kayıt alındı'), { timeout: 60000 })

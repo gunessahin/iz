@@ -13,6 +13,7 @@ import {
   type CounterpartRow,
   type ReportCriteria
 } from './criteria'
+import { groupBySourceFile } from './group'
 import { HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap } from './heatmap'
 import { fmtDate, fmtDateTime, fmtDuration, fmtNumber } from './util'
 
@@ -23,7 +24,7 @@ export interface SimpleReportInput {
   evidence: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
   criteria: ReportCriteria
-  heatmapImage?: Uint8Array
+  heatmapImages?: Array<Uint8Array | undefined>
 }
 
 function h(text: string): Paragraph {
@@ -63,7 +64,7 @@ function table(headers: string[], rows: string[][], widths?: number[], size?: nu
 }
 
 export async function generateSimpleReportDocx(input: SimpleReportInput): Promise<Blob> {
-  const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImage } = input
+  const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const summary = summarize(records)
   const first = summary.first ? fmtDateTime(summary.first, tz) : '—'
@@ -134,103 +135,129 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       18
     )
 
-  const counts = bulguCounts(records, criteria, tz)
-  children.push(
-    table(
-      ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
-      [[
-        fmtNumber(counts.total),
-        fmtNumber(counts.voice),
-        fmtNumber(counts.sms),
-        fmtNumber(counts.data),
-        fmtNumber(counts.night),
-        fmtNumber(counts.long)
-      ]],
-      [20, 16, 14, 14, 16, 20]
-    ),
-    p(
-      `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS sayısı. ` +
-      `Uzun: süresi ${fmtDuration(criteria.longCallSec)} değerini aşan sesli arama sayısı. ` +
-      `İnceleme aralığı ${first} – ${last}; toplam görüşme süresi ${fmtDuration(summary.totalDuration)}; ` +
-      `giden/gelen ${fmtNumber(summary.mo)}/${fmtNumber(summary.mt)}; hat sayısı ${fmtNumber(summary.uniqueHats)}, ` +
-      `karşı taraf sayısı ${fmtNumber(summary.uniqueCounterparts)}.`,
-      { italic: true }
-    )
-  )
+  const fileBlocks = (fileRecords: CommunicationRecord[], heatmapImage?: Uint8Array): Array<Paragraph | Table> => {
+    const blocks: Array<Paragraph | Table> = []
+    const fileSummary = summarize(fileRecords)
+    const fileFirst = fileSummary.first ? fmtDateTime(fileSummary.first, tz) : '—'
+    const fileLast = fileSummary.last ? fmtDateTime(fileSummary.last, tz) : '—'
+    const counts = bulguCounts(fileRecords, criteria, tz)
 
-  const heat = buildHeatmap(records, tz)
-  if (heat.total > 0 && heatmapImage) {
-    children.push(
-      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true })] }),
-      p(
-        `Sesli aramaların gün ve saate göre dağılımı (toplam ${fmtNumber(heat.total)} arama; en yoğun hücrede ${fmtNumber(heat.max)} arama). ` +
-        'Koyu renkler yoğunluğun yüksek olduğu gün ve saatleri gösterir.',
-        { italic: true }
-      ),
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { after: 140 },
-        children: [
-          new ImageRun({
-            data: heatmapImage,
-            transformation: {
-              width: 600,
-              height: Math.round((600 * HEATMAP_HEIGHT) / HEATMAP_WIDTH)
-            },
-            altText: {
-              name: 'Arama yoğunluğu',
-              description: 'Gün ve saat bazında arama yoğunluğu ısı haritası',
-              title: 'Arama yoğunluğu (gün × saat)'
-            }
-          })
-        ]
-      })
-    )
-  }
-
-  const counterpartRows = topCounterpartRows(records, criteria, tz)
-  if (counterpartRows.length) {
-    children.push(
-      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En çok görüşülen numaralar', bold: true })] }),
-      p(
-        `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
-        `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} üzeri.`,
-        { italic: true }
-      ),
-      counterpartTable(counterpartRows)
-    )
-  }
-
-  const nightRows = topNightRows(records, criteria, tz)
-  if (nightRows.length) {
-    children.push(
-      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Gece görüşmeleri (ilk 5 numara hariç)', bold: true })] }),
-      p(
-        `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
-        `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç).`,
-        { italic: true }
-      ),
-      nightTable(nightRows)
-    )
-  }
-
-  const longestRows = longestCallRows(records)
-  if (longestRows.length) {
-    children.push(
-      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En çok konuşma süresi olan 10 kayıt', bold: true })] }),
-      p(
-        `Konuşma süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.` +
-        (longestRows.some((item) => !item.number) ? ' Numarası dosyada bulunmayan kayıtlar "—" ile gösterilir.' : ''),
-        { italic: true }
-      ),
+    blocks.push(
       table(
-        ['Numara', 'Başlangıç', 'Süre (sn)'],
-        longestRows.map((item) => [item.number || '—', fmtDateTime(item.start, tz), fmtNumber(item.durationSec)]),
-        [30, 42, 28],
-        18
+        ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
+        [[
+          fmtNumber(counts.total),
+          fmtNumber(counts.voice),
+          fmtNumber(counts.sms),
+          fmtNumber(counts.data),
+          fmtNumber(counts.night),
+          fmtNumber(counts.long)
+        ]],
+        [20, 16, 14, 14, 16, 20]
+      ),
+      p(
+        `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS sayısı. ` +
+        `Uzun: süresi ${fmtDuration(criteria.longCallSec)} değerini aşan sesli arama sayısı. ` +
+        `İnceleme aralığı ${fileFirst} – ${fileLast}; toplam görüşme süresi ${fmtDuration(fileSummary.totalDuration)}; ` +
+        `giden/gelen ${fmtNumber(fileSummary.mo)}/${fmtNumber(fileSummary.mt)}; hat sayısı ${fmtNumber(fileSummary.uniqueHats)}, ` +
+        `karşı taraf sayısı ${fmtNumber(fileSummary.uniqueCounterparts)}.`,
+        { italic: true }
       )
     )
+
+    const heat = buildHeatmap(fileRecords, tz)
+    if (heat.total > 0 && heatmapImage) {
+      blocks.push(
+        new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true })] }),
+        p(
+          `Sesli aramaların gün ve saate göre dağılımı (toplam ${fmtNumber(heat.total)} arama; en yoğun hücrede ${fmtNumber(heat.max)} arama). ` +
+          'Koyu renkler yoğunluğun yüksek olduğu gün ve saatleri gösterir.',
+          { italic: true }
+        ),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 140 },
+          children: [
+            new ImageRun({
+              data: heatmapImage,
+              transformation: {
+                width: 600,
+                height: Math.round((600 * HEATMAP_HEIGHT) / HEATMAP_WIDTH)
+              },
+              altText: {
+                name: 'Arama yoğunluğu',
+                description: 'Gün ve saat bazında arama yoğunluğu ısı haritası',
+                title: 'Arama yoğunluğu (gün × saat)'
+              }
+            })
+          ]
+        })
+      )
+    }
+
+    const counterpartRows = topCounterpartRows(fileRecords, criteria, tz)
+    if (counterpartRows.length) {
+      blocks.push(
+        new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En çok görüşülen numaralar', bold: true })] }),
+        p(
+          `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
+          `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} üzeri.`,
+          { italic: true }
+        ),
+        counterpartTable(counterpartRows)
+      )
+    }
+
+    const nightRows = topNightRows(fileRecords, criteria, tz)
+    if (nightRows.length) {
+      blocks.push(
+        new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Gece görüşmeleri (ilk 5 numara hariç)', bold: true })] }),
+        p(
+          `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
+          `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç).`,
+          { italic: true }
+        ),
+        nightTable(nightRows)
+      )
+    }
+
+    const longestRows = longestCallRows(fileRecords)
+    if (longestRows.length) {
+      blocks.push(
+        new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En çok konuşma süresi olan 10 kayıt', bold: true })] }),
+        p(
+          `Konuşma süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.` +
+          (longestRows.some((item) => !item.number) ? ' Numarası dosyada bulunmayan kayıtlar "—" ile gösterilir.' : ''),
+          { italic: true }
+        ),
+        table(
+          ['Numara', 'Başlangıç', 'Süre (sn)'],
+          longestRows.map((item) => [item.number || '—', fmtDateTime(item.start, tz), fmtNumber(item.durationSec)]),
+          [30, 42, 28],
+          18
+        )
+      )
+    }
+
+    return blocks
   }
+
+  const groups = groupBySourceFile(records)
+  const multiFile = groups.length > 1
+  if (multiFile) {
+    children.push(p(`Bulgular, dosya bazında ayrı ayrı verilmiştir (${fmtNumber(groups.length)} dosya).`, { italic: true }))
+  }
+  groups.forEach((group, index) => {
+    if (multiFile) {
+      children.push(
+        new Paragraph({
+          spacing: { before: 260, after: 80 },
+          children: [new TextRun({ text: `Dosya ${index + 1} — ${group.name}`, bold: true, size: 24 })]
+        })
+      )
+    }
+    children.push(...fileBlocks(group.records, heatmapImages?.[index]))
+  })
 
   children.push(
     h('4. Sonuç'),
