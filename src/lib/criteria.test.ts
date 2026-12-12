@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord, RecordType } from '../types'
-import { DEFAULT_CRITERIA, fmtHour, topCounterpartRows } from './criteria'
+import { DEFAULT_CRITERIA, fmtHour, topCounterpartRows, topNightRows } from './criteria'
 
 let seq = 0
 
@@ -123,6 +123,55 @@ describe('topCounterpartRows', () => {
   it('karşı tarafı boş kayıtları atlar', () => {
     const records = [rec({ counterpart: '', start: '2026-12-01T06:00:00.000Z' })]
     expect(topCounterpartRows(records, DEFAULT_CRITERIA, TZ)).toEqual([])
+  })
+})
+
+describe('topNightRows', () => {
+  it('gece görüşmesi sayısına göre sıralar', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T21:00:00.000Z' }),
+      rec({ counterpart: 'B', start: '2026-12-01T21:00:00.000Z' }),
+      rec({ counterpart: 'B', start: '2026-12-01T21:30:00.000Z' }),
+      rec({ counterpart: 'B', start: '2026-12-01T22:00:00.000Z' }),
+      rec({ counterpart: 'C', start: '2026-12-01T09:00:00.000Z' })
+    ]
+    const rows = topNightRows(records, DEFAULT_CRITERIA, TZ)
+    expect(rows.map((r) => r.number)).toEqual(['B', 'A'])
+  })
+
+  it('gece SMS’ini de sayar', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T21:00:00.000Z', durationSec: 20 }),
+      rec({ counterpart: 'B', start: '2026-12-01T21:00:00.000Z', type: 'SMS' }),
+      rec({ counterpart: 'B', start: '2026-12-01T21:30:00.000Z', type: 'SMS' })
+    ]
+    const rows = topNightRows(records, DEFAULT_CRITERIA, TZ)
+    expect(rows.map((r) => r.number)).toEqual(['B', 'A'])
+    expect(rows[0].nightCount).toBe(2)
+  })
+
+  it('gece görüşmesi olmayan numarayı listelemez', () => {
+    const records = [rec({ counterpart: 'A', start: '2026-12-01T09:00:00.000Z' })]
+    expect(topNightRows(records, DEFAULT_CRITERIA, TZ)).toEqual([])
+  })
+
+  it('en fazla 10 numara döndürür', () => {
+    const records = Array.from({ length: 12 }, (_, i) =>
+      rec({ counterpart: `N${String(i).padStart(2, '0')}`, start: `2026-12-01T21:${String(i).padStart(2, '0')}:00.000Z` })
+    )
+    const rows = topNightRows(records, DEFAULT_CRITERIA, TZ)
+    expect(rows).toHaveLength(10)
+  })
+
+  it('eşit gece sayısında aramaya, süreye, numaraya göre sıralar', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T21:00:00.000Z', durationSec: 10 }),
+      rec({ counterpart: 'B', start: '2026-12-01T21:00:00.000Z', durationSec: 90 }),
+      rec({ counterpart: 'C', start: '2026-12-01T21:00:00.000Z', durationSec: 10 }),
+      rec({ counterpart: 'C', start: '2026-12-01T21:30:00.000Z', durationSec: 10 })
+    ]
+    const rows = topNightRows(records, DEFAULT_CRITERIA, TZ)
+    expect(rows.map((r) => r.number)).toEqual(['C', 'B', 'A'])
   })
 })
 

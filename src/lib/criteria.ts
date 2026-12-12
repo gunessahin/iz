@@ -15,6 +15,7 @@ export const DEFAULT_CRITERIA: ReportCriteria = {
 }
 
 export const MAX_TOP_COUNT = 50
+export const NIGHT_TOP_COUNT = 10
 
 export interface CounterpartRow {
   number: string
@@ -42,7 +43,7 @@ function isNight(hour: number, start: number, end: number): boolean {
   return start < end ? hour >= start && hour < end : hour >= start || hour < end
 }
 
-export function topCounterpartRows(
+function aggregateCounterparts(
   records: CommunicationRecord[],
   criteria: ReportCriteria,
   timeZone: string
@@ -80,6 +81,14 @@ export function topCounterpartRows(
   }
 
   return [...map.values()]
+}
+
+export function topCounterpartRows(
+  records: CommunicationRecord[],
+  criteria: ReportCriteria,
+  timeZone: string
+): CounterpartRow[] {
+  return aggregateCounterparts(records, criteria, timeZone)
     .sort(
       (a, b) =>
         b.callCount - a.callCount ||
@@ -87,4 +96,21 @@ export function topCounterpartRows(
         a.number.localeCompare(b.number)
     )
     .slice(0, Math.max(1, criteria.topCount))
+}
+
+export function topNightRows(
+  records: CommunicationRecord[],
+  criteria: ReportCriteria,
+  timeZone: string
+): CounterpartRow[] {
+  return aggregateCounterparts(records, criteria, timeZone)
+    .filter((row) => row.nightCount > 0)
+    .sort(
+      (a, b) =>
+        b.nightCount - a.nightCount ||
+        b.callCount - a.callCount ||
+        b.totalDuration - a.totalDuration ||
+        a.number.localeCompare(b.number)
+    )
+    .slice(0, NIGHT_TOP_COUNT)
 }

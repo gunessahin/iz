@@ -1,7 +1,14 @@
 import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize } from './analyze'
-import { fmtHour, topCounterpartRows, type ReportCriteria } from './criteria'
+import {
+  NIGHT_TOP_COUNT,
+  fmtHour,
+  topCounterpartRows,
+  topNightRows,
+  type CounterpartRow,
+  type ReportCriteria
+} from './criteria'
 import { fmtDateTime, fmtDuration, fmtNumber } from './util'
 
 export interface SimpleReportInput {
@@ -103,6 +110,23 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     )
   ]
 
+  const counterpartTable = (rows: CounterpartRow[]) =>
+    table(
+      ['Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme'],
+      rows.map((item) => [
+        item.number,
+        fmtNumber(item.callCount),
+        fmtNumber(item.smsCount),
+        fmtDuration(item.totalDuration),
+        fmtNumber(item.nightCount),
+        fmtNumber(item.longCount),
+        fmtDateTime(item.first, tz),
+        fmtDateTime(item.last, tz)
+      ]),
+      [15, 8, 7, 12, 8, 8, 21, 21],
+      18
+    )
+
   const counterpartRows = topCounterpartRows(records, criteria, tz)
   if (counterpartRows.length) {
     children.push(
@@ -112,21 +136,20 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} ve üzeri.`,
         { italic: true }
       ),
-      table(
-        ['Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme'],
-        counterpartRows.map((item) => [
-          item.number,
-          fmtNumber(item.callCount),
-          fmtNumber(item.smsCount),
-          fmtDuration(item.totalDuration),
-          fmtNumber(item.nightCount),
-          fmtNumber(item.longCount),
-          fmtDateTime(item.first, tz),
-          fmtDateTime(item.last, tz)
-        ]),
-        [15, 8, 7, 12, 8, 8, 21, 21],
-        18
-      )
+      counterpartTable(counterpartRows)
+    )
+  }
+
+  const nightRows = topNightRows(records, criteria, tz)
+  if (nightRows.length) {
+    children.push(
+      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Gece görüşmesi en çok olan numaralar', bold: true })] }),
+      p(
+        `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
+        `en çok görüşülen ${fmtNumber(Math.min(NIGHT_TOP_COUNT, nightRows.length))} numara.`,
+        { italic: true }
+      ),
+      counterpartTable(nightRows)
     )
   }
 
