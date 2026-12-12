@@ -308,7 +308,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const stylesXml = (await styles.file('word/document.xml')?.async('string')) || ''
     expect(stylesXml).toMatch(/<w:color w:val="1F4E78"\/>[\s\S]{0,80}3\.1 0500 000 00 01/)
     expect(stylesXml).not.toContain('w:fill="E8EEF6"')
-    expect(stylesXml).toContain('<w:color w:val="3F3F3F"/>')
+    expect(stylesXml).toContain('<w:color w:val="666666"/>')
 
     const rows = await docRows(blob)
     const counts = rows.filter((cells) => cells[1] === 'Toplam kayıt').map((cells) => rows[rows.indexOf(cells) + 1])

@@ -9,6 +9,7 @@ import {
   Paragraph,
   Table,
   TableCell,
+  TableLayoutType,
   TableRow,
   TextRun,
   VerticalAlign,
@@ -64,7 +65,9 @@ function h(text: string): Paragraph {
 const BODY_SIZE = 22
 const NOTE_SIZE = 18
 const HEAD_FILL = '1F4E78'
-const TEXT_COLOR = '3F3F3F'
+const TEXT_COLOR = '666666'
+const TABLE_SIZE = 18
+const BORDER_COLOR = 'BFC8D2'
 
 function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Paragraph {
   return new Paragraph({
@@ -98,7 +101,7 @@ function cell(
   } = {}
 ): TableCell {
   return new TableCell({
-    width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
+    width: opts.width ? { size: opts.width, type: WidthType.DXA } : undefined,
     shading: opts.shade ? { fill: opts.shade } : undefined,
     verticalAlign: VerticalAlign.CENTER,
     margins: { top: opts.pad ?? 60, bottom: opts.pad ?? 60, left: 80, right: 80 },
@@ -106,34 +109,42 @@ function cell(
       new Paragraph({
         alignment: opts.align ?? AlignmentType.LEFT,
         children: [
-          new TextRun({ text, bold: opts.bold, size: opts.size ?? BODY_SIZE, color: opts.color ?? TEXT_COLOR })
+          new TextRun({ text, bold: opts.bold, size: opts.size ?? TABLE_SIZE, color: opts.color ?? TEXT_COLOR })
         ]
       })
     ]
   })
 }
 
+const PAGE_TEXT_WIDTH = 9026
+
+function fitColumns(head: string[], body: string[][]): number[] {
+  const longest = head.map((header, column) =>
+    Math.max(header.length, ...body.map((row) => (row[column] || '').length), 4)
+  )
+  const total = longest.reduce((sum, value) => sum + value, 0)
+  const widths = longest.map((value) => Math.round((value / total) * PAGE_TEXT_WIDTH))
+  const drift = PAGE_TEXT_WIDTH - widths.reduce((sum, value) => sum + value, 0)
+  widths[widths.length - 1] += drift
+  return widths
+}
+
 function table(
   headers: string[],
   rows: string[][],
-  widths?: number[],
-  size?: number,
   opts: { header?: boolean; labelBold?: boolean; pad?: number; numbered?: boolean } = {}
 ): Table {
   const withHeader = opts.header !== false
   const height = { value: opts.pad ? 520 : 420, rule: HeightRule.ATLEAST }
-  const numberWidth = 5
-  const baseWidths = widths ?? headers.map(() => 100 / headers.length)
-  const sum = baseWidths.reduce((total, width) => total + width, 0) || 1
-  const widthsWithNumber = opts.numbered
-    ? [numberWidth, ...baseWidths.map((width) => Math.round((width * (100 - numberWidth)) / sum))]
-    : baseWidths
   const head = opts.numbered ? ['#', ...headers] : headers
   const body = opts.numbered ? rows.map((row, index) => [String(index + 1), ...row]) : rows
-  const border = { style: BorderStyle.SINGLE, size: 2, color: TEXT_COLOR }
+  const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
+  const columnWidths = fitColumns(head, body)
 
   return new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
+    layout: TableLayoutType.FIXED,
+    width: { size: PAGE_TEXT_WIDTH, type: WidthType.DXA },
+    columnWidths,
     borders: {
       top: border,
       bottom: border,
@@ -148,8 +159,8 @@ function table(
             new TableRow({
               tableHeader: true,
               height,
-              children: head.map((header, i) =>
-                cell(header, { bold: true, width: widthsWithNumber[i], size, pad: opts.pad })
+              children: head.map((header, index) =>
+                cell(header, { bold: true, size: TABLE_SIZE, pad: opts.pad, width: columnWidths[index] })
               )
             })
           ]
@@ -158,13 +169,13 @@ function table(
         (row) =>
           new TableRow({
             height,
-            children: row.map((value, i) =>
+            children: row.map((value, index) =>
               cell(value, {
-                width: widthsWithNumber[i],
-                size,
+                width: columnWidths[index],
+                size: TABLE_SIZE,
                 pad: opts.pad,
-                bold: opts.labelBold && i === 0,
-                shade: opts.labelBold && i === 0 ? 'F2F5FA' : undefined
+                bold: opts.labelBold && index === 0,
+                shade: opts.labelBold && index === 0 ? 'F2F5FA' : undefined
               })
             )
           })
@@ -242,8 +253,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         caseInfo.deadline || '—',
         reportDate
       ][index]]),
-      [40, 60],
-      BODY_SIZE,
       { header: false, labelBold: true }
     ),
     h('1. Görevlendirme Konusu'),
@@ -260,8 +269,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     table(
       ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'],
       fileRows,
-      [15, 24, 19, 8, 15, 14],
-      BODY_SIZE,
       { pad: 90, numbered: true }
     )
   )
@@ -302,8 +309,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         fmtDate(item.first, tz),
         fmtDate(item.last, tz)
       ]),
-      [17, 8, 7, 13, 8, 8, 15, 15],
-      BODY_SIZE,
       { numbered: true }
     )
 
@@ -316,8 +321,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         fmtNumber(item.smsCount),
         fmtNumber(item.totalDuration)
       ]),
-      [34, 22, 22, 22],
-      BODY_SIZE,
       { numbered: true }
     )
 
@@ -339,8 +342,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           fmtNumber(counts.night),
           fmtNumber(counts.long)
         ]],
-        [20, 16, 14, 14, 16, 20],
-        BODY_SIZE,
         { numbered: true }
       ),
       p(
@@ -421,8 +422,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         table(
           ['Numara', 'Başlangıç', 'Süre (sn)'],
           longestRows.map((item) => [item.number || '—', fmtDateTime(item.start, tz), fmtNumber(item.durationSec)]),
-          [30, 42, 28],
-          BODY_SIZE,
           { numbered: true }
         )
       )
