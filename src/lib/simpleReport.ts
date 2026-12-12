@@ -464,7 +464,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         }),
         counterpartTable(counterpartRows),
         note(
-          `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
+          `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara (hat numarası hariç) · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
           `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} üzeri.`
         )
       )

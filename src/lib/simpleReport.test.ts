@@ -319,7 +319,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const text = await docText(blob)
 
     expect(text).toContain('En çok görüşülen numaralar')
-    expect(text).toContain('en sık görüşülen 10 numara')
+    expect(text).toContain('en sık görüşülen 10 numara (hat numarası hariç)')
     expect(text).toContain('gece 22:00–07:00')
     expect(text).toContain('1 dk 40 sn')
     for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son']) {
@@ -548,7 +548,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     })
     const text = await docText(blob)
 
-    expect(text).toContain('en sık görüşülen 2 numara')
+    expect(text).toContain('en sık görüşülen 2 numara (hat numarası hariç)')
     expect(text).toContain('gece 00:00–06:00')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
     const nextHeading = Math.min(
