@@ -102,6 +102,8 @@ describe('Findings', () => {
       (node.textContent || '').includes('Görüşme aralığı')
     )
     const headers = [...(table?.querySelectorAll('th') || [])].map((th) => th.textContent)
+    expect(table?.querySelectorAll('tr.group-row')).toHaveLength(2)
+    expect(table?.textContent).toContain('05551112233 · 2 görüşme')
     expect(headers).toEqual(['Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun'])
     expect(container.querySelectorAll('td .cell-night').length).toBe(2)
     expect(container.querySelectorAll('td .cell-long').length).toBe(2)

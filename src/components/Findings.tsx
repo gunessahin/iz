@@ -114,13 +114,15 @@ const DETAIL_HEADERS = [
   'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun'
 ]
 
-function NightGroups(props: {
+function GroupedRecords(props: {
   rows: CommunicationRecord[]
   numbers: CounterpartRow[]
   criteria: ReportCriteria
   tz: string
+  unit: string
   visible: number
   onMore: () => void
+  empty: string
 }) {
   const byNumber = new Map<string, CommunicationRecord[]>()
   for (const record of props.rows) {
@@ -129,69 +131,45 @@ function NightGroups(props: {
   }
 
   const all = props.numbers.filter((row) => byNumber.has(row.number))
-  if (!all.length) return <div className="empty">Gece görüşmesi bulunmuyor.</div>
+  if (!all.length) return <div className="empty">{props.empty}</div>
   const groups = all.slice(0, props.visible)
 
   return (
     <>
-    <div className="table-wrap">
-      <table className="data">
-        <thead>
-          <tr>{DETAIL_HEADERS.map((header) => <th key={header}>{header}</th>)}</tr>
-        </thead>
-        <tbody>
-          {groups.map((row) => {
-            const records = byNumber.get(row.number) || []
-            return (
-              <Fragment key={row.number}>
-                <tr className="group-row">
-                  <td colSpan={DETAIL_HEADERS.length}>
-                    {row.number} · {fmtNumber(records.length)} gece görüşmesi
-                  </td>
-                </tr>
-                {records.map((record) => (
-                  <tr key={record.id}>
-                    {detailCells(record, props.criteria, props.tz).map((cell, index) => (
-                      <td key={index}>{cell}</td>
-                    ))}
+      <div className="table-wrap">
+        <table className="data">
+          <thead>
+            <tr>{DETAIL_HEADERS.map((header) => <th key={header}>{header}</th>)}</tr>
+          </thead>
+          <tbody>
+            {groups.map((row) => {
+              const records = byNumber.get(row.number) || []
+              return (
+                <Fragment key={row.number}>
+                  <tr className="group-row">
+                    <td colSpan={DETAIL_HEADERS.length}>
+                      {row.number} · {fmtNumber(records.length)} {props.unit}
+                    </td>
                   </tr>
-                ))}
-              </Fragment>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-    <div className="row" style={{ marginTop: 10 }}>
-      <span className="small">
-        {fmtNumber(groups.length)} / {fmtNumber(all.length)} numara gösteriliyor
-      </span>
-      {all.length > props.visible && (
-        <button className="btn btn-sm" onClick={props.onMore}>Daha fazla numara göster</button>
-      )}
-    </div>
-    </>
-  )
-}
-
-function TableMore(props: {
-  headers: string[]
-  rows: ReactNode[][]
-  visible: number
-  onMore: () => void
-  empty: string
-}) {
-  if (!props.rows.length) return <div className="empty">{props.empty}</div>
-
-  return (
-    <>
-      <DataTable headers={props.headers} rows={props.rows.slice(0, props.visible)} />
+                  {records.map((record) => (
+                    <tr key={record.id}>
+                      {detailCells(record, props.criteria, props.tz).map((cell, index) => (
+                        <td key={index}>{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </Fragment>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
       <div className="row" style={{ marginTop: 10 }}>
         <span className="small">
-          {fmtNumber(Math.min(props.visible, props.rows.length))} / {fmtNumber(props.rows.length)} kayıt gösteriliyor
+          {fmtNumber(groups.length)} / {fmtNumber(all.length)} numara gösteriliyor
         </span>
-        {props.rows.length > props.visible && (
-          <button className="btn btn-sm" onClick={props.onMore}>Daha fazla göster</button>
+        {all.length > props.visible && (
+          <button className="btn btn-sm" onClick={props.onMore}>Daha fazla numara göster</button>
         )}
       </div>
     </>
@@ -390,17 +368,20 @@ export function Findings(props: Props) {
         {tab === 'topRecords' && (
           <>
             <p className="small" style={{ margin: '0 0 6px' }}>
-              Yukarıdaki {TOP_TAB_COUNT} numarayla yapılan tüm görüşmeler.
+              Yukarıdaki {TOP_TAB_COUNT} numarayla yapılan tüm görüşmeler, numaraya göre gruplandı.
             </p>
             <p className="legend">
               <span className="cell-night">Gece = Evet</span> gece saatine düşen görüşme ·{' '}
               <span className="cell-long">Uzun = Evet</span> {fmtNumber(props.criteria.longCallSec)} sn üzeri
             </p>
-            <TableMore
-              headers={DETAIL_HEADERS}
-              rows={data.topRecords.map((record) => detailCells(record, props.criteria, tz))}
-              visible={visible}
-              onMore={() => setVisible((value) => value + ROW_PAGE)}
+            <GroupedRecords
+              rows={data.topRecords}
+              numbers={data.topNumbers}
+              criteria={props.criteria}
+              tz={tz}
+              unit="görüşme"
+              visible={TOP_TAB_COUNT}
+              onMore={() => {}}
               empty={`Bu ${TOP_TAB_COUNT} numarayla görüşme bulunmuyor.`}
             />
           </>
@@ -428,13 +409,15 @@ export function Findings(props: Props) {
             <p className="small" style={{ margin: '0 0 10px' }}>
               Numaraya göre gruplandı; yalnızca gece saatine düşen kayıtlar.
             </p>
-            <NightGroups
+            <GroupedRecords
               rows={data.nightRecords}
               numbers={data.nightNumbers}
               criteria={props.criteria}
               tz={tz}
+              unit="gece görüşmesi"
               visible={groupsVisible}
               onMore={() => setGroupsVisible((value) => value + GROUP_PAGE)}
+              empty="Gece görüşmesi bulunmuyor."
             />
           </>
         )}
