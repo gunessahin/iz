@@ -59,7 +59,7 @@ function h(text: string, breakPage = false): Paragraph {
     heading: HeadingLevel.HEADING_1,
     pageBreakBefore: breakPage,
     spacing: { before: 240, after: 100 },
-    children: [new TextRun({ text, bold: true, size: 22, color: '000000' })]
+    children: [new TextRun({ text: text.toLocaleUpperCase('tr'), bold: true, size: 22, color: '000000' })]
   })
 }
 
@@ -82,6 +82,14 @@ function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Parag
         color: TEXT_COLOR
       })
     ]
+  })
+}
+
+function note(text: string): Paragraph {
+  return new Paragraph({
+    alignment: AlignmentType.BOTH,
+    spacing: { before: 80, after: 120, line: 276 },
+    children: [new TextRun({ text, size: BODY_SIZE, color: TEXT_COLOR })]
   })
 }
 
@@ -414,11 +422,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true, size: 20, color: '000000' })]
         }),
-        p(
-          `Sesli aramaların gün ve saate göre dağılımı (toplam ${fmtNumber(heat.total)} arama; en yoğun hücrede ${fmtNumber(heat.max)} arama). ` +
-          'Koyu renkler yoğunluğun yüksek olduğu gün ve saatleri gösterir.',
-          { italic: true }
-        ),
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { after: 140 },
@@ -436,7 +439,11 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
               }
             })
           ]
-        })
+        }),
+        note(
+          `Sesli aramaların gün ve saate göre dağılımı (toplam ${fmtNumber(heat.total)} arama; en yoğun hücrede ${fmtNumber(heat.max)} arama). ` +
+          'Koyu renkler yoğunluğun yüksek olduğu gün ve saatleri gösterir.'
+        )
       )
     }
 
@@ -447,12 +454,11 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [new TextRun({ text: 'En çok görüşülen numaralar', bold: true, size: 20, color: '000000' })]
         }),
-        p(
+        counterpartTable(counterpartRows),
+        note(
           `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
-          `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} üzeri.`,
-          { italic: true }
-        ),
-        counterpartTable(counterpartRows)
+          `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} üzeri.`
+        )
       )
     }
 
@@ -463,12 +469,11 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [new TextRun({ text: 'Gece görüşmeleri (ilk 5 numara hariç)', bold: true, size: 20, color: '000000' })]
         }),
-        p(
+        nightTable(nightRows),
+        note(
           `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
-          `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç).`,
-          { italic: true }
-        ),
-        nightTable(nightRows)
+          `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç).`
+        )
       )
     }
 
@@ -479,15 +484,14 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [new TextRun({ text: 'En çok konuşma süresi olan 10 kayıt', bold: true, size: 20, color: '000000' })]
         }),
-        p(
-          `Konuşma süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.` +
-          (longestRows.some((item) => !item.number) ? ' Numarası dosyada bulunmayan kayıtlar "—" ile gösterilir.' : ''),
-          { italic: true }
-        ),
         table(
           ['Numara', 'Başlangıç', 'Süre (sn)'],
           longestRows.map((item) => [item.number || '—', fmtDateTime(item.start, tz), fmtNumber(item.durationSec)]),
           { numbered: true }
+        ),
+        note(
+          `Konuşma süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.` +
+          (longestRows.some((item) => !item.number) ? ' Numarası dosyada bulunmayan kayıtlar "—" ile gösterilir.' : '')
         )
       )
     }

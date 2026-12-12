@@ -108,7 +108,7 @@ try {
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     check(
       'Rapor bölümleri',
-      ['1. Görevlendirme Konusu', '2. İnceleme Materyali', '3. Bulgular', '4. Sonuç'].every((s) => text.includes(s))
+      ['1. GÖREVLENDİRME KONUSU', '2. İNCELEME MATERYALİ', '3. BULGULAR', '4. SONUÇ'].every((s) => text.includes(s))
     )
     check(
       'Rapor künyesi',
@@ -159,11 +159,11 @@ try {
       'Rapor bölüm sırası',
       (() => {
         const order = [
-          '3. Bulgular',
+          '3. BULGULAR',
           'Arama yoğunluğu (gün × saat)',
           'En çok görüşülen numaralar',
           'En çok konuşma süresi olan 10 kayıt',
-          '4. Sonuç'
+          '4. SONUÇ'
         ].map((heading) => text.indexOf(heading))
         return order.every((index) => index > -1) && [...order].sort((a, b) => a - b).join() === order.join()
       })()

@@ -134,8 +134,8 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     expect(xml).toMatch(/<w:sz w:val="24"\/><w:szCs w:val="24"\/><\/w:rPr><w:t xml:space="preserve">BİLİRKİŞİ RAPORU/)
     expect(xml.match(/<w:pageBreakBefore\/>/g)?.length).toBe(1)
-    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}4\. Sonuç/)
-    expect(xml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}(1\. Görevlendirme|2\. İnceleme|3\. Bulgular)/)
+    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}4\. SONUÇ/)
+    expect(xml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}(1\. GÖREVLENDİRME|2\. İNCELEME|3\. BULGULAR)/)
   })
 
   it('künye tablosunda zemin yok, sütunlar 30/70, yazı siyah', async () => {
@@ -147,7 +147,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     })
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
-    const künye = xml.slice(xml.indexOf('DOSYA NO'), xml.indexOf('1. Görevlendirme Konusu'))
+    const künye = xml.slice(xml.indexOf('DOSYA NO'), xml.indexOf('1. GÖREVLENDİRME KONUSU'))
     expect(künye).not.toContain('<w:shd')
     expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(9026 * 0.3)}"/>`)
     expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(9026 * 0.7)}"/>`)
@@ -199,7 +199,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
       criteria: DEFAULT_CRITERIA
     })
     const text = await docText(blob)
-    const order = ['1. Görevlendirme Konusu', '2. İnceleme Materyali', '3. Bulgular', '4. Sonuç'].map((heading) =>
+    const order = ['1. GÖREVLENDİRME KONUSU', '2. İNCELEME MATERYALİ', '3. BULGULAR', '4. SONUÇ'].map((heading) =>
       text.indexOf(heading)
     )
     expect(order.every((index) => index > -1)).toBe(true)
@@ -339,10 +339,10 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const styles = await JSZip.loadAsync(await readArrayBuffer(blob))
     const stylesXml = (await styles.file('word/document.xml')?.async('string')) || ''
     expect(stylesXml).toMatch(/<w:color w:val="1F4E78"\/>[\s\S]{0,80}3\.1 0500 000 00 01/)
-    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\. Bulgular/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\. BULGULAR/)
     expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\.2 /)
     expect(stylesXml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\.1 0500/)
-    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}4\. Sonuç/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}4\. SONUÇ/)
     expect(stylesXml).not.toContain('w:fill="E8EEF6"')
     expect(stylesXml).toContain('<w:color w:val="666666"/>')
 
@@ -376,16 +376,38 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     })
     const text = await docText(blob)
     const order = [
-      '3. Bulgular',
+      '3. BULGULAR',
       'Arama yoğunluğu (gün × saat)',
       'En çok görüşülen numaralar',
       'Gece görüşmeleri (ilk 5 numara hariç)',
       'En çok konuşma süresi olan 10 kayıt',
-      '4. Sonuç'
+      '4. SONUÇ'
     ].map((heading) => text.indexOf(heading))
 
     expect(order.every((index) => index > -1)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
+
+    const heatNote = text.indexOf('Sesli aramaların gün ve saate göre dağılımı')
+    const counterpartNote = text.indexOf('Ölçütler: en sık görüşülen')
+    const nightNote = text.indexOf('aralığındaki arama ve SMS toplamına göre')
+    const longestNote = text.indexOf('Konuşma süresine göre en uzun')
+    expect(heatNote).toBeGreaterThan(text.indexOf('Arama yoğunluğu (gün × saat)'))
+    expect(counterpartNote).toBeGreaterThan(text.indexOf('Toplam sn'))
+    expect(nightNote).toBeGreaterThan(text.indexOf('Toplam sn'))
+    expect(longestNote).toBeGreaterThan(text.indexOf('Süre (sn)'))
+    expect([heatNote, counterpartNote, nightNote, longestNote].sort((a, b) => a - b)).toEqual([
+      heatNote,
+      counterpartNote,
+      nightNote,
+      longestNote
+    ])
+
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    expect(xml).toMatch(/<\/w:tbl><w:p><w:pPr>[^]{0,400}Ölçütler: en sık görüşülen/)
+    expect(xml).toMatch(/<w:color w:val="666666"\/><w:sz w:val="22"\/><w:szCs w:val="22"\/><\/w:rPr><w:t xml:space="preserve">Ölçütler: en sık görüşülen/)
+    expect(xml).toContain('1. GÖREVLENDİRME KONUSU')
+    expect(xml).toContain('2. İNCELEME MATERYALİ')
   })
 
   it('gece görüşmelerini ilk 5 numara dışından verir', async () => {
@@ -421,7 +443,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="20"\/>[^]{0,160}Gece görüşmeleri \(ilk 5 numara hariç\)/)
-    expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="22"\/>[^]{0,160}4\. Sonuç/)
+    expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="22"\/>[^]{0,160}4\. SONUÇ/)
     expect(xml).toMatch(/<w:sz w:val="20"\/>[^]{0,160}En çok görüşülen numaralar/)
     expect(xml).not.toContain('<w:i/>')
   })

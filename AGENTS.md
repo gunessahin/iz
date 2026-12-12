@@ -49,7 +49,8 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Tablolar: Times New Roman 9 punto, metin #666666, başlık zemin rengi yok, ince #BFC8D2 kenarlık, sola dayalı + dikey orta.
 - Sütun genişlikleri içeriğe göre hesaplanır (fitColumns, metin genişliği tahmini); tablo sayfa genişliğini kullanır.
 - İnceleme materyali tablosunda dosya adı sütunu esnektir (flex: 1); diğer sütunlar tek satıra sığacak genişlik alır.
-- Bölüm başlıkları siyah 11 punto; 3.x altındaki alt başlıklar siyah 10 punto; yalnızca "3.x numara · operatör" başlıkları #1F4E78.
+- Bölüm başlıkları siyah 11 punto, kalın, büyük harf; 3.x altındaki alt başlıklar siyah 10 punto; yalnızca "3.x numara · operatör" başlıkları #1F4E78.
+- Alt başlıkların açıklama alanı tablonun/grafiğin altında, 11 punto, #666666 (bilirkişi buraya kendi notunu yazar).
 - Gövde metni iki yana yaslı (JUSTIFY), 11 punto, #666666.
 - Mahkeme adı ve rapor başlığı siyah ve büyük harf (rapor başlığı 12 punto); açıklama notları 8 punto, düz (italik değil).
 - Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü (3.x) ve 4. Sonuç yeni sayfada başlar. Künye tablosunda zemin yok, sütunlar %30/%70.
