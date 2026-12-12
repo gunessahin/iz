@@ -9,9 +9,9 @@ export interface ReportCriteria {
 
 export const DEFAULT_CRITERIA: ReportCriteria = {
   topCount: 10,
-  nightStart: 0,
-  nightEnd: 6,
-  longCallSec: 300
+  nightStart: 22,
+  nightEnd: 7,
+  longCallSec: 100
 }
 
 export const MAX_TOP_COUNT = 50
@@ -63,12 +63,15 @@ export function topCounterpartRows(
     }
 
     const isVoice = record.type === 'VOICE'
+    const isSms = record.type === 'SMS'
     if (isVoice) {
       row.callCount++
-      if (isNight(hourInZone(record.start, timeZone), criteria.nightStart, criteria.nightEnd)) row.nightCount++
       if (criteria.longCallSec > 0 && record.durationSec >= criteria.longCallSec) row.longCount++
-    } else if (record.type === 'SMS') {
+    } else if (isSms) {
       row.smsCount++
+    }
+    if ((isVoice || isSms) && isNight(hourInZone(record.start, timeZone), criteria.nightStart, criteria.nightEnd)) {
+      row.nightCount++
     }
     row.totalDuration += record.durationSec
     if (record.start < row.first) row.first = record.start
@@ -80,7 +83,6 @@ export function topCounterpartRows(
     .sort(
       (a, b) =>
         b.callCount - a.callCount ||
-        b.smsCount - a.smsCount ||
         b.totalDuration - a.totalDuration ||
         a.number.localeCompare(b.number)
     )

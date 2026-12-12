@@ -63,7 +63,7 @@ try {
   check('Excel otomatik alındı', true, '380 kayıt')
 
   await setField(page, 'En sık görüşülen numara sayısı', '5')
-  await setField(page, 'Uzun görüşme eşiği (dakika)', '3')
+  await setField(page, 'Uzun görüşme eşiği (saniye)', '180')
   await setField(page, 'Gece görüşmesi başlangıcı', '1')
   await setField(page, 'Gece görüşmesi bitişi', '5')
   check('Ölçütler girildi', true, '5 numara · 01:00–05:00 · 3 dk')

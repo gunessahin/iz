@@ -246,17 +246,18 @@ export function SimpleFlow(props: Props) {
               }}
             />
           </Field>
-          <Field label="Uzun görüşme eşiği (dakika)">
+          <Field label="Uzun görüşme eşiği (saniye)">
             <input
               className="input"
               type="number"
               min={1}
-              max={600}
-              value={Math.max(1, Math.round(props.criteria.longCallSec / 60))}
+              max={3600}
+              step={10}
+              value={props.criteria.longCallSec}
               onChange={(e) => {
                 const value = Number(e.target.value)
                 if (!Number.isFinite(value)) return
-                props.setCriteria({ ...props.criteria, longCallSec: Math.min(600, Math.max(1, Math.round(value))) * 60 })
+                props.setCriteria({ ...props.criteria, longCallSec: Math.min(3600, Math.max(1, Math.round(value))) })
               }}
             />
           </Field>
@@ -284,8 +285,9 @@ export function SimpleFlow(props: Props) {
           </Field>
         </div>
         <p className="small" style={{ margin: '10px 0 0' }}>
-          Gece aralığında başlangıç saati dahil, bitiş saati hariçtir (ör. 00:00–06:00 → 00:00 ile 05:59 arası).
-          Gece ve uzun görüşme sayıları yalnızca sesli aramaları sayar; başlangıç ve bitiş aynı seçilirse gece sayımı yapılmaz.
+          Gece aralığında başlangıç saati dahil, bitiş saati hariçtir (ör. 22:00–07:00 → 22:00 ile 06:59 arası).
+          Gece sayımına sesli aramalar ve SMS’ler girer; uzun görüşme sayısı yalnızca sesli aramaları sayar.
+          Başlangıç ve bitiş aynı seçilirse gece sayımı yapılmaz.
         </p>
       </Card>
 

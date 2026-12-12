@@ -58,11 +58,11 @@ describe('topCounterpartRows', () => {
 
   it('uzun görüşme eşiğini dahil ederek sayar', () => {
     const records = [
-      rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 300 }),
-      rec({ counterpart: 'A', start: '2026-12-01T07:00:00.000Z', durationSec: 299 }),
+      rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 100 }),
+      rec({ counterpart: 'A', start: '2026-12-01T07:00:00.000Z', durationSec: 99 }),
       rec({ counterpart: 'A', start: '2026-12-01T08:00:00.000Z', durationSec: 1200 })
     ]
-    const [row] = topCounterpartRows(records, { ...DEFAULT_CRITERIA, longCallSec: 300 }, TZ)
+    const [row] = topCounterpartRows(records, { ...DEFAULT_CRITERIA, longCallSec: 100 }, TZ)
     expect(row.longCount).toBe(2)
   })
 
@@ -87,13 +87,27 @@ describe('topCounterpartRows', () => {
     expect(row.nightCount).toBe(2)
   })
 
-  it('gece sayımında SMS’i saymaz', () => {
+  it('gece sayımına SMS’i de katar, veriyi katmaz', () => {
     const records = [
       rec({ counterpart: 'A', start: '2026-12-01T21:00:00.000Z', type: 'SMS' }),
-      rec({ counterpart: 'A', start: '2026-12-01T22:00:00.000Z', durationSec: 30 })
+      rec({ counterpart: 'A', start: '2026-12-01T22:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: 'A', start: '2026-12-01T23:00:00.000Z', type: 'DATA' })
     ]
     const [row] = topCounterpartRows(records, { ...DEFAULT_CRITERIA, nightStart: 0, nightEnd: 6 }, TZ)
-    expect(row.nightCount).toBe(1)
+    expect(row.nightCount).toBe(2)
+  })
+
+  it('sıralamada SMS sayısı belirleyici olmaz', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 10 }),
+      rec({ counterpart: 'A', start: '2026-12-01T06:30:00.000Z', type: 'SMS' }),
+      rec({ counterpart: 'A', start: '2026-12-01T07:00:00.000Z', type: 'SMS' }),
+      rec({ counterpart: 'A', start: '2026-12-01T07:30:00.000Z', type: 'SMS' }),
+      rec({ counterpart: 'B', start: '2026-12-01T08:00:00.000Z', durationSec: 30 })
+    ]
+    const rows = topCounterpartRows(records, DEFAULT_CRITERIA, TZ)
+    expect(rows.map((r) => r.number)).toEqual(['B', 'A'])
+    expect(rows[1].smsCount).toBe(3)
   })
 
   it('eşit aramada toplam süreye, sonra numaraya göre sıralar', () => {
@@ -123,8 +137,8 @@ describe('fmtHour', () => {
 describe('DEFAULT_CRITERIA', () => {
   it('makul varsayılanlar taşır', () => {
     expect(DEFAULT_CRITERIA.topCount).toBe(10)
-    expect(DEFAULT_CRITERIA.nightStart).toBe(0)
-    expect(DEFAULT_CRITERIA.nightEnd).toBe(6)
-    expect(DEFAULT_CRITERIA.longCallSec).toBe(300)
+    expect(DEFAULT_CRITERIA.nightStart).toBe(22)
+    expect(DEFAULT_CRITERIA.nightEnd).toBe(7)
+    expect(DEFAULT_CRITERIA.longCallSec).toBe(100)
   })
 })

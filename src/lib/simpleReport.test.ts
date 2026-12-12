@@ -1,0 +1,117 @@
+import JSZip from 'jszip'
+import { describe, expect, it } from 'vitest'
+import type { CommunicationRecord } from '../types'
+import { DEFAULT_CRITERIA } from './criteria'
+import { generateSimpleReportDocx } from './simpleReport'
+
+function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
+  return {
+    id: part.start + (part.type || ''),
+    msisdn: '05000000001',
+    counterpart: '05551112233',
+    direction: 'MO',
+    type: 'VOICE',
+    durationSec: 0,
+    cellId: '',
+    lac: '',
+    mcc: '286',
+    mnc: '01',
+    imei: '',
+    imsi: '',
+    ip: '',
+    port: '',
+    roaming: false,
+    sourceRow: 1,
+    ...part
+  }
+}
+
+function readArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as ArrayBuffer)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsArrayBuffer(blob)
+  })
+}
+
+async function docText(blob: Blob): Promise<string> {
+  const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+  const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+  return xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+}
+
+async function docTableRows(blob: Blob, firstCell: string): Promise<string[][]> {
+  const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+  const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+  return [...xml.matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)]
+    .map((row) => [...row[0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)].map((c) => c[0].replace(/<[^>]+>/g, '').trim()))
+    .filter((cells) => cells[0] === firstCell)
+}
+
+const base = {
+  profile: { fullName: 'Örnek Bilirkişi', sicilNo: '1234', title: '', field: '', institution: '' },
+  caseInfo: { fileNo: '2026/1', authority: '', parties: '', crimeDate: '', assignmentDate: '', deadlineDays: '', subject: '' },
+  evidence: [],
+  timezone: 'UTC+3' as const
+}
+
+describe('generateSimpleReportDocx ölçüt tablosu', () => {
+  it('varsayılan ölçütlerle numara özetini yazar', async () => {
+    const records = [
+      rec({ start: '2026-12-01T20:00:00.000Z', durationSec: 60 }),
+      rec({ start: '2026-12-02T06:00:00.000Z', durationSec: 150 }),
+      rec({ start: '2026-12-02T20:30:00.000Z', type: 'SMS' })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const text = await docText(blob)
+
+    expect(text).toContain('Rapor ölçütlerine göre numara özeti')
+    expect(text).toContain('en sık görüşülen 10 numara')
+    expect(text).toContain('gece 22:00–07:00')
+    expect(text).toContain('1 dk 40 sn')
+    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme']) {
+      expect(text).toContain(header)
+    }
+  })
+
+  it('numara satırını arama, SMS, süre, gece ve uzun sayılarıyla doldurur', async () => {
+    const records = [
+      rec({ start: '2026-12-01T20:00:00.000Z', durationSec: 60 }),
+      rec({ start: '2026-12-02T06:00:00.000Z', durationSec: 150 }),
+      rec({ start: '2026-12-02T20:30:00.000Z', type: 'SMS' })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const [row] = await docTableRows(blob, '05551112233')
+
+    expect(row).toEqual([
+      '05551112233',
+      '2',
+      '1',
+      '3 dk 30 sn',
+      '2',
+      '1',
+      '01.12.2026 23:00:00',
+      '02.12.2026 23:30:00'
+    ])
+  })
+
+  it('seçilen ölçütleri tabloya uygular', async () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T20:00:00.000Z', durationSec: 60 }),
+      rec({ counterpart: 'B', start: '2026-12-01T09:00:00.000Z', durationSec: 60 }),
+      rec({ counterpart: 'C', start: '2026-12-01T09:00:00.000Z', durationSec: 60 })
+    ]
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records,
+      criteria: { topCount: 2, nightStart: 0, nightEnd: 6, longCallSec: 30 }
+    })
+    const text = await docText(blob)
+
+    expect(text).toContain('en sık görüşülen 2 numara')
+    expect(text).toContain('gece 00:00–06:00')
+    expect(await docTableRows(blob, 'A')).toHaveLength(1)
+    expect(await docTableRows(blob, 'C')).toHaveLength(0)
+  })
+})
