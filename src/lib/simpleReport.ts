@@ -170,14 +170,25 @@ function fitColumns(head: string[], body: string[][], flex?: number): number[] {
 function table(
   headers: string[],
   rows: string[][],
-  opts: { header?: boolean; labelBold?: boolean; pad?: number; numbered?: boolean; flex?: number } = {}
+  opts: {
+    header?: boolean
+    labelBold?: boolean
+    pad?: number
+    numbered?: boolean
+    flex?: number
+    widths?: number[]
+    color?: string
+  } = {}
 ): Table {
   const withHeader = opts.header !== false
   const height = { value: opts.pad ? 520 : 420, rule: HeightRule.ATLEAST }
   const head = opts.numbered ? ['#', ...headers] : headers
   const body = opts.numbered ? rows.map((row, index) => [String(index + 1), ...row]) : rows
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
-  const columnWidths = fitColumns(head, body, opts.flex)
+  const columnWidths = opts.widths
+    ? opts.widths.map((percent) => Math.round((percent / 100) * PAGE_TEXT_WIDTH))
+    : fitColumns(head, body, opts.flex)
+  const color = opts.color ?? TEXT_COLOR
 
   return new Table({
     layout: TableLayoutType.FIXED,
@@ -198,7 +209,7 @@ function table(
               tableHeader: true,
               height,
               children: head.map((header, index) =>
-                cell(header, { bold: true, size: TABLE_SIZE, pad: opts.pad, width: columnWidths[index] })
+                cell(header, { bold: true, size: TABLE_SIZE, pad: opts.pad, width: columnWidths[index], color })
               )
             })
           ]
@@ -212,8 +223,8 @@ function table(
                 width: columnWidths[index],
                 size: TABLE_SIZE,
                 pad: opts.pad,
-                bold: opts.labelBold && index === 0,
-                shade: opts.labelBold && index === 0 ? 'F2F5FA' : undefined
+                color,
+                bold: opts.labelBold && index === 0
               })
             )
           })
@@ -293,7 +304,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         caseInfo.deadline || '—',
         reportDate
       ][index]]),
-      { header: false, labelBold: true }
+      { header: false, labelBold: true, widths: [30, 70], color: '000000' }
     ),
     h('1. Görevlendirme Konusu'),
     p(caseInfo.assignmentSubject || 'Dosya kapsamında sunulan iletişim kayıtlarının teknik incelemesi.'),

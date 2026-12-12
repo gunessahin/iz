@@ -123,6 +123,23 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).not.toContain('TEKNİK İNCELEME RAPORU')
   })
 
+  it('künye tablosunda zemin yok, sütunlar 30/70, yazı siyah', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z' })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const künye = xml.slice(xml.indexOf('DOSYA NO'), xml.indexOf('1. Görevlendirme Konusu'))
+    expect(künye).not.toContain('<w:shd')
+    expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(9026 * 0.3)}"/>`)
+    expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(9026 * 0.7)}"/>`)
+    expect(künye).toContain('<w:color w:val="000000"/>')
+    expect(künye).not.toContain('666666')
+  })
+
   it('künye alanlarını sırayla ve değerleriyle yazar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
