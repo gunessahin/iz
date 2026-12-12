@@ -116,7 +116,8 @@ function isPhoneValue(value: string): boolean {
 function repairFields(
   row: string[],
   headers: string[],
-  values: { msisdn: string; counterpart: string; typeRaw: string; durationRaw: string }
+  values: { msisdn: string; counterpart: string; typeRaw: string; durationRaw: string },
+  guessDuration: boolean
 ): { msisdn: string; counterpart: string; typeRaw: string; durationRaw: string } {
   const cells = headers
     .map((header, i) => ({ header, value: (row[i] || '').trim() }))
@@ -136,7 +137,7 @@ function repairFields(
       msisdn = phones[0]
       if (counterpart === msisdn) counterpart = ''
     }
-  } else if (!isPhoneValue(values.counterpart) || counterpart === msisdn) {
+  } else if (!normalizeMsisdn(values.counterpart) || counterpart === msisdn) {
     counterpart = phones.find((phone) => phone !== msisdn) || ''
   }
   if (!isCodeLike(typeRaw)) {
@@ -145,7 +146,7 @@ function repairFields(
       .find((value) => normalizeMsisdn(value) !== msisdn && normalizeMsisdn(value) !== counterpart && !isDateOrTime(value) && classifyOperatorCode(value) !== null)
     if (code) typeRaw = code
   }
-  if (!isDurationValue(durationRaw)) {
+  if (guessDuration && !isDurationValue(durationRaw)) {
     const numeric = cells
       .map((cell) => cell.value)
       .filter((value) => normalizeMsisdn(value) !== msisdn && normalizeMsisdn(value) !== counterpart && !isDateOrTime(value) && /^\d{1,5}$/.test(value) && Number(value) <= 86400)
@@ -198,7 +199,7 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
       counterpart: counterpartRaw,
       typeRaw: valueOf(row, table.headers, mapping.type),
       durationRaw
-    })
+    }, !mapping.duration)
     const typeRaw = repaired.typeRaw
     records.push({
       id: newId(),

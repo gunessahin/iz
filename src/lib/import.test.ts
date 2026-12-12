@@ -79,7 +79,26 @@ describe('normalizeTable', () => {
     expect(out.records.map((record) => record.durationSec)).toEqual([1717, 582])
   })
 
-  it('süre sütunu karşı numaraya kaymışsa süreyi numaradan almaz', () => {
+  it('süre sütunu boşsa başka sütundan süre uydurmaz', () => {
+    const headers = ['TIP', 'ARAYAN', 'ARANAN', 'YÖNLENDIRME', 'TARIH/SAAT', 'SÜRE']
+    const out = normalizeTable(
+      {
+        headers,
+        rows: [
+          ['14', '5393836389', '7532', '1', '28/08/2025 18:07:11', ''],
+          ['01', '5393836389', '5321234567', '1', '28/08/2025 19:07:11', '582']
+        ],
+        fileName: 'yonlendirme.xlsx',
+        sheetName: 'Sayfa1'
+      },
+      autoMap(headers),
+      { timezone: 'UTC+3', sourceLabel: 'test' }
+    )
+    expect(out.records.map((record) => record.durationSec)).toEqual([0, 582])
+    expect(out.records[0].counterpart).toBe('7532')
+  })
+
+  it('süre hücresi karşı numarayı tekrar ediyorsa süre saymaz', () => {
     const headers = ['Sıra', 'Arayan', 'Aranan', 'Tarih', 'Süre']
     const mapping = { ...autoMap(headers), duration: 'Aranan' }
     const out = normalizeTable(
@@ -92,7 +111,7 @@ describe('normalizeTable', () => {
       mapping,
       { timezone: 'UTC+3', sourceLabel: 'test' }
     )
-    expect(out.records[0].durationSec).toBe(1)
+    expect(out.records[0].durationSec).toBe(0)
   })
 })
 
