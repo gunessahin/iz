@@ -7,6 +7,7 @@ Bilirkişinin dosyasını bırakıp kısa bir teknik inceleme raporu indirmesini
 - **Otomatik:** dosya okunur, kayıtlar alınır; sütun eşleme ekranı yoktur.
 - **Şifreli Excel:** parola bir kez sorulur, saklanmaz.
 - **Ölçütler:** listelenecek numara sayısı, gece saat aralığı ve uzun görüşme eşiği seçilir.
+- **Bulgular sayfası:** Dosya yüklendikten sonra rapor almadan da analiz görülebilir (hat başlığı, bulgu tablosu, ısı haritası, numara/gece/en uzun görüşme tabloları).
 - **Çoklu dosya:** Birden fazla dosya bırakılabilir; her dosya raporda ayrı bölüm olarak kendi bulgu tablosu, ısı haritası, numara tablosu, gece görüşmeleri ve en uzun görüşmeleriyle yer alır. Bölüm başlığı dosyadaki hat numarasını ve numara bloğuna göre operatörü gösterir (numara taşıma nedeniyle güncel operatör farklı olabilir).
 - **Rapor sırası:** bulgular tablosu (toplam kayıt, arama, SMS, veri, gece, uzun), ısı haritası, en çok görüşülen numaralar, ilk 5 numara dışındaki gece görüşmeleri, en çok konuşma süresi olan 10 kayıt.
 - **Isı haritası:** sesli aramaların gün ve saate göre yoğunluğu ekranda ve raporda gösterilir.

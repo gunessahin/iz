@@ -24,6 +24,7 @@ interface Props {
   criteria: ReportCriteria
   setCriteria: (criteria: ReportCriteria) => void
   onImport: (records: CommunicationRecord[], meta: EvidenceMeta) => Promise<void> | void
+  onOpenFindings: () => void
 }
 
 function kindOf(name: string): string {
@@ -343,6 +344,9 @@ export function SimpleFlow(props: Props) {
         <div className="row">
           <button className="btn btn-accent btn-lg" onClick={() => void downloadReport()} disabled={!ready || reportBusy}>
             {reportBusy ? 'Rapor hazırlanıyor…' : 'Raporu indir (DOCX)'}
+          </button>
+          <button className="btn" onClick={props.onOpenFindings} disabled={!props.records.length}>
+            Bulguları gör
           </button>
           <Badge kind={props.records.length ? 'ok' : 'warn'}>{fmtNumber(props.records.length)} kayıt</Badge>
           <Badge kind={profileOk ? 'ok' : 'warn'}>{profileOk ? 'Bilgiler tamam' : 'Ad soyad ve sicil gerekli'}</Badge>

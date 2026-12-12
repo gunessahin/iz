@@ -4,20 +4,23 @@ import { clearAllProjects, deleteProject, loadProject, saveProject } from './lib
 import { DEFAULT_CRITERIA, type ReportCriteria } from './lib/criteria'
 import { newId, sha256Hex } from './lib/util'
 import { SimpleFlow } from './components/SimpleFlow'
+import { Findings } from './components/Findings'
 import { ProjectsPanel } from './components/ProjectsPanel'
 import { SettingsPanel } from './components/SettingsPanel'
 import { UpdateBanner } from './components/UpdateBanner'
 
-type NavKey = 'basla' | 'projeler' | 'ayarlar'
+type NavKey = 'basla' | 'bulgular' | 'projeler' | 'ayarlar'
 
 const NAV: Array<{ key: NavKey; label: string; icon: string }> = [
   { key: 'basla', label: 'Başla', icon: '▶' },
+  { key: 'bulgular', label: 'Bulgular', icon: '▤' },
   { key: 'projeler', label: 'Projeler', icon: '▣' },
   { key: 'ayarlar', label: 'Ayarlar', icon: '⚙' }
 ]
 
 const PAGE: Record<NavKey, { title: string; sub: string }> = {
   basla: { title: 'Başla', sub: 'Bilgilerinizi girin, dosyayı bırakın, raporu indirin' },
+  bulgular: { title: 'Bulgular', sub: 'Yüklenen dosyaların analizi — rapor almadan görebilirsiniz' },
   projeler: { title: 'Projeler', sub: 'Dosyaları ayrı ayrı saklayın' },
   ayarlar: { title: 'Ayarlar', sub: 'Saat dilimi, kayıt ve gizlilik' }
 }
@@ -301,6 +304,15 @@ export function App() {
               criteria={criteria}
               setCriteria={setCriteria}
               onImport={handleImport}
+              onOpenFindings={() => setNav('bulgular')}
+            />
+          )}
+          {nav === 'bulgular' && (
+            <Findings
+              records={records}
+              criteria={criteria}
+              timezone={timezone}
+              onBack={() => setNav('basla')}
             />
           )}
           {nav === 'projeler' && (

@@ -28,6 +28,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 
 ## Kritik dosyalar
 - `src/components/SimpleFlow.tsx` — Başla akışı (bilgi → dosya → rapor)
+- `src/components/Findings.tsx` — Bulgular sayfası (rapor almadan analiz görünümü)
 - `src/lib/import.ts` / `src/lib/parseTable.ts` — dosya okuma ve normalizasyon
 - `src/lib/group.ts` — kayıtları kaynak dosyaya göre gruplar (raporda hat başına ayrı bölüm)
 - `src/lib/operator.ts` — numara bloğundan operatör ve 4-3-2-2 numara biçimi

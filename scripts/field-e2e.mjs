@@ -189,6 +189,27 @@ try {
   } else {
     check('İki dosyalı rapor indirildi', false)
   }
+  await multi.evaluate(() =>
+    [...document.querySelectorAll('nav button')].find((b) => b.textContent.includes('Bulgular')).click()
+  )
+  await multi.waitForFunction(() => document.body.innerText.includes('En çok konuşma süresi olan 10 kayıt'), {
+    timeout: 30000
+  })
+  const findings = await multi.evaluate(() => ({
+    headings: [...document.querySelectorAll('.card h2')].map((h) => h.textContent || ''),
+    tables: document.querySelectorAll('table.data').length,
+    heatmaps: document.querySelectorAll('.heatmap-grid').length,
+    sections: [...document.querySelectorAll('h3')].filter((h) => h.textContent === 'En çok görüşülen numaralar').length
+  }))
+  check(
+    'Bulgular sayfasında iki hat başlığı',
+    findings.headings.some((h) => h.includes('1. 0500 000 20 01 · Türk Telekom')) &&
+      findings.headings.some((h) => h.includes('2. 0500 000 20 01 · Türk Telekom'))
+  )
+  check(
+    'Bulgular sayfasında analiz tabloları ve ısı haritaları',
+    findings.tables >= 6 && findings.heatmaps === 2 && findings.sections === 2
+  )
   await multi.browserContext().close()
 
   const pdf = await newPage()
