@@ -153,6 +153,19 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).not.toContain('Kaynak dosya')
   })
 
+  it('dar sayfa kenar boşluğu ve sayfa genişliğinde tablolar kullanır', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z' })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    expect(xml).toContain('<w:pgMar w:top="900" w:right="850" w:bottom="900" w:left="850"')
+    expect(xml).toContain('<w:tblW w:type="dxa" w:w="10206"/>')
+  })
+
   it('künye tablosunda zemin yok, sütunlar 30/70, yazı siyah', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
@@ -164,8 +177,8 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const künye = xml.slice(xml.indexOf('DOSYA NO'), xml.indexOf('1. GÖREVLENDİRME KONUSU'))
     expect(künye).not.toContain('<w:shd')
-    expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(9026 * 0.3)}"/>`)
-    expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(9026 * 0.7)}"/>`)
+    expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(10206 * 0.3)}"/>`)
+    expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(10206 * 0.7)}"/>`)
     expect(künye).toContain('<w:color w:val="000000"/>')
     expect(künye).not.toContain('666666')
   })

@@ -130,7 +130,9 @@ export function cell(
   })
 }
 
-export const PAGE_TEXT_WIDTH = 9026
+export const PAGE_TEXT_WIDTH = 10206
+const MARGIN_X = 850
+const MARGIN_Y = 900
 
 export const CELL_PADDING = 160
 
@@ -573,7 +575,14 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     creator: profile.fullName || 'Bilirkişi',
     title: 'Bilirkişi Raporu',
     description: 'Dosya kapsamında bilirkişi raporu',
-    sections: [{ children }]
+    sections: [
+      {
+        properties: {
+          page: { margin: { top: MARGIN_Y, right: MARGIN_X, bottom: MARGIN_Y, left: MARGIN_X } }
+        },
+        children
+      }
+    ]
   })
   return Packer.toBlob(doc)
 }
