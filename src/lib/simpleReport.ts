@@ -89,7 +89,7 @@ function note(text: string): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.BOTH,
     spacing: { before: 80, after: 120, line: 276 },
-    children: [new TextRun({ text, size: BODY_SIZE, color: TEXT_COLOR })]
+    children: [new TextRun({ text, size: NOTE_SIZE, color: TEXT_COLOR })]
   })
 }
 
@@ -123,7 +123,7 @@ function cell(
       new Paragraph({
         alignment: opts.align ?? AlignmentType.LEFT,
         children: [
-          new TextRun({ text, bold: opts.bold, size: opts.size ?? TABLE_SIZE, color: opts.color ?? TEXT_COLOR })
+          new TextRun({ text, bold: opts.bold, size: opts.size ?? TABLE_SIZE, color: opts.color ?? '000000' })
         ]
       })
     ]
@@ -197,7 +197,7 @@ function table(
   const columnWidths = opts.widths
     ? opts.widths.map((percent) => Math.round((percent / 100) * PAGE_TEXT_WIDTH))
     : fitColumns(head, body, opts.flex)
-  const color = opts.color ?? TEXT_COLOR
+  const color = opts.color ?? '000000'
 
   return new Table({
     layout: TableLayoutType.FIXED,

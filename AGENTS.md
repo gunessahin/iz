@@ -50,7 +50,8 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Sütun genişlikleri içeriğe göre hesaplanır (fitColumns, metin genişliği tahmini); tablo sayfa genişliğini kullanır.
 - İnceleme materyali tablosunda dosya adı sütunu esnektir (flex: 1); diğer sütunlar tek satıra sığacak genişlik alır.
 - Bölüm başlıkları siyah 11 punto, kalın, büyük harf; 3.x altındaki alt başlıklar siyah 10 punto; yalnızca "3.x numara · operatör" başlıkları #1F4E78.
-- Alt başlıkların açıklama alanı tablonun/grafiğin altında, 11 punto, #666666 (bilirkişi buraya kendi notunu yazar).
+- Alt başlıkların açıklaması tablonun/grafiğin altında, 8 punto #666666 tablo açıklaması olarak durur.
+- Tablo içi yazılar siyah (11 punto gövde #666666'dır).
 - Gövde metni iki yana yaslı (JUSTIFY), 11 punto, #666666.
 - Mahkeme adı ve rapor başlığı siyah ve büyük harf (rapor başlığı 12 punto); açıklama notları 8 punto, düz (italik değil).
 - Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü (3.x) ve 4. Sonuç yeni sayfada başlar. Künye tablosunda zemin yok, sütunlar %30/%70.

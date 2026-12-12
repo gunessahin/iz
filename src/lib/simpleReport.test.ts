@@ -405,9 +405,12 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     expect(xml).toMatch(/<\/w:tbl><w:p><w:pPr>[^]{0,400}Ölçütler: en sık görüşülen/)
-    expect(xml).toMatch(/<w:color w:val="666666"\/><w:sz w:val="22"\/><w:szCs w:val="22"\/><\/w:rPr><w:t xml:space="preserve">Ölçütler: en sık görüşülen/)
+    expect(xml).toMatch(/<w:color w:val="666666"\/><w:sz w:val="16"\/><w:szCs w:val="16"\/><\/w:rPr><w:t xml:space="preserve">Ölçütler: en sık görüşülen/)
     expect(xml).toContain('1. GÖREVLENDİRME KONUSU')
     expect(xml).toContain('2. İNCELEME MATERYALİ')
+    const tableXml = xml.slice(xml.indexOf('<w:tbl>'), xml.indexOf('</w:tbl>'))
+    expect(tableXml).not.toContain('666666')
+    expect(tableXml).toContain('<w:color w:val="000000"/>')
   })
 
   it('gece görüşmelerini ilk 5 numara dışından verir', async () => {
