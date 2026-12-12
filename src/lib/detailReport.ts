@@ -51,6 +51,7 @@ const LONG_FILL = 'FFF2CC'
 const TOP_COUNT = 5
 const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
 const DETAIL_WIDTHS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
+const TOP_WIDTHS = [560, 1500, 800, 750, 1100, 750, 750, 1408, 1408]
 
 interface GridCell {
   text: string
@@ -100,13 +101,13 @@ function gridTable(headers: string[], rows: GridCell[][], widths?: number[]): Ta
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
   const compact = Boolean(widths)
   const size = compact ? NOTE_SIZE : TABLE_SIZE
-  const pad = compact ? 20 : 60
+  const pad = compact ? 10 : 60
   const columnWidths = widths ?? fitColumns(
     headers,
     rows.map((row) => row.map((item) => item.text))
   )
   const width = columnWidths.reduce((sum, value) => sum + value, 0)
-  const height = { value: compact ? 240 : 420, rule: HeightRule.ATLEAST }
+  const height = { value: compact ? 200 : 420, rule: HeightRule.ATLEAST }
 
   return new Table({
     layout: TableLayoutType.FIXED,
@@ -253,8 +254,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       children.push(
         gridTable(
           ['#', 'Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son'],
-          top.map((row) => [
-            { text: fmtNumber(firstDataRow(recordsOf(row.number))) },
+          top.map((row, rowIndex) => [
+            { text: fmtNumber(rowIndex + 1) },
             { text: formatMsisdn(row.number) },
             { text: fmtNumber(row.callCount) },
             { text: fmtNumber(row.smsCount) },
@@ -263,7 +264,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
             { text: fmtNumber(row.longCount) },
             { text: fmtDate(row.first, tz) },
             { text: fmtDate(row.last, tz) }
-          ])
+          ]),
+          TOP_WIDTHS
         ),
         subTitle(`Numara Bazında Döküm — İlk ${top.length}`)
       )
