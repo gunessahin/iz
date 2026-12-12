@@ -94,6 +94,13 @@ function isDurationValue(raw: string): boolean {
   return parseDuration(v) > 0
 }
 
+/** Süre hücresi karşı taraf numarasıyla aynıysa sütun kaymıştır; süre sayılmaz. */
+function isNumberEcho(value: string, ...numbers: string[]): boolean {
+  const text = (value || '').trim()
+  if (!/^\d+$/.test(text)) return false
+  return numbers.some((number) => number && digitsOnly(number) === text)
+}
+
 function isDateOrTime(value: string): boolean {
   return DATE_CELL.test(value.trim()) || TIME_CELL.test(value.trim())
 }
@@ -141,7 +148,7 @@ function repairFields(
   if (!isDurationValue(durationRaw)) {
     const numeric = cells
       .map((cell) => cell.value)
-      .filter((value) => normalizeMsisdn(value) !== msisdn && normalizeMsisdn(value) !== counterpart && !isDateOrTime(value) && /^\d{1,5}$/.test(value) && classifyOperatorCode(value) === null)
+      .filter((value) => normalizeMsisdn(value) !== msisdn && normalizeMsisdn(value) !== counterpart && !isDateOrTime(value) && /^\d{1,5}$/.test(value) && Number(value) <= 86400)
     const candidate = numeric[numeric.length - 1]
     if (candidate) durationRaw = candidate
   }
@@ -183,10 +190,12 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
       return
     }
     const directionRaw = valueOf(row, table.headers, mapping.direction)
-    const durationRaw = valueOf(row, table.headers, mapping.duration)
+    const counterpartRaw = valueOf(row, table.headers, mapping.counterpart)
+    const durationCell = valueOf(row, table.headers, mapping.duration)
+    const durationRaw = isNumberEcho(durationCell, counterpartRaw, msisdn) ? '' : durationCell
     const repaired = repairFields(row, table.headers, {
       msisdn,
-      counterpart: valueOf(row, table.headers, mapping.counterpart),
+      counterpart: counterpartRaw,
       typeRaw: valueOf(row, table.headers, mapping.type),
       durationRaw
     })

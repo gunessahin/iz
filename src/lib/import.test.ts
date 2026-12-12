@@ -78,6 +78,22 @@ describe('normalizeTable', () => {
     )
     expect(out.records.map((record) => record.durationSec)).toEqual([1717, 582])
   })
+
+  it('süre sütunu karşı numaraya kaymışsa süreyi numaradan almaz', () => {
+    const headers = ['Sıra', 'Arayan', 'Aranan', 'Tarih', 'Süre']
+    const mapping = { ...autoMap(headers), duration: 'Aranan' }
+    const out = normalizeTable(
+      {
+        headers,
+        rows: [['14', '5393836389', '7532', '28/08/2025 18:07:11', '1']],
+        fileName: 'kayma.xlsx',
+        sheetName: 'Sayfa1'
+      },
+      mapping,
+      { timezone: 'UTC+3', sourceLabel: 'test' }
+    )
+    expect(out.records[0].durationSec).toBe(1)
+  })
 })
 
 describe('parseCellTable', () => {
