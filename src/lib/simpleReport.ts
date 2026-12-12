@@ -1,5 +1,6 @@
 import {
   AlignmentType,
+  BorderStyle,
   Document,
   HeadingLevel,
   HeightRule,
@@ -56,7 +57,7 @@ function h(text: string): Paragraph {
   return new Paragraph({
     heading: HeadingLevel.HEADING_1,
     spacing: { before: 240, after: 100 },
-    children: [new TextRun({ text, bold: true, size: 26, color: HEAD_FILL })]
+    children: [new TextRun({ text, bold: true, size: 26, color: TEXT_COLOR })]
   })
 }
 
@@ -117,7 +118,7 @@ function table(
   rows: string[][],
   widths?: number[],
   size?: number,
-  opts: { header?: boolean; labelBold?: boolean; pad?: number; numbered?: boolean; highlight?: string[] } = {}
+  opts: { header?: boolean; labelBold?: boolean; pad?: number; numbered?: boolean } = {}
 ): Table {
   const withHeader = opts.header !== false
   const height = { value: opts.pad ? 520 : 420, rule: HeightRule.ATLEAST }
@@ -129,10 +130,18 @@ function table(
     : baseWidths
   const head = opts.numbered ? ['#', ...headers] : headers
   const body = opts.numbered ? rows.map((row, index) => [String(index + 1), ...row]) : rows
-  const highlighted = (label: string) => (opts.highlight ?? []).includes(label)
+  const border = { style: BorderStyle.SINGLE, size: 2, color: TEXT_COLOR }
 
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: {
+      top: border,
+      bottom: border,
+      left: border,
+      right: border,
+      insideHorizontal: border,
+      insideVertical: border
+    },
     rows: [
       ...(withHeader
         ? [
@@ -140,14 +149,7 @@ function table(
               tableHeader: true,
               height,
               children: head.map((header, i) =>
-                cell(header, {
-                  bold: true,
-                  width: widthsWithNumber[i],
-                  shade: highlighted(header) ? HEAD_FILL : 'E8EEF6',
-                  color: highlighted(header) ? 'FFFFFF' : TEXT_COLOR,
-                  size,
-                  pad: opts.pad
-                })
+                cell(header, { bold: true, width: widthsWithNumber[i], size, pad: opts.pad })
               )
             })
           ]
@@ -260,7 +262,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       fileRows,
       [15, 24, 19, 8, 15, 14],
       BODY_SIZE,
-      { pad: 90, numbered: true, highlight: ['Telefon', 'Operatör'] }
+      { pad: 90, numbered: true }
     )
   )
   if (evidence.length) {
@@ -302,7 +304,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       ]),
       [17, 8, 7, 13, 8, 8, 15, 15],
       BODY_SIZE,
-      { numbered: true, highlight: ['Numara'] }
+      { numbered: true }
     )
 
   const nightTable = (rows: CounterpartRow[]) =>
@@ -316,7 +318,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       ]),
       [34, 22, 22, 22],
       BODY_SIZE,
-      { numbered: true, highlight: ['Numara'] }
+      { numbered: true }
     )
 
   const fileBlocks = (fileRecords: CommunicationRecord[], heatmapImage?: Uint8Array): Array<Paragraph | Table> => {
@@ -421,7 +423,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           longestRows.map((item) => [item.number || '—', fmtDateTime(item.start, tz), fmtNumber(item.durationSec)]),
           [30, 42, 28],
           BODY_SIZE,
-          { numbered: true, highlight: ['Numara'] }
+          { numbered: true }
         )
       )
     }
@@ -445,7 +447,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       children.push(
         new Paragraph({
           spacing: { before: 260, after: 40 },
-          children: [new TextRun({ text: `3.${index + 1} ${groupLine(group)}`, bold: true, size: 24 })]
+          children: [new TextRun({ text: `3.${index + 1} ${groupLine(group)}`, bold: true, size: 24, color: HEAD_FILL })]
         }),
         p(`Kaynak dosya: ${group.name}`, { italic: true })
       )

@@ -192,6 +192,13 @@ export function App() {
     return () => clearTimeout(timer)
   }, [loaded, saveNow])
 
+  const handleRemoveEvidence = useCallback(async (name: string) => {
+    setRecords((prev) => prev.filter((record) => record.sourceFile !== name))
+    setEvidence((prev) => prev.filter((item) => item.name !== name))
+    const next = await appendAudit(audit, 'Dosya kaldırma', name)
+    setAudit(next)
+  }, [audit])
+
   const handleImport = useCallback(async (newRecords: CommunicationRecord[], meta: EvidenceMeta) => {
     setRecords((prev) => [...prev, ...newRecords.map((record) => ({ ...record, sourceFile: meta.name }))])
     setEvidence((prev) => [...prev, meta])
@@ -329,6 +336,7 @@ export function App() {
               setCaseInfo={setCaseInfo}
               records={records}
               evidence={evidence}
+              onRemoveEvidence={handleRemoveEvidence}
               timezone={timezone}
               criteria={criteria}
               setCriteria={setCriteria}

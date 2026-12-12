@@ -304,6 +304,12 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     }
     expect(text.slice(secondStart)).toContain('En çok görüşülen numaralar')
 
+    const styles = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const stylesXml = (await styles.file('word/document.xml')?.async('string')) || ''
+    expect(stylesXml).toMatch(/<w:color w:val="1F4E78"\/>[\s\S]{0,80}3\.1 0500 000 00 01/)
+    expect(stylesXml).not.toContain('w:fill="E8EEF6"')
+    expect(stylesXml).toContain('<w:color w:val="3F3F3F"/>')
+
     const rows = await docRows(blob)
     const counts = rows.filter((cells) => cells[1] === 'Toplam kayıt').map((cells) => rows[rows.indexOf(cells) + 1])
     expect(counts).toEqual([

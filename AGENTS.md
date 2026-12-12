@@ -46,7 +46,9 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Bölümler: 1. Görevlendirme Konusu, 2. İnceleme Materyali, 3. Bulgular, 4. Sonuç. Sınırlılık uyarısı Sonuç içinde kalır.
 - Tüm veri tablolarında ilk sütun sıra numarası (#); künye tablosu numarasız.
 - İnceleme materyali tablosu: #, Kaynak / Dosya, Telefon, Operatör, Kayıt, İlk, Son; altında SHA-256 satırı.
-- Tablolar: Times New Roman 11 punto, koyu gri metin (#3F3F3F), sola dayalı + dikey orta, Telefon/Numara/Operatör başlıkları #1F4E78 zemin.
+- Tablolar: Times New Roman 11 punto, koyu gri metin (#3F3F3F), başlık zemin rengi yok, ince koyu gri kenarlık, sola dayalı + dikey orta.
+- Başlıklar koyu gri; yalnızca "3.x numara · operatör" alt başlıkları #1F4E78.
+- Başla ekranında "Alınan dosyalar" kartından dosya Kaldır (onaylı) ile silinebilir; kayıtlar da silinir.
 - Sonda tablo yok; sağa dayalı üç satır: rapor tarihi, bilirkişi adı soyadı, unvanı.
 - Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.
 

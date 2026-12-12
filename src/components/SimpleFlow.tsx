@@ -23,6 +23,7 @@ interface Props {
   criteria: ReportCriteria
   setCriteria: (criteria: ReportCriteria) => void
   onImport: (records: CommunicationRecord[], meta: EvidenceMeta) => Promise<void> | void
+  onRemoveEvidence: (name: string) => Promise<void> | void
   onOpenFindings: () => void
 }
 
@@ -45,6 +46,11 @@ export function SimpleFlow(props: Props) {
   const [reportDone, setReportDone] = useState('')
   const [reportError, setReportError] = useState('')
 
+  const countByFile = props.records.reduce<Record<string, number>>((totals, record) => {
+    const name = record.sourceFile || 'Dosya'
+    totals[name] = (totals[name] || 0) + 1
+    return totals
+  }, {})
   const profileOk = Boolean(props.profile.fullName.trim() && props.profile.sicilNo.trim())
   const ready = profileOk && props.records.length > 0
 
@@ -387,14 +393,24 @@ export function SimpleFlow(props: Props) {
       </Card>
 
       {props.evidence.length > 0 && (
-        <Card title="Alınan dosyalar" hint="Her dosya SHA-256 ile mühürlenir.">
+        <Card title="Alınan dosyalar" hint="Her dosya SHA-256 ile mühürlenir. Yanlış dosya eklediyseniz kaldırabilirsiniz.">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {props.evidence.map((item) => (
-              <div key={item.id} className="row" style={{ alignItems: 'baseline' }}>
+              <div key={item.id} className="row" style={{ alignItems: 'center' }}>
                 <Badge>{item.kind}</Badge>
                 <span style={{ flex: 1 }}>{item.name}</span>
+                <span className="small">{fmtNumber(countByFile[item.name] || 0)} kayıt</span>
                 <span className="small">{fmtDateTime(item.importedAt)}</span>
                 <span className="small" title={item.sha256}>{item.sha256.slice(0, 12)}…</span>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    const ok = window.confirm(`${item.name} dosyası ve bu dosyadan gelen kayıtlar silinsin mi?`)
+                    if (ok) void props.onRemoveEvidence(item.name)
+                  }}
+                >
+                  Kaldır
+                </button>
               </div>
             ))}
           </div>
