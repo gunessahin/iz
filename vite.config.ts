@@ -1,12 +1,25 @@
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+function appVersion() {
+  const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+  const [major, minor] = pkg.version.split('.')
+  try {
+    const commits = execSync('git rev-list --count HEAD', { encoding: 'utf8' }).trim()
+    return `${major}.${minor}.${commits}`
+  } catch {
+    return pkg.version
+  }
+}
+
 export default defineConfig({
   base: './',
   worker: { format: 'es' },
-  define: { global: 'globalThis' },
+  define: { global: 'globalThis', __APP_VERSION__: JSON.stringify(appVersion()) },
   resolve: {
     alias: {
       crypto: fileURLToPath(new URL('./src/lib/cryptoShim.ts', import.meta.url)),

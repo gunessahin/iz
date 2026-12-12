@@ -55,6 +55,10 @@ const setField = async (page, label, value) => {
 try {
   const page = await newPage()
   check('Başla ekranı', (await page.evaluate(() => document.querySelector('h1')?.textContent)) === 'Başla')
+  check(
+    'Sürüm gösteriliyor',
+    await page.evaluate(() => /^v\d+\.\d+\.\d+$/.test(document.body.innerText.match(/v\d+\.\d+\.\d+/)?.[0] || ''))
+  )
   await page.type('input[placeholder="Ad Soyad"]', 'Örnek Bilirkişi')
   await page.type('input[placeholder="Bilirkişi sicil numarası"]', 'TEST-1234')
   await page.type('input[placeholder="Örn. 2026/123"]', '2026/1')

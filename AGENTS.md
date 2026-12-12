@@ -41,6 +41,12 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - `src/App.tsx` — durum, gezinme, otomatik kayıt
 - `public/samples/` — kurgusal örnekler
 
+## Sürümleme
+- Sürüm `ana.küçük.derleme` (örn. `0.1.24`); derleme numarası `git rev-list --count HEAD`, yani her commit'te artar.
+- `ana.küçük` `package.json` içinde elle yükseltilir; derleme numarası elle yazılmaz.
+- `vite.config.ts` sürümü `__APP_VERSION__` olarak gömer; arayüzde `src/lib/version.ts` üzerinden okunur.
+- Deploy iş akışı `fetch-depth: 0` ile tam geçmişi çeker; aksi hâlde derleme numarası 1 çıkar.
+
 ## Kurallar
 - Arayüz ve rapor dili Türkçe, TDK yazımına uygun.
 - Hukuki nitelendirme, kimlik iddiası, kesin konum iddiası üretilmez.

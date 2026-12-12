@@ -8,6 +8,7 @@ import { Findings } from './components/Findings'
 import { ProjectsPanel } from './components/ProjectsPanel'
 import { SettingsPanel } from './components/SettingsPanel'
 import { UpdateBanner } from './components/UpdateBanner'
+import { APP_VERSION } from './lib/version'
 
 type NavKey = 'basla' | 'bulgular' | 'projeler' | 'ayarlar'
 
@@ -279,7 +280,7 @@ export function App() {
             <span className={`status-dot${online ? '' : ' offline'}`} />
             {online ? 'Çevrimiçi' : 'Çevrimdışı çalışıyor'}
           </div>
-          <div style={{ marginTop: 6 }}>v0.1.0 · Veriler yalnızca bu cihazda</div>
+          <div style={{ marginTop: 6 }}>v{APP_VERSION} · Veriler yalnızca bu cihazda</div>
           <div style={{ marginTop: 6 }}>Rapor yazarı: bilirkişi</div>
         </div>
       </aside>

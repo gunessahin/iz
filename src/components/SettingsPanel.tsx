@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { fmtDateTime, fmtNumber } from '../lib/util'
+import { APP_VERSION } from '../lib/version'
 import { Card, Notice } from './ui'
 
 interface Props {
@@ -65,7 +66,7 @@ export function SettingsPanel(props: Props) {
           <dt>Kayıt sayısı</dt><dd>{fmtNumber(props.recordCount)}</dd>
           <dt>Dosya sayısı</dt><dd>{fmtNumber(props.evidenceCount)}</dd>
           <dt>Son kayıt</dt><dd>{props.lastSaved ? fmtDateTime(props.lastSaved) : '—'}</dd>
-          <dt>Sürüm</dt><dd>0.1.0</dd>
+          <dt>Sürüm</dt><dd>{APP_VERSION}</dd>
         </dl>
       </Card>
     </div>
