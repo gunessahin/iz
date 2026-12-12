@@ -7,7 +7,7 @@ import { parseTextTable } from '../lib/textTable'
 import { generateSimpleReportDocx } from '../lib/simpleReport'
 import { generateDetailReportDocx } from '../lib/detailReport'
 import { MAX_TOP_COUNT, fmtHour, type ReportCriteria } from '../lib/criteria'
-import { groupBySourceFile } from '../lib/group'
+import { duplicateRecordCount, groupBySourceFile } from '../lib/group'
 import { buildHeatmap } from '../lib/heatmap'
 import { heatmapPng } from '../lib/heatmapImage'
 import { downloadBlob, fmtDateTime, fmtNumber, newId, sha256Hex } from '../lib/util'
@@ -39,7 +39,7 @@ export function SimpleFlow(props: Props) {
   const [progress, setProgress] = useState(0)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
-  const [imported, setImported] = useState<{ name: string; count: number } | null>(null)
+  const [imported, setImported] = useState<{ name: string; count: number; warnings: string[] } | null>(null)
   const [passwordFile, setPasswordFile] = useState<File | null>(null)
   const [password, setPassword] = useState('')
   const [passwordError, setPasswordError] = useState('')
@@ -101,7 +101,17 @@ export function SimpleFlow(props: Props) {
         kind: kindOf(file.name)
       }
       await props.onImport(result.records, meta)
-      setImported({ name: file.name, count: result.records.length })
+      const warnings: string[] = []
+      if (table.declaredCount && table.declaredCount !== result.records.length) {
+        warnings.push(
+          `Dosya ${fmtNumber(table.declaredCount)} kayıt bildiriyor, ${fmtNumber(result.records.length)} kayıt okundu.`
+        )
+      }
+      const duplicates = duplicateRecordCount(result.records)
+      if (duplicates > 0) {
+        warnings.push(`${fmtNumber(duplicates)} satır birebir tekrar ediyor (aynı tarih, süre ve numaralar).`)
+      }
+      setImported({ name: file.name, count: result.records.length, warnings })
       setPasswordFile(null)
       setPassword('')
     } catch (e) {
@@ -318,6 +328,11 @@ export function SimpleFlow(props: Props) {
             <Notice kind="info">
               ✓ <strong>{imported.name}</strong> · {imported.count} kayıt alındı.
             </Notice>
+            {imported.warnings.map((warning) => (
+              <div key={warning} style={{ marginTop: 8 }}>
+                <Notice kind="warn">{warning}</Notice>
+              </div>
+            ))}
           </div>
         )}
 

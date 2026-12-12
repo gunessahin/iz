@@ -164,5 +164,13 @@ export function parseTextTable(
     .filter((r) => r.some((c) => c.length > 0) && rowKey(r) !== headerKey && !isFooterRow(r))
     .filter((r) => !(r.filter((c) => c.length > 0).length === 1 && r.join('').length > 120))
   const padded = dataRows.map((row) => alignRow(row, headers, maxCols))
-  return { headers, rows: padded, fileName, sheetName: 'Metin' }
+  const declared = /TESP[İI]T\s+ED[İI]LEN\s+KAYIT\s+SAYISI[^\d]{0,40}(\d[\d.,]*)/i.exec(text)
+  const declaredCount = declared ? Number(declared[1].replace(/[.,]/g, '')) : undefined
+  return {
+    headers,
+    rows: padded,
+    fileName,
+    sheetName: 'Metin',
+    declaredCount: Number.isFinite(declaredCount) ? declaredCount : undefined
+  }
 }

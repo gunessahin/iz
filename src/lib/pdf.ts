@@ -18,16 +18,56 @@ interface PdfItem {
   y: number
 }
 
+const ROW_TOLERANCE = 2
+
 function groupRows(items: PdfItem[]): PdfItem[][] {
   const sorted = [...items].sort((a, b) => b.y - a.y || a.x - b.x)
   const rows: PdfItem[][] = []
   for (const item of sorted) {
     const row = rows[rows.length - 1]
     const rowY = row ? row.reduce((sum, it) => sum + it.y, 0) / row.length : Number.NaN
-    if (row && Math.abs(rowY - item.y) <= 5) row.push(item)
+    if (row && Math.abs(rowY - item.y) <= ROW_TOLERANCE) row.push(item)
     else rows.push([item])
   }
-  return rows.map((row) => row.sort((a, b) => a.x - b.x))
+  return mergeSplitRows(rows.map((row) => row.sort((a, b) => a.x - b.x)))
+}
+
+function isDateText(value: string): boolean {
+  return /\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}/.test(value) || /\d{1,2}:\d{2}/.test(value)
+}
+
+function hasDateText(row: PdfItem[]): boolean {
+  return row.some((item) => isDateText(item.str))
+}
+
+function hasNumberText(row: PdfItem[]): boolean {
+  return row.some((item) => !isDateText(item.str) && item.str.replace(/\D/g, '').length >= 6)
+}
+
+/**
+ * Bazı PDF'lerde aynı kaydın numaraları, tarihinden birkaç punto aşağı yazılır.
+ * Bu satırlar ayrı satır gibi görünür; tarihli satırla birleştirilmezse kayıt
+ * ya kaybolur ya da bir sonraki kayda kayar.
+ */
+function mergeSplitRows(rows: PdfItem[][]): PdfItem[][] {
+  const out: PdfItem[][] = []
+  for (const row of rows) {
+    const previous = out[out.length - 1]
+    if (previous) {
+      const previousHasDate = hasDateText(previous)
+      const previousHasNumber = hasNumberText(previous)
+      const rowHasDate = hasDateText(row)
+      const rowHasNumber = hasNumberText(row)
+      if ((previousHasDate && !previousHasNumber && rowHasNumber && !rowHasDate) ||
+          (previousHasNumber && !previousHasDate && rowHasDate && !rowHasNumber)) {
+        previous.push(...row)
+        previous.sort((a, b) => a.x - b.x)
+        continue
+      }
+    }
+    out.push([...row])
+  }
+  return out
 }
 
 function clusterXs(items: PdfItem[], gap = 18): number[] {
@@ -44,18 +84,28 @@ function clusterXs(items: PdfItem[], gap = 18): number[] {
 function buildCenters(header: PdfItem[], rows: PdfItem[][]): number[] {
   const centers = clusterXs(header)
   if (!centers.length) return clusterXs(rows.flat(), 28)
-  let extra = 0
+  // Başlık satırındaki boşluklardan doğan sütunları değil, tabloda sürekli
+  // tekrar eden hizaları ekle; tek tük başlık/not satırları sütun açmasın.
+  const threshold = Math.max(5, Math.ceil(rows.length * 0.2))
+  const outside = new Map<number, { x: number; count: number }>()
   for (const row of rows) {
+    const seen = new Set<number>()
     for (const item of row) {
-      if (extra >= 8) break
-      if (centers.every((center) => Math.abs(center - item.x) > 28)) {
-        centers.push(item.x)
-        centers.sort((a, b) => a - b)
-        extra++
-      }
+      if (centers.some((center) => Math.abs(center - item.x) <= 28)) continue
+      const bucket = Math.round(item.x / 5) * 5
+      if (seen.has(bucket)) continue
+      seen.add(bucket)
+      const entry = outside.get(bucket) || { x: item.x, count: 0 }
+      entry.count += 1
+      outside.set(bucket, entry)
     }
   }
-  return centers
+  const extra = [...outside.values()]
+    .filter((entry) => entry.count >= threshold)
+    .map((entry) => entry.x)
+    .sort((a, b) => a - b)
+    .slice(0, 8)
+  return [...centers, ...extra].sort((a, b) => a - b)
 }
 
 function rowKey(row: PdfItem[]): string {

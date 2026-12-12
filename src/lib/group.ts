@@ -29,6 +29,29 @@ export function groupLine(group: FileGroup, operator?: string): string {
   return hat.extra > 0 ? `${label} (+${hat.extra} hat)` : label
 }
 
+/** Aynı tarih, süre ve numaralarla birebir tekrar eden satır sayısı. */
+export function duplicateRecordCount(records: CommunicationRecord[]): number {
+  const seen = new Set<string>()
+  let extra = 0
+  for (const record of records) {
+    const key = [
+      record.msisdn,
+      record.counterpart,
+      record.direction,
+      record.type,
+      record.start,
+      record.durationSec,
+      record.cellId,
+      record.lac,
+      record.imei,
+      record.imsi
+    ].join('|')
+    if (seen.has(key)) extra += 1
+    else seen.add(key)
+  }
+  return extra
+}
+
 export function groupBySourceFile(records: CommunicationRecord[]): FileGroup[] {
   const groups = new Map<string, CommunicationRecord[]>()
   for (const record of records) {

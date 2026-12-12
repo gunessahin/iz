@@ -91,6 +91,8 @@ export interface ParsedTable {
   rows: string[][]
   fileName: string
   sheetName: string
+  /** Dosyanın kendi bildirdiği kayıt sayısı (ör. PDF'teki "tespit edilen kayıt sayısı"). */
+  declaredCount?: number
 }
 
 export interface ImportMapping {

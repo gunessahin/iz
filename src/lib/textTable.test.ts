@@ -34,3 +34,24 @@ describe('parseTextTable', () => {
     expect(() => parseTextTable('   ', 'auto')).toThrow()
   })
 })
+
+describe('parseTextTable — bildirilen kayıt sayısı', () => {
+  it('PDF başlığındaki kayıt sayısını okur', () => {
+    const text = [
+      'ARAMA DEĞERİ:\t\tMSISDN',
+      'TESPİT EDİLEN KAYIT SAYISI\t\t1916',
+      'TİP\tARAYAN\tARANAN\tTARİH/SAAT\tSÜRE',
+      '14\t5001234567\t901234567890\t17/09/2023 08:34:49\t37',
+      '90\t5001234567\t055512345678\t07/10/2023 12:15:12'
+    ].join('\n')
+    const table = parseTextTable(text, 'tab', 'hat.pdf')
+    expect(table.declaredCount).toBe(1916)
+    expect(table.rows).toHaveLength(2)
+    expect(table.rows[1]).toEqual(['90', '5001234567', '055512345678', '07/10/2023 12:15:12', ''])
+  })
+
+  it('kayıt sayısı yazmayan dosyada boş kalır', () => {
+    const text = 'TİP\tARAYAN\tARANAN\tTARİH/SAAT\tSÜRE\n14\t5001234567\t901234567890\t17/09/2023 08:34:49\t37'
+    expect(parseTextTable(text, 'tab', 'x.txt').declaredCount).toBeUndefined()
+  })
+})

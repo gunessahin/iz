@@ -85,6 +85,8 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 
 ## Bilinen sınırlar
 - PDF’ten kayıt çıkmazsa Excel/CSV önerilir; çok karmaşık düzenlerde metin elle düzeltilebilir.
+- PDF’in bildirdiği kayıt sayısı ile okunan kayıt sayısı karşılaştırılır; fark varsa uyarı çıkar.
+- Birebir tekrar eden satırlar birleştirilmez, sayılır ve uyarı olarak gösterilir.
 - OCR doğruluğu taranmış belge kalitesine bağlıdır.
 - Şifreli `.xls` (BIFF) desteği deneyseldir.
 - Güncelleme sonrası ilk açılışta bir kez yenileme gerekebilir; sonraki sürümlerde bildirim çıkar.

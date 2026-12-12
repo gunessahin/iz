@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord } from '../types'
-import { groupBySourceFile, groupLine } from './group'
+import { duplicateRecordCount, groupBySourceFile, groupLine } from './group'
 
 function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
   return {
@@ -61,5 +61,32 @@ describe('groupBySourceFile', () => {
 
     expect(groups).toHaveLength(1)
     expect(groups[0].name).toBe('Dosya')
+  })
+})
+
+describe('duplicateRecordCount', () => {
+  it('birebir tekrar eden satırları sayar', () => {
+    const base: CommunicationRecord = {
+      id: '1',
+      msisdn: '05393836389',
+      counterpart: '05321111111',
+      direction: 'MO',
+      type: 'VOICE',
+      start: '2026-12-01T21:30:00.000Z',
+      durationSec: 60,
+      cellId: '',
+      lac: '',
+      mcc: '',
+      mnc: '',
+      imei: '',
+      imsi: '',
+      ip: '',
+      port: '',
+      roaming: false,
+      sourceRow: 1,
+      sourceFile: 'a.xlsx'
+    }
+    expect(duplicateRecordCount([base, { ...base, id: '2' }])).toBe(1)
+    expect(duplicateRecordCount([base, { ...base, id: '2', durationSec: 61 }])).toBe(0)
   })
 })
