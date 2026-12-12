@@ -103,7 +103,10 @@ export function SimpleFlow(props: Props) {
         size: file.size,
         sha256,
         importedAt: new Date().toISOString(),
-        kind: kindOf(file.name)
+        kind: kindOf(file.name),
+        declaredCount: table.declaredCount,
+        parsedRows: table.rows.length,
+        skippedRows: result.skippedRows
       }
       await props.onImport(result.records, meta)
       const warnings: string[] = []

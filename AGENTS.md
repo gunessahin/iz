@@ -34,6 +34,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - `src/lib/operator.ts` — numara bloğundan operatör ve 4-3-2-2 numara biçimi
 - `src/lib/textTable.ts` / `src/lib/pdf.ts` — PDF metni ve OCR
 - `src/lib/simpleReport.ts` — kısa DOCX raporu
+- `src/lib/importCheck.ts` — eksik/tekrar eden satır kontrolü (Bulgular kartı + XLSX)
 - `src/lib/detailReport.ts` — ek "Ayrıntılı Döküm" DOCX'i (hat bazında numara dökümü)
 - `src/lib/heatmap.ts` / `src/components/Heatmap.tsx` — gün × saat arama yoğunluğu
 - `src/lib/criteria.ts` — rapor ölçütleri (numara sayısı, gece aralığı, uzun görüşme eşiği)

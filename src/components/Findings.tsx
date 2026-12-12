@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { CommunicationRecord } from '../types'
+import type { CommunicationRecord, EvidenceMeta } from '../types'
 import { summarize } from '../lib/analyze'
 import {
   NIGHT_EXCLUDE_TOP,
@@ -18,6 +18,7 @@ import { operatorOf } from '../lib/operator'
 import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
 import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
 import { rawWorkbook } from '../lib/exportRaw'
+import { checkWorkbook, duplicateGroups } from '../lib/importCheck'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
 
@@ -38,6 +39,7 @@ const TABS: Array<{ key: TabKey; label: string }> = [
 
 interface Props {
   records: CommunicationRecord[]
+  evidence: EvidenceMeta[]
   criteria: ReportCriteria
   timezone: 'UTC' | 'UTC+3'
   operators: Record<string, string>
@@ -196,6 +198,27 @@ export function Findings(props: Props) {
   const group = groups[Math.min(fileIndex, Math.max(groups.length - 1, 0))]
   const summary = summarize(props.records)
 
+  const check = useMemo(() => {
+    const duplicates = duplicateGroups(props.records)
+    const files = props.evidence.map((item) => {
+      const own = props.records.filter((record) => record.sourceFile === item.name)
+      const declared = item.declaredCount || 0
+      return {
+        item,
+        read: own.length,
+        declared,
+        missing: declared > own.length ? declared - own.length : 0,
+        skipped: item.skippedRows || []
+      }
+    })
+    return {
+      duplicates,
+      extra: duplicates.reduce((sum, group) => sum + group.count - 1, 0),
+      files,
+      skipped: files.reduce((sum, file) => sum + file.skipped.length, 0)
+    }
+  }, [props.records, props.evidence])
+
   const [anonymized, setAnonymized] = useState<Awaited<ReturnType<typeof anonymizedTable>> | null>(null)
   useEffect(() => {
     let alive = true
@@ -251,6 +274,11 @@ export function Findings(props: Props) {
     downloadBlob(blob, `Anonim-Kayitlar-${stamp}.xlsx`)
   }
 
+  function downloadCheck() {
+    const blob = checkWorkbook(props.records, props.evidence, { timeZone: tz })
+    downloadBlob(blob, 'Kontrol-Satirlar.xlsx')
+  }
+
   function downloadRaw() {
     const blob = rawWorkbook(group.records, { timeZone: tz })
     const base = (group.name || 'kayitlar').replace(/\.[^.]+$/, '')
@@ -268,6 +296,112 @@ export function Findings(props: Props) {
         <button className="link" onClick={props.onBack}>Başla</button> ekranını kullanın. Saatler{' '}
         {props.timezone === 'UTC+3' ? 'Türkiye saatine' : 'UTC saatine'} göredir.
       </Notice>
+
+      <Card
+        title="Kontrol: eksik ve tekrar eden satırlar"
+        hint="Dosyada okunamayan ya da iki kez yazılmış satırlar"
+        actions={
+          <button className="btn" onClick={downloadCheck}>
+            Kontrol listesini indir (XLSX)
+          </button>
+        }
+      >
+        {check.files.map((file) => (
+          <p className="small" key={file.item.id} style={{ margin: '0 0 6px' }}>
+            <strong>{file.item.name}</strong> · bildirilen {file.declared ? fmtNumber(file.declared) : '—'} · okunan{' '}
+            {fmtNumber(file.read)}
+            {file.missing > 0 && (
+              <>
+                {' · '}
+                <span className="cell-long">{fmtNumber(file.missing)} satır eksik</span>
+              </>
+            )}
+          </p>
+        ))}
+
+        {check.duplicates.length > 0 ? (
+          <>
+            <p className="small" style={{ margin: '10px 0 6px' }}>
+              {fmtNumber(check.extra)} satır birebir tekrar ediyor ({fmtNumber(check.duplicates.length)} grup). En çok
+              tekrar edenler:
+            </p>
+            <DataTable
+              headers={['Tarih/Saat', 'Yön', 'Tür', 'Arayan', 'Aranan', 'Süre (sn)', 'Adet']}
+              rows={check.duplicates.slice(0, 5).map((group) => {
+                const record = group.records[0]
+                return [
+                  fmtDateTime(record.start, tz),
+                  directionLabel(record),
+                  typeLabel(record),
+                  record.msisdn,
+                  record.counterpart || '—',
+                  fmtNumber(record.durationSec),
+                  fmtNumber(group.count)
+                ]
+              })}
+            />
+            {check.duplicates.length > 5 && (
+              <details style={{ marginTop: 8 }}>
+                <summary className="small" style={{ cursor: 'pointer' }}>
+                  Tüm tekrar gruplarını göster ({fmtNumber(check.duplicates.length)})
+                </summary>
+                <div className="table-wrap" style={{ marginTop: 8 }}>
+                  <table className="data">
+                    <thead>
+                      <tr>{['Tarih/Saat', 'Yön', 'Tür', 'Arayan', 'Aranan', 'Süre (sn)', 'Adet'].map((header) => (
+                        <th key={header}>{header}</th>
+                      ))}</tr>
+                    </thead>
+                    <tbody>
+                      {check.duplicates.map((group) => {
+                        const record = group.records[0]
+                        return (
+                          <tr key={group.records[0].id}>
+                            <td>{fmtDateTime(record.start, tz)}</td>
+                            <td>{directionLabel(record)}</td>
+                            <td>{typeLabel(record)}</td>
+                            <td>{record.msisdn}</td>
+                            <td>{record.counterpart || '—'}</td>
+                            <td>{fmtNumber(record.durationSec)}</td>
+                            <td>{fmtNumber(group.count)}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            )}
+          </>
+        ) : (
+          <p className="small" style={{ margin: '10px 0 0' }}>Birebir tekrar eden satır yok.</p>
+        )}
+
+        {check.skipped > 0 && (
+          <details style={{ marginTop: 8 }}>
+            <summary className="small" style={{ cursor: 'pointer' }}>
+              Okunamayan satırları göster ({fmtNumber(check.skipped)})
+            </summary>
+            <ul className="small" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+              {check.files.flatMap((file) =>
+                file.skipped.map((row) => (
+                  <li key={`${file.item.id}-${row.row}`}>
+                    <strong>{file.item.name}</strong> · Satır {fmtNumber(row.row)} · {row.reason}
+                    {row.preview ? <span style={{ color: 'var(--muted)' }}> · {row.preview}</span> : null}
+                  </li>
+                ))
+              )}
+            </ul>
+          </details>
+        )}
+
+        {check.files.some((file) => file.missing > 0 && file.skipped.length === 0) && (
+          <p className="small" style={{ margin: '10px 0 0' }}>
+            Eksik satır dosya metnine hiç çıkmamış olabilir (boş, iki sayfaya bölünmüş ya da resim olarak duruyor).
+            PDF’te iki sayfa arasına ve tablo sonuna bakın.
+          </p>
+        )}
+      </Card>
 
       {groups.length > 1 && (
         <Card title="Genel özet" hint={`${fmtNumber(groups.length)} dosya · ${fmtNumber(summary.total)} kayıt`}>

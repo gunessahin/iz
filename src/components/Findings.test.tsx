@@ -38,6 +38,7 @@ function renderFindings(overrides: { operators?: Record<string, string> } = {}) 
   render(
     <Findings
       records={records}
+      evidence={[]}
       criteria={DEFAULT_CRITERIA}
       timezone="UTC+3"
       operators={overrides.operators || {}}
@@ -99,6 +100,7 @@ describe('Findings', () => {
     const { container } = render(
       <Findings
         records={records}
+      evidence={[]}
         criteria={DEFAULT_CRITERIA}
         timezone="UTC+3"
         operators={{}}
@@ -136,6 +138,7 @@ describe('Findings', () => {
     const { container } = render(
       <Findings
         records={many}
+      evidence={[]}
         criteria={DEFAULT_CRITERIA}
         timezone="UTC+3"
         operators={{}}
@@ -172,6 +175,7 @@ describe('Findings', () => {
     render(
       <Findings
         records={[]}
+      evidence={[]}
         criteria={DEFAULT_CRITERIA}
         timezone="UTC"
         operators={{}}

@@ -84,6 +84,12 @@ export interface EvidenceMeta {
   sha256: string
   importedAt: string
   kind: string
+  /** Dosyanın kendi bildirdiği kayıt sayısı (varsa). */
+  declaredCount?: number
+  /** Dosyadan okunabilen veri satırı sayısı. */
+  parsedRows?: number
+  /** Okunamayan satırlar; nedenleriyle birlikte. */
+  skippedRows?: SkippedRow[]
 }
 
 export interface ParsedTable {

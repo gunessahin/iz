@@ -347,6 +347,7 @@ export function App() {
           {nav === 'bulgular' && (
             <Findings
               records={records}
+              evidence={evidence}
               criteria={criteria}
               timezone={timezone}
               operators={operators}
