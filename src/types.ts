@@ -92,6 +92,8 @@ export interface EvidenceMeta {
   skippedRows?: SkippedRow[]
   /** PDF sayfa bazında okuma sayıları. */
   pageStats?: PageStat[]
+  /** Metinde bulunan veri satırı sayısı. */
+  textRows?: number
 }
 
 export interface ParsedTable {
@@ -105,6 +107,8 @@ export interface ParsedTable {
   rawText?: string
   /** PDF sayfa bazında okuma sayıları. */
   pageStats?: PageStat[]
+  /** Metinde bulunan veri satırı sayısı (tabloya aktarılanla karşılaştırmak için). */
+  textRows?: number
 }
 
 export interface ImportMapping {
@@ -133,6 +137,8 @@ export interface PageStat {
   lines: number
   withDate: number
   withTime: number
+  /** Veri satırı gibi görünen satır sayısı (tarih + saat, bilgi satırı değil). */
+  dataLines: number
 }
 
 export interface SkippedRow {

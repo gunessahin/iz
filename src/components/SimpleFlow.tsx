@@ -79,12 +79,24 @@ export function SimpleFlow(props: Props) {
         if (!extracted.text.trim()) {
           throw new Error('PDF içinden metin çıkarılamadı. Dosyayı Excel veya CSV olarak yükleyin.')
         }
-        table = { ...parseTextTable(extracted.text, 'auto', file.name), rawText: extracted.text, pageStats: extracted.pageStats }
+        const parsed = parseTextTable(extracted.text, 'auto', file.name)
+        table = {
+          ...parsed,
+          rawText: extracted.rawText,
+          pageStats: extracted.pageStats,
+          textRows: extracted.pageStats.reduce((sum, page) => sum + page.dataLines, 0)
+        }
       } else if (file.type.startsWith('image/')) {
         setStatus('Görsel okunuyor…')
         const extracted = await ocrImage(file, setProgress)
         if (!extracted.text.trim()) throw new Error('Görselden metin çıkarılamadı. Excel veya PDF deneyin.')
-        table = { ...parseTextTable(extracted.text, 'auto', file.name), rawText: extracted.text, pageStats: extracted.pageStats }
+        const parsed = parseTextTable(extracted.text, 'auto', file.name)
+        table = {
+          ...parsed,
+          rawText: extracted.rawText,
+          pageStats: extracted.pageStats,
+          textRows: extracted.pageStats.reduce((sum, page) => sum + page.dataLines, 0)
+        }
       } else {
         setStatus('Dosya okunuyor…')
         table = await parseFile(file, pass)
@@ -109,11 +121,13 @@ export function SimpleFlow(props: Props) {
         declaredCount: table.declaredCount,
         parsedRows: table.rows.length,
         skippedRows: result.skippedRows,
-        pageStats: table.pageStats
+        pageStats: table.pageStats,
+        textRows: table.textRows
       }
       await props.onImport(result.records, meta)
       const warnings: string[] = []
       const skipped = result.skippedRows || []
+      const textRows = table.textRows
       if (table.declaredCount && table.declaredCount !== result.records.length) {
         warnings.push(
           `Dosya ${fmtNumber(table.declaredCount)} kayıt bildiriyor, ${fmtNumber(result.records.length)} kayıt okundu.`
@@ -121,7 +135,20 @@ export function SimpleFlow(props: Props) {
       }
       if (skipped.length) {
         warnings.push(`${fmtNumber(skipped.length)} satır okunamadı; nedeni aşağıdaki listede.`)
-      } else if (table.declaredCount && table.declaredCount > table.rows.length) {
+      }
+      if (textRows !== undefined && textRows > table.rows.length) {
+        warnings.push(
+          `Metinde ${fmtNumber(textRows)} veri satırı var, tabloya ${fmtNumber(table.rows.length)} satır aktarıldı; ` +
+            `${fmtNumber(textRows - table.rows.length)} satır birleşmiş olabilir.`
+        )
+      }
+      if (textRows !== undefined && table.declaredCount && table.declaredCount > textRows) {
+        warnings.push(
+          `Metinde ${fmtNumber(textRows)} veri satırı bulundu; dosya ${fmtNumber(table.declaredCount)} kayıt bildiriyor. ` +
+            'Fark dosyanın kendi bildiriminden kaynaklanıyor; metinden okunamayan satır yok.'
+        )
+      }
+      if (textRows === undefined && table.declaredCount && table.declaredCount > table.rows.length) {
         warnings.push(
           `Tabloda ${fmtNumber(table.rows.length)} veri satırı bulundu; ${fmtNumber(
             table.declaredCount - table.rows.length

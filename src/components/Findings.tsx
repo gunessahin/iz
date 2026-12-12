@@ -207,11 +207,14 @@ export function Findings(props: Props) {
     const files = props.evidence.map((item) => {
       const own = props.records.filter((record) => record.sourceFile === item.name)
       const declared = item.declaredCount || 0
+      const text = item.textRows ?? null
       return {
         item,
         read: own.length,
         declared,
-        missing: declared > own.length ? declared - own.length : 0,
+        text,
+        declaredGap: declared > (text ?? own.length) ? declared - (text ?? own.length) : 0,
+        lost: text !== null && text > own.length ? text - own.length : 0,
         skipped: item.skippedRows || []
       }
     })
@@ -324,13 +327,16 @@ export function Findings(props: Props) {
 
         {check.files.map((file) => (
           <p className="small" key={file.item.id} style={{ margin: '0 0 6px' }}>
-            <strong>{file.item.name}</strong> · bildirilen {file.declared ? fmtNumber(file.declared) : '—'} · okunan{' '}
-            {fmtNumber(file.read)}
-            {file.missing > 0 && (
+            <strong>{file.item.name}</strong> · bildirilen {file.declared ? fmtNumber(file.declared) : '—'}
+            {file.text !== null && <> · metinde {fmtNumber(file.text)} veri satırı</>} · okunan {fmtNumber(file.read)}
+            {file.lost > 0 && (
               <>
                 {' · '}
-                <span className="cell-long">{fmtNumber(file.missing)} satır eksik</span>
+                <span className="cell-long">{fmtNumber(file.lost)} satır tabloya aktarılamadı</span>
               </>
+            )}
+            {file.declaredGap > 0 && (
+              <> · dosya bildirimi {fmtNumber(file.declaredGap)} fazla</>
             )}
           </p>
         ))}
@@ -442,6 +448,7 @@ export function Findings(props: Props) {
                     <th>Satır</th>
                     <th>Tarihli</th>
                     <th>Saatli</th>
+                    <th>Veri satırı</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -454,6 +461,7 @@ export function Findings(props: Props) {
                       <td className={page.withDate >= 3 && page.withTime < page.withDate / 2 ? 'cell-long' : ''}>
                         {fmtNumber(page.withTime)}
                       </td>
+                      <td>{fmtNumber(page.dataLines)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -462,10 +470,16 @@ export function Findings(props: Props) {
           </details>
         )}
 
-        {check.files.some((file) => file.missing > 0 && file.skipped.length === 0) && (
+        {check.files.some((file) => file.lost > 0) && (
           <p className="small" style={{ margin: '10px 0 0' }}>
-            Eksik satır dosya metnine hiç çıkmamış olabilir (boş, iki sayfaya bölünmüş ya da resim olarak duruyor).
-            PDF’te iki sayfa arasına ve tablo sonuna bakın.
+            Metinde görünen satırın tabloya aktarılamaması, sütunların kaydığı satırlarda olur. Ham metni indirip o
+            satırı arayın.
+          </p>
+        )}
+        {check.files.some((file) => file.declaredGap > 0) && (
+          <p className="small" style={{ margin: '10px 0 0' }}>
+            “Dosya bildirimi fazla” demek: dosyanın kendi yazdığı kayıt sayısı, dosya metnindeki veri satırından
+            fazla. Metinden okunamayan satır yok; fark dosyanın bildiriminden geliyor.
           </p>
         )}
       </Card>

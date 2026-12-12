@@ -4,6 +4,8 @@ import { scoreHeaderRow } from './headers'
 
 export interface ExtractResult {
   text: string
+  /** Sayfa işaretleri eklenmiş metin (gözle kontrol ve indirme için). */
+  rawText: string
   pages: number
   usedOcr: boolean
   pageStats: PageStat[]
@@ -11,6 +13,13 @@ export interface ExtractResult {
 
 const DATE_LINE = /\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}/
 const TIME_LINE = /\d{1,2}:\d{2}/
+const DATE_TIME_LINE = /\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s+\d{1,2}:\d{2}/
+const INFO_LINE = /ARALIĞI|ARAMA KRİTERİ|ARAMA DEĞERİ|TESPİT EDİLEN|Zaman Dilimi|ARAMA TİPİ|TESPİT ŞEKLİ/i
+
+/** Tarih + saat içeren, dosya başlığı/lejant olmayan satır = veri satırı adayı. */
+export function isDataLine(line: string): boolean {
+  return DATE_TIME_LINE.test(line) && !INFO_LINE.test(line)
+}
 
 function pageStat(page: number, text: string): PageStat {
   const lines = text.split('\n').filter((line) => line.trim())
@@ -18,7 +27,8 @@ function pageStat(page: number, text: string): PageStat {
     page,
     lines: lines.length,
     withDate: lines.filter((line) => DATE_LINE.test(line)).length,
-    withTime: lines.filter((line) => TIME_LINE.test(line)).length
+    withTime: lines.filter((line) => TIME_LINE.test(line)).length,
+    dataLines: lines.filter((line) => isDataLine(line)).length
   }
 }
 
@@ -215,6 +225,7 @@ export async function extractPdf(file: File, onProgress?: (p: number) => void): 
   const loadingTask = pdfjs.getDocument({ data })
   const pdf = await loadingTask.promise
   let text = ''
+  let rawText = ''
   let usedOcr = false
   const pageStats: PageStat[] = []
   try {
@@ -224,6 +235,7 @@ export async function extractPdf(file: File, onProgress?: (p: number) => void): 
       const extracted = pageText(content as { items?: unknown[] })
       if (extracted.replace(/\s/g, '').length >= 20) {
         text += extracted + '\n'
+        rawText += `--- Sayfa ${i} ---\n${extracted}\n`
         pageStats.push(pageStat(i, extracted))
       } else {
         usedOcr = true
@@ -237,6 +249,7 @@ export async function extractPdf(file: File, onProgress?: (p: number) => void): 
         const worker = await getOcrWorker()
         const result = await worker.recognize(canvas)
         text += result.data.text + '\n'
+        rawText += `--- Sayfa ${i} --- (OCR)\n${result.data.text}\n`
         pageStats.push(pageStat(i, result.data.text))
       }
       onProgress?.(i / pdf.numPages)
@@ -244,7 +257,7 @@ export async function extractPdf(file: File, onProgress?: (p: number) => void): 
   } finally {
     await loadingTask.destroy()
   }
-  return { text: text.trim(), pages: pdf.numPages, usedOcr, pageStats }
+  return { text: text.trim(), rawText: rawText.trim(), pages: pdf.numPages, usedOcr, pageStats }
 }
 
 export async function ocrImage(file: File, onProgress?: (p: number) => void): Promise<ExtractResult> {
@@ -252,7 +265,7 @@ export async function ocrImage(file: File, onProgress?: (p: number) => void): Pr
   const result = await worker.recognize(file)
   onProgress?.(1)
   const text = result.data.text.trim()
-  return { text, pages: 1, usedOcr: true, pageStats: [pageStat(1, text)] }
+  return { text, rawText: text, pages: 1, usedOcr: true, pageStats: [pageStat(1, text)] }
 }
 
 export async function pdfToTable(
@@ -261,5 +274,11 @@ export async function pdfToTable(
   onProgress?: (p: number) => void
 ): Promise<ParsedTable> {
   const result = await extractPdf(file, onProgress)
-  return { ...parseTextTable(result.text, delimiter, file.name), rawText: result.text, pageStats: result.pageStats }
+  const table = parseTextTable(result.text, delimiter, file.name)
+  return {
+    ...table,
+    rawText: result.rawText,
+    pageStats: result.pageStats,
+    textRows: result.pageStats.reduce((sum, page) => sum + page.dataLines, 0)
+  }
 }
