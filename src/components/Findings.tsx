@@ -22,6 +22,7 @@ import { Card, DataTable, Notice } from './ui'
 
 const TOP_TAB_COUNT = 5
 const ROW_PAGE = 200
+const GROUP_PAGE = 10
 const OPERATORS = ['Turkcell', 'Vodafone', 'Türk Telekom', 'Diğer']
 
 type TabKey = 'records' | 'heat' | 'top' | 'topRecords' | 'night' | 'longest'
@@ -118,6 +119,8 @@ function NightGroups(props: {
   numbers: CounterpartRow[]
   criteria: ReportCriteria
   tz: string
+  visible: number
+  onMore: () => void
 }) {
   const byNumber = new Map<string, CommunicationRecord[]>()
   for (const record of props.rows) {
@@ -125,10 +128,12 @@ function NightGroups(props: {
     byNumber.set(key, [...(byNumber.get(key) || []), record])
   }
 
-  const groups = props.numbers.filter((row) => byNumber.has(row.number))
-  if (!groups.length) return <div className="empty">Gece görüşmesi bulunmuyor.</div>
+  const all = props.numbers.filter((row) => byNumber.has(row.number))
+  if (!all.length) return <div className="empty">Gece görüşmesi bulunmuyor.</div>
+  const groups = all.slice(0, props.visible)
 
   return (
+    <>
     <div className="table-wrap">
       <table className="data">
         <thead>
@@ -157,6 +162,15 @@ function NightGroups(props: {
         </tbody>
       </table>
     </div>
+    <div className="row" style={{ marginTop: 10 }}>
+      <span className="small">
+        {fmtNumber(groups.length)} / {fmtNumber(all.length)} numara gösteriliyor
+      </span>
+      {all.length > props.visible && (
+        <button className="btn btn-sm" onClick={props.onMore}>Daha fazla numara göster</button>
+      )}
+    </div>
+    </>
   )
 }
 
@@ -190,9 +204,11 @@ export function Findings(props: Props) {
   const [fileIndex, setFileIndex] = useState(0)
   const [tab, setTab] = useState<TabKey>('records')
   const [visible, setVisible] = useState(ROW_PAGE)
+  const [groupsVisible, setGroupsVisible] = useState(GROUP_PAGE)
 
   useEffect(() => {
     setVisible(ROW_PAGE)
+    setGroupsVisible(GROUP_PAGE)
   }, [fileIndex, tab])
 
   useEffect(() => {
@@ -208,7 +224,8 @@ export function Findings(props: Props) {
     const counterparts = allCounterpartRows(group.records, criteria, tz)
     const topNumbers = counterparts.slice(0, TOP_TAB_COUNT)
     const topSet = new Set(topNumbers.map((row) => row.number))
-    const nightNumbers = nightCounterpartRows(group.records, criteria, tz).slice(0, NIGHT_TOP_COUNT)
+    const nightNumbers = nightCounterpartRows(group.records, criteria, tz)
+    const nightTopNumbers = nightNumbers.slice(0, NIGHT_TOP_COUNT)
     const nightSet = new Set(nightNumbers.map((row) => row.number))
     const byStart = (a: CommunicationRecord, b: CommunicationRecord) => a.start.localeCompare(b.start)
 
@@ -217,6 +234,7 @@ export function Findings(props: Props) {
       topNumbers,
       topRecords: group.records.filter((record) => topSet.has(record.counterpart)).sort(byStart),
       nightNumbers,
+      nightTopNumbers,
       nightRecords: group.records
         .filter((record) => nightSet.has(record.counterpart) && isNightRecord(record, criteria, tz))
         .sort(byStart),
@@ -390,14 +408,14 @@ export function Findings(props: Props) {
 
         {tab === 'night' && (
           <>
-            <h3>En çok gece görüşmesi yapılan {Math.min(NIGHT_TOP_COUNT, data.nightNumbers.length)} numara</h3>
+            <h3>En çok gece görüşmesi yapılan {Math.min(NIGHT_TOP_COUNT, data.nightTopNumbers.length)} numara</h3>
             <p className="small" style={{ margin: '0 0 10px' }}>
               Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığında arama veya SMS
               sayısına göre.
             </p>
             <DataTable
               headers={['Numara', 'Gece arama', 'Gece SMS', 'Gece toplam sn']}
-              rows={data.nightNumbers.map((row) => [
+              rows={data.nightTopNumbers.map((row) => [
                 row.number,
                 fmtNumber(row.callCount),
                 fmtNumber(row.smsCount),
@@ -415,6 +433,8 @@ export function Findings(props: Props) {
               numbers={data.nightNumbers}
               criteria={props.criteria}
               tz={tz}
+              visible={groupsVisible}
+              onMore={() => setGroupsVisible((value) => value + GROUP_PAGE)}
             />
           </>
         )}

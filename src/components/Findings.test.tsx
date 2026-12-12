@@ -111,7 +111,7 @@ describe('Findings', () => {
     expect(screen.getByText('02.12.2026')).toBeTruthy()
   })
 
-  it('gece sekmesinde en çok 10 numarayı ve numaraya göre gruplu kayıtları gösterir', () => {
+  it('gece sekmesinde üstte 10 numara, altta tüm gece numaraları gruplu', () => {
     const many = Array.from({ length: 12 }, (_, index) => {
       const hour = String(22 + (index % 2)).padStart(2, '0')
       return rec({
@@ -134,12 +134,14 @@ describe('Findings', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Gece görüşmeleri' }))
 
     const tables = [...container.querySelectorAll('table.data')]
-    const topTable = tables[0]
-    expect(topTable.querySelectorAll('tbody tr')).toHaveLength(10)
-    const grouped = tables[1]
-    expect(grouped.querySelectorAll('tr.group-row')).toHaveLength(10)
-    expect(grouped.querySelectorAll('th')).toHaveLength(8)
-    expect(grouped.textContent).toContain('gece görüşmesi')
+    expect(tables[0].querySelectorAll('tbody tr')).toHaveLength(10)
+    expect(screen.getByText('10 / 12 numara gösteriliyor')).toBeTruthy()
+    expect(tables[1].querySelectorAll('tr.group-row')).toHaveLength(10)
+    expect(tables[1].querySelectorAll('th')).toHaveLength(8)
+    expect(tables[1].textContent).toContain('gece görüşmesi')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Daha fazla numara göster' }))
+    expect([...container.querySelectorAll('table.data')][1].querySelectorAll('tr.group-row')).toHaveLength(12)
   })
 
   it('operatör seçimini bildirir ve seçilen operatörü başlıkta gösterir', () => {
