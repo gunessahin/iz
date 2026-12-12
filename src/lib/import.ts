@@ -1,4 +1,4 @@
-import type { CellSite, CommunicationRecord, ImportMapping, ImportOptions, ImportResult, ParsedTable } from '../types'
+import type { CellSite, CommunicationRecord, ImportMapping, ImportOptions, ImportResult, ParsedTable, SkippedRow } from '../types'
 import { classifyOperatorCode, newId, normalizeHeader, normalizeMsisdn, parseDateTime, parseDirection, parseDuration, parseRecordType } from './util'
 import { autoMap } from './headers'
 import { parseBuffer } from './parseTable'
@@ -191,6 +191,7 @@ function resolveUnknownDirections(records: CommunicationRecord[]): void {
 export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts: ImportOptions): ImportResult {
   const records: CommunicationRecord[] = []
   const issues: string[] = []
+  const skippedRows: SkippedRow[] = []
   let skipped = 0
   table.rows.forEach((row, i) => {
     const msisdn = normalizeMsisdn(valueOf(row, table.headers, mapping.msisdn))
@@ -204,7 +205,19 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
     }
     if (!dt.iso) dt = recoverDateTime(row, table.headers, mapping, opts.timezone)
     if (!dt.iso) {
-      if (issues.length < 40) issues.push(`Satır ${i + 2}: ${dt.error || 'Tarih çözümlenemedi.'}`)
+      const reason = dt.error || 'Tarih çözümlenemedi.'
+      if (issues.length < 40) issues.push(`Satır ${i + 2}: ${reason}`)
+      if (skippedRows.length < 200) {
+        skippedRows.push({
+          row: i + 2,
+          reason,
+          preview: row
+            .map((cell) => String(cell || '').trim())
+            .filter(Boolean)
+            .join(' · ')
+            .slice(0, 160)
+        })
+      }
       skipped++
       return
     }
@@ -248,7 +261,7 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
   })
   if (skipped) issues.unshift(`${skipped} satır çözümlenemediği için atlandı.`)
   resolveUnknownDirections(records)
-  return { records, issues }
+  return { records, issues, skippedRows }
 }
 
 export function autoCellMap(headers: string[]): Record<string, string> {

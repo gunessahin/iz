@@ -165,3 +165,23 @@ describe('parseCellTable', () => {
     expect(cells[0].name).toBe('Test')
   })
 })
+
+describe('normalizeTable — atlanan satırlar', () => {
+  it('okunamayan satırı numarası, nedeni ve içeriğiyle bildirir', () => {
+    const broken: ParsedTable = {
+      headers,
+      rows: [
+        ['05000000001', '05000000002', '01.12.2026', '07:07:43', '220', 'MO', 'SES', '', '', '', '', '', ''],
+        ['05000000001', '05000000003', '—', '—', '10', 'MO', 'SES', '', '', '', '', '', '']
+      ],
+      fileName: 'bozuk.csv',
+      sheetName: 'Sayfa1'
+    }
+    const out = normalizeTable(broken, autoMap(headers), { timezone: 'UTC+3', sourceLabel: 'bozuk.csv' })
+    expect(out.records).toHaveLength(1)
+    expect(out.skippedRows).toHaveLength(1)
+    expect(out.skippedRows[0].row).toBe(3)
+    expect(out.skippedRows[0].reason.length).toBeGreaterThan(0)
+    expect(out.skippedRows[0].preview).toContain('05000000003')
+  })
+})

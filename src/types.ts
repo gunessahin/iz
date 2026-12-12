@@ -116,9 +116,18 @@ export interface ImportOptions {
   sourceLabel: string
 }
 
+export interface SkippedRow {
+  /** Tablodaki satır numarası (başlık 1. satır). */
+  row: number
+  reason: string
+  /** Satırın okunabilen içeriği; dosyada bulmayı kolaylaştırır. */
+  preview: string
+}
+
 export interface ImportResult {
   records: CommunicationRecord[]
   issues: string[]
+  skippedRows: SkippedRow[]
 }
 
 export type ReportTemplate = 'ceza' | 'hukuk' | 'idare' | 'icra' | 'mutalaa'

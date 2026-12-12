@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
+import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord, SkippedRow } from '../types'
 import { autoMap, normalizeTable, parseFile } from '../lib/import'
 import { extractPdf, ocrImage } from '../lib/pdf'
 import { isEncryptedFileError } from '../lib/parseTable'
@@ -39,7 +39,12 @@ export function SimpleFlow(props: Props) {
   const [progress, setProgress] = useState(0)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
-  const [imported, setImported] = useState<{ name: string; count: number; warnings: string[] } | null>(null)
+  const [imported, setImported] = useState<{
+    name: string
+    count: number
+    warnings: string[]
+    skipped: SkippedRow[]
+  } | null>(null)
   const [passwordFile, setPasswordFile] = useState<File | null>(null)
   const [password, setPassword] = useState('')
   const [passwordError, setPasswordError] = useState('')
@@ -102,16 +107,26 @@ export function SimpleFlow(props: Props) {
       }
       await props.onImport(result.records, meta)
       const warnings: string[] = []
+      const skipped = result.skippedRows || []
       if (table.declaredCount && table.declaredCount !== result.records.length) {
         warnings.push(
           `Dosya ${fmtNumber(table.declaredCount)} kayıt bildiriyor, ${fmtNumber(result.records.length)} kayıt okundu.`
+        )
+      }
+      if (skipped.length) {
+        warnings.push(`${fmtNumber(skipped.length)} satır okunamadı; nedeni aşağıdaki listede.`)
+      } else if (table.declaredCount && table.declaredCount > table.rows.length) {
+        warnings.push(
+          `Tabloda ${fmtNumber(table.rows.length)} veri satırı bulundu; ${fmtNumber(
+            table.declaredCount - table.rows.length
+          )} satır dosyadan okunamadı (boş, bölünmüş ya da farklı sayfada olabilir).`
         )
       }
       const duplicates = duplicateRecordCount(result.records)
       if (duplicates > 0) {
         warnings.push(`${fmtNumber(duplicates)} satır birebir tekrar ediyor (aynı tarih, süre ve numaralar).`)
       }
-      setImported({ name: file.name, count: result.records.length, warnings })
+      setImported({ name: file.name, count: result.records.length, warnings, skipped })
       setPasswordFile(null)
       setPassword('')
     } catch (e) {
@@ -333,6 +348,25 @@ export function SimpleFlow(props: Props) {
                 <Notice kind="warn">{warning}</Notice>
               </div>
             ))}
+            {imported.skipped.length > 0 && (
+              <details style={{ marginTop: 8 }}>
+                <summary className="small" style={{ cursor: 'pointer' }}>
+                  Okunamayan satırları göster ({fmtNumber(imported.skipped.length)})
+                </summary>
+                <ul className="small" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+                  {imported.skipped.map((item) => (
+                    <li key={`${item.row}-${item.reason}`}>
+                      <strong>Satır {fmtNumber(item.row)}</strong> · {item.reason}
+                      {item.preview ? <span style={{ color: 'var(--muted)' }}> · {item.preview}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+                <p className="small" style={{ margin: '6px 0 0' }}>
+                  Satır numarası, okunan tablodaki sıradır (başlık 1. satır). Dosyada bulmak için yanındaki
+                  içeriği arayın.
+                </p>
+              </details>
+            )}
           </div>
         )}
 
