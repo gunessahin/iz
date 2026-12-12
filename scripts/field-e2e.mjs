@@ -137,7 +137,7 @@ try {
     )
     check(
       'Rapor inceleme materyali tablosu',
-      ['Dosya adı', 'Numara', 'Operatör', 'Kayıt sayısı', 'İlk görüşme', 'Son görüşme'].every((s) => text.includes(s)) &&
+      ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'].every((s) => text.includes(s)) &&
         text.includes('ornek-veri.xlsx') &&
         text.includes('Türk Telekom') &&
         text.includes('SHA-256')

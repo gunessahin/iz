@@ -1,4 +1,17 @@
-import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
+import {
+  AlignmentType,
+  Document,
+  HeadingLevel,
+  HeightRule,
+  ImageRun,
+  Packer,
+  Paragraph,
+  Table,
+  TableCell,
+  TableRow,
+  TextRun,
+  WidthType
+} from 'docx'
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize } from './analyze'
 import {
@@ -53,10 +66,16 @@ function bullet(text: string): Paragraph {
   return new Paragraph({ text, bullet: { level: 0 }, spacing: { after: 50, line: 276 } })
 }
 
-function cell(text: string, opts: { bold?: boolean; width?: number; shade?: string; size?: number } = {}): TableCell {
+function cell(
+  text: string,
+  opts: { bold?: boolean; width?: number; shade?: string; size?: number; pad?: number } = {}
+): TableCell {
   return new TableCell({
     width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
     shading: opts.shade ? { fill: opts.shade } : undefined,
+    margins: opts.pad
+      ? { top: opts.pad, bottom: opts.pad, left: 100, right: 100 }
+      : undefined,
     children: [new Paragraph({ children: [new TextRun({ text, bold: opts.bold, size: opts.size ?? 20 })] })]
   })
 }
@@ -66,9 +85,10 @@ function table(
   rows: string[][],
   widths?: number[],
   size?: number,
-  opts: { header?: boolean; labelBold?: boolean } = {}
+  opts: { header?: boolean; labelBold?: boolean; pad?: number } = {}
 ): Table {
   const withHeader = opts.header !== false
+  const height = opts.pad ? { value: 520, rule: HeightRule.ATLEAST } : undefined
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
@@ -76,15 +96,25 @@ function table(
         ? [
             new TableRow({
               tableHeader: true,
-              children: headers.map((header, i) => cell(header, { bold: true, width: widths?.[i], shade: 'E8EEF6', size }))
+              height,
+              children: headers.map((header, i) =>
+                cell(header, { bold: true, width: widths?.[i], shade: 'E8EEF6', size, pad: opts.pad })
+              )
             })
           ]
         : []),
       ...rows.map(
         (row) =>
           new TableRow({
+            height,
             children: row.map((value, i) =>
-              cell(value, { width: widths?.[i], size, bold: opts.labelBold && i === 0, shade: opts.labelBold && i === 0 ? 'F2F5FA' : undefined })
+              cell(value, {
+                width: widths?.[i],
+                size,
+                pad: opts.pad,
+                bold: opts.labelBold && i === 0,
+                shade: opts.labelBold && i === 0 ? 'F2F5FA' : undefined
+              })
             )
           })
       )
@@ -177,14 +207,26 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       `Kayıtların tarih aralığı ${first} – ${last} olarak tespit edilmiştir.`
     ),
     table(
-      ['Dosya adı', 'Numara', 'Operatör', 'Kayıt sayısı', 'İlk görüşme', 'Son görüşme'],
+      ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'],
       fileRows,
-      [26, 18, 14, 11, 15, 16],
-      17
+      [31, 19, 17, 9, 12, 12],
+      17,
+      { pad: 90 }
     )
   )
   if (evidence.length) {
-    children.push(p(`SHA-256: ${evidence.map((item) => `${item.name} ${item.sha256}`).join(' · ')}`, { italic: true }))
+    children.push(
+      new Paragraph({
+        spacing: { before: 60 },
+        children: [
+          new TextRun({
+            text: `SHA-256: ${evidence.map((item) => `${item.name} ${item.sha256}`).join(' · ')}`,
+            italics: true,
+            size: 15
+          })
+        ]
+      })
+    )
   }
 
   children.push(
