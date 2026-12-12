@@ -15,7 +15,8 @@ import {
 } from '../lib/criteria'
 import { groupBySourceFile, groupLine } from '../lib/group'
 import { operatorOf } from '../lib/operator'
-import { fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
+import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
+import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
 
@@ -232,6 +233,14 @@ export function Findings(props: Props) {
     )
   }
 
+  const anonymized = useMemo(() => anonymizedTable(props.records, { timeZone: tz }), [props.records, tz])
+
+  function downloadAnonymized() {
+    const blob = anonymizedWorkbook(props.records, { timeZone: tz })
+    const stamp = new Date().toISOString().slice(0, 10)
+    downloadBlob(blob, `Anonim-Kayitlar-${stamp}.xlsx`)
+  }
+
   const autoOperator = operatorOf(group.records.find((record) => record.msisdn)?.msisdn || '')
   const chosen = props.operators[group.name] || ''
   const fileSummary = summarize(group.records)
@@ -259,6 +268,34 @@ export function Findings(props: Props) {
           />
         </Card>
       )}
+
+      <Card
+        title="Anonim örnek"
+        hint="Paylaşmak için güvenli kopya"
+        actions={
+          <button className="btn" onClick={() => void downloadAnonymized()}>
+            Anonim dosyayı indir (XLSX)
+          </button>
+        }
+      >
+        <p className="small" style={{ margin: 0 }}>
+          Numaralar takma numaraya çevrilir (kısa numaralar kısa kalır), tarihler {''}
+          haftanın günü ve saati korunarak {DATE_SHIFT_DAYS} gün geriye kaydırılır, dosya adları
+          “Dosya-1, Dosya-2…” olur. IMEI, IMSI, hücre ve IP alanları dosyaya yazılmaz. Aynı numara her
+          yerde aynı takma numarayı alır; böylece tablolar birebir tekrar üretilebilir.
+        </p>
+        <div style={{ marginTop: 12 }}>
+          <DataTable
+            headers={anonymized.headers}
+            rows={anonymized.rows.slice(0, 5)}
+            empty="Henüz kayıt yok."
+          />
+          <p className="small" style={{ margin: '8px 0 0' }}>
+            Önizleme: ilk {Math.min(5, anonymized.rows.length)} satır · {fmtNumber(anonymized.rows.length)} kayıt ·{' '}
+            {fmtNumber(anonymized.numberCount)} numara takma numaraya çevrildi.
+          </p>
+        </div>
+      </Card>
 
       <div className="tabs" role="tablist" aria-label="Dosyalar">
         {groups.map((item, index) => (

@@ -20,6 +20,8 @@ export interface CommunicationRecord {
   roaming: boolean
   sourceRow: number
   sourceFile?: string
+  /** Dosyadaki ham "Tip" kodu (ör. 14, 26). */
+  tipCode?: string
 }
 
 export interface CellSite {

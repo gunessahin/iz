@@ -233,6 +233,7 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
       type: parseRecordType(directionRaw, typeRaw),
       start: dt.iso,
       durationSec: parseDuration(repaired.durationRaw),
+      tipCode: /^\d{1,3}$/.test(typeRaw) ? typeRaw : '',
       cellId: valueOf(row, table.headers, mapping.cellId),
       lac: valueOf(row, table.headers, mapping.lac),
       mcc: '',

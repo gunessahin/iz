@@ -328,6 +328,12 @@ try {
     )
   )
   check('Bulgular: gece kırmızı, uzun sarı', marked.night > 0 && marked.long > 0)
+  check(
+    'Bulgular: anonim dosya düğmesi',
+    await multi.evaluate(() =>
+      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Anonim dosyayı indir'))
+    )
+  )
   await clickTab('Gece görüşmeleri')
   check(
     'Bulgular: gece sekmesi gruplu liste',

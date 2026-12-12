@@ -118,9 +118,9 @@ describe('Findings', () => {
     expect(container.querySelectorAll('td .cell-night').length).toBe(2)
     expect(container.querySelectorAll('td .cell-long').length).toBe(2)
     expect(screen.getAllByText('Evet')).toHaveLength(2)
-    expect(screen.getByText('02.12.2026 00:30:00 – 00:34:00')).toBeTruthy()
-    expect(screen.getByText('240')).toBeTruthy()
-    expect(screen.getByText('02.12.2026')).toBeTruthy()
+    expect(table?.textContent).toContain('02.12.2026 00:30:00 – 00:34:00')
+    expect(table?.textContent).toContain('240')
+    expect(table?.textContent).toContain('02.12.2026')
   })
 
   it('gece sekmesinde en çok görüşülen 5 numarayı dışarıda bırakır', () => {
