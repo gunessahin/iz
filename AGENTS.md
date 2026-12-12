@@ -49,7 +49,8 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Tablolar: Times New Roman 9 punto, metin #666666, başlık zemin rengi yok, ince #BFC8D2 kenarlık, sola dayalı + dikey orta.
 - Sütun genişlikleri içeriğe göre hesaplanır (fitColumns, metin genişliği tahmini); tablo sayfa genişliğini kullanır.
 - İnceleme materyali tablosunda dosya adı sütunu esnektir (flex: 1); diğer sütunlar tek satıra sığacak genişlik alır.
-- Başlıklar koyu gri; yalnızca "3.x numara · operatör" alt başlıkları #1F4E78.
+- Bölüm başlıkları siyah 11 punto; 3.x altındaki alt başlıklar siyah 10 punto; yalnızca "3.x numara · operatör" başlıkları #1F4E78.
+- Gövde metni iki yana yaslı (JUSTIFY), 11 punto, #666666.
 - Başla ekranında "Alınan dosyalar" kartından dosya Kaldır (onaylı) ile silinebilir; kayıtlar da silinir.
 - Sonda tablo yok; sağa dayalı üç satır: rapor tarihi, bilirkişi adı soyadı, unvanı.
 - Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.

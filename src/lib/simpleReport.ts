@@ -58,7 +58,7 @@ function h(text: string): Paragraph {
   return new Paragraph({
     heading: HeadingLevel.HEADING_1,
     spacing: { before: 240, after: 100 },
-    children: [new TextRun({ text, bold: true, size: 26, color: TEXT_COLOR })]
+    children: [new TextRun({ text, bold: true, size: 22, color: '000000' })]
   })
 }
 
@@ -71,6 +71,7 @@ const BORDER_COLOR = 'BFC8D2'
 
 function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Paragraph {
   return new Paragraph({
+    alignment: AlignmentType.BOTH,
     spacing: { after: 100, line: 276 },
     children: [
       new TextRun({
@@ -85,7 +86,12 @@ function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Parag
 }
 
 function bullet(text: string): Paragraph {
-  return new Paragraph({ text, bullet: { level: 0 }, spacing: { after: 50, line: 276 } })
+  return new Paragraph({
+    text,
+    bullet: { level: 0 },
+    alignment: AlignmentType.BOTH,
+    spacing: { after: 50, line: 276 }
+  })
 }
 
 function cell(
@@ -254,12 +260,12 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 40 },
-      children: [new TextRun({ text: caseInfo.court || '—', bold: true, size: 26, color: TEXT_COLOR })]
+      children: [new TextRun({ text: caseInfo.court || '—', bold: true, size: 26, color: '000000' })]
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 220 },
-      children: [new TextRun({ text: 'BİLİRKİŞİ RAPORU', bold: true, size: 32, color: TEXT_COLOR })]
+      children: [new TextRun({ text: 'BİLİRKİŞİ RAPORU', bold: true, size: 32, color: '000000' })]
     }),
     table(
       [],
@@ -390,7 +396,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const heat = buildHeatmap(fileRecords, tz)
     if (heat.total > 0 && heatmapImage) {
       blocks.push(
-        new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true })] }),
+        new Paragraph({
+          spacing: { before: 200, after: 60 },
+          children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true, size: 20, color: '000000' })]
+        }),
         p(
           `Sesli aramaların gün ve saate göre dağılımı (toplam ${fmtNumber(heat.total)} arama; en yoğun hücrede ${fmtNumber(heat.max)} arama). ` +
           'Koyu renkler yoğunluğun yüksek olduğu gün ve saatleri gösterir.',
@@ -420,7 +429,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const counterpartRows = topCounterpartRows(fileRecords, criteria, tz)
     if (counterpartRows.length) {
       blocks.push(
-        new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En çok görüşülen numaralar', bold: true })] }),
+        new Paragraph({
+          spacing: { before: 200, after: 60 },
+          children: [new TextRun({ text: 'En çok görüşülen numaralar', bold: true, size: 20, color: '000000' })]
+        }),
         p(
           `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
           `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} üzeri.`,
@@ -446,7 +458,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const longestRows = longestCallRows(fileRecords)
     if (longestRows.length) {
       blocks.push(
-        new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En çok konuşma süresi olan 10 kayıt', bold: true })] }),
+        new Paragraph({
+          spacing: { before: 200, after: 60 },
+          children: [new TextRun({ text: 'En çok konuşma süresi olan 10 kayıt', bold: true, size: 20, color: '000000' })]
+        }),
         p(
           `Konuşma süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.` +
           (longestRows.some((item) => !item.number) ? ' Numarası dosyada bulunmayan kayıtlar "—" ile gösterilir.' : ''),
