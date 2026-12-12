@@ -41,9 +41,14 @@ const setField = async (page, label, value) => {
   const ok = await page.evaluate((label, value) => {
     const field = [...document.querySelectorAll('label.field')]
       .find((item) => item.querySelector('.field-label')?.textContent?.trim() === label)
-    const control = field?.querySelector('input, select')
+    const control = field?.querySelector('input, select, textarea')
     if (!control) return false
-    const proto = control.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype
+    const proto =
+      control.tagName === 'SELECT'
+        ? HTMLSelectElement.prototype
+        : control.tagName === 'TEXTAREA'
+          ? HTMLTextAreaElement.prototype
+          : HTMLInputElement.prototype
     Object.getOwnPropertyDescriptor(proto, 'value').set.call(control, value)
     control.dispatchEvent(new Event('input', { bubbles: true }))
     control.dispatchEvent(new Event('change', { bubbles: true }))
@@ -62,6 +67,19 @@ try {
   await page.type('input[placeholder="Ad Soyad"]', 'Örnek Bilirkişi')
   await page.type('input[placeholder="Bilirkişi sicil numarası"]', 'TEST-1234')
   await page.type('input[placeholder="Örn. 2026/123"]', '2026/1')
+  await setField(page, 'Mahkeme', 'Ankara 5. Asliye Hukuk Mahkemesi')
+  await setField(page, 'Davacı', 'Ahmet Yılmaz')
+  await setField(page, 'Davacı Vekili', 'Av. Ayşe Demir')
+  await setField(page, 'Davalı', 'Mehmet Kaya')
+  await setField(page, 'Davalı Vekili', 'Av. Ali Şahin')
+  await setField(page, 'Dava Tarihi', '2026-02-03')
+  await setField(page, 'Dava Konusu', 'Tazminat')
+  await setField(page, 'Görevlendirme Tarihi', '2026-03-04')
+  await setField(page, 'Verilen Süre', '30 gün')
+  await setField(page, 'Rapor Tarihi', '2026-04-05')
+  await setField(page, 'Görevlendirme konusu', 'İletişim kayıtlarının incelenmesi talebi.')
+  await setField(page, 'Unvan', 'Bilgisayar Mühendisi')
+  await setField(page, 'Ek alan', 'Oda sicil 77')
   await upload(page, 'public/samples/ornek-veri.xlsx')
   await page.waitForFunction(() => document.body.innerText.includes('380 kayıt alındı'), { timeout: 30000 })
   check('Excel otomatik alındı', true, '380 kayıt')
@@ -80,7 +98,7 @@ try {
   let docx = ''
   for (let i = 0; i < 60 && !docx; i++) {
     await new Promise((r) => setTimeout(r, 250))
-    const found = fs.readdirSync(downloadDir).find((f) => f.startsWith('Teknik-Inceleme-Raporu-') && f.endsWith('.docx'))
+    const found = fs.readdirSync(downloadDir).find((f) => f.startsWith('Bilirkisi-Raporu-') && f.endsWith('.docx'))
     if (found) docx = path.join(downloadDir, found)
   }
   check('Rapor indirildi', Boolean(docx), docx ? path.basename(docx) : 'yok')
@@ -88,7 +106,32 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(docx))
     const xml = await zip.file('word/document.xml')?.async('string')
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    check('Rapor bölümleri', ['1. Konu ve Kapsam', '2. İnceleme Yöntemi', '3. Bulgular', '4. Sonuç', '5. Sınırlılıklar', '6. Delil Özeti'].every((s) => text.includes(s)))
+    check(
+      'Rapor bölümleri',
+      ['1. Görevlendirme Konusu', '2. İnceleme Materyali', '3. Bulgular', '4. Sonuç'].every((s) => text.includes(s))
+    )
+    check(
+      'Rapor künyesi',
+      (() => {
+        const court = text.indexOf('Ankara 5. Asliye Hukuk Mahkemesi')
+        const title = text.indexOf('BİLİRKİŞİ RAPORU')
+        const labels = ['DOSYA NO', 'DAVACI', 'DAVACI VEKİLİ', 'DAVALI', 'DAVALI VEKİLİ', 'DAVA TARİHİ', 'DAVA KONUSU', 'GÖREVLENDİRME TARİHİ', 'VERİLEN SÜRE', 'RAPOR TARİHİ']
+        const positions = labels.map((label) => text.indexOf(label))
+        return (
+          court > -1 &&
+          title > court &&
+          positions.every((index) => index > title) &&
+          [...positions].sort((a, b) => a - b).join() === positions.join() &&
+          text.includes('Av. Ayşe Demir') &&
+          text.includes('03.02.2026') &&
+          text.includes('04.03.2026') &&
+          text.includes('05.04.2026') &&
+          text.includes('30 gün')
+        )
+      })()
+    )
+    check('Rapor imza bloğu', ['Ad Soyad', 'Unvan', 'Sicil No', 'Ek', 'İmza'].every((s) => text.includes(s)))
+    check('Rapor sınırlılık uyarısı', text.includes('Sınırlılık:'))
     check('Rapor 380 kayıt', text.includes('380'))
     check('Rapor yazarı bilirkişi', text.includes('Örnek Bilirkişi') && text.includes('TEST-1234'))
     check('Raporda HTS/56.13 yok', !/HTS|56\.13/.test(text))
@@ -163,7 +206,7 @@ try {
     await new Promise((r) => setTimeout(r, 250))
     const fresh = fs
       .readdirSync(downloadDir)
-      .filter((f) => f.startsWith('Teknik-Inceleme-Raporu-') && f.endsWith('.docx'))
+      .filter((f) => f.startsWith('Bilirkisi-Raporu-') && f.endsWith('.docx'))
       .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
       .filter((item) => item.t >= started)
       .sort((a, b) => b.t - a.t)[0]
@@ -173,7 +216,7 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(multiDocx))
     const xml = await zip.file('word/document.xml')?.async('string')
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    const first = text.indexOf('1. 0500 000 20 01 · Türk Telekom')
+    const first = text.indexOf('3.1 0500 000 20 01 · Türk Telekom')
     const second = text.indexOf('Kaynak dosya: ornek-veri-kopya.xlsx')
     check('İki hat ayrı bölüm', first > -1 && second > first)
     check('Bölümlerde numara ve operatör', text.includes('Kaynak dosya: ornek-veri.xlsx') && text.includes('· Türk Telekom'))

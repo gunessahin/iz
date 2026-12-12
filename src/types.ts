@@ -60,13 +60,19 @@ export interface ExpertProfile {
 }
 
 export interface CaseInfo {
+  court: string
   fileNo: string
-  authority: string
-  parties: string
-  crimeDate: string
+  plaintiff: string
+  plaintiffRep: string
+  defendant: string
+  defendantRep: string
+  caseDate: string
+  caseSubject: string
   assignmentDate: string
-  deadlineDays: string
-  subject: string
+  deadline: string
+  reportDate: string
+  assignmentSubject: string
+  material: string
 }
 
 export interface EvidenceMeta {

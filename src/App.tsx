@@ -35,13 +35,35 @@ const DEFAULT_PROFILE: ExpertProfile = {
 }
 
 const DEFAULT_CASE: CaseInfo = {
+  court: '',
   fileNo: '',
-  authority: '',
-  parties: '',
-  crimeDate: '',
+  plaintiff: '',
+  plaintiffRep: '',
+  defendant: '',
+  defendantRep: '',
+  caseDate: '',
+  caseSubject: '',
   assignmentDate: '',
-  deadlineDays: '',
-  subject: ''
+  deadline: '',
+  reportDate: '',
+  assignmentSubject: '',
+  material: ''
+}
+
+const LEGACY_CASE_KEYS: Record<string, keyof CaseInfo> = {
+  authority: 'court',
+  parties: 'plaintiff',
+  crimeDate: 'caseDate',
+  deadlineDays: 'deadline',
+  subject: 'assignmentSubject'
+}
+
+function normalizeCase(raw: unknown): CaseInfo {
+  const source = { ...(raw as Record<string, string> | undefined) }
+  for (const [legacy, key] of Object.entries(LEGACY_CASE_KEYS)) {
+    if (source[key] === undefined && source[legacy] !== undefined) source[key] = source[legacy]
+  }
+  return { ...DEFAULT_CASE, ...source } as CaseInfo
 }
 
 const LS_PROFILE = 'rapor.profile'
@@ -72,7 +94,7 @@ export function App() {
   const [projectId, setProjectId] = useState(() => localStorage.getItem('rapor.projectId') || '')
   const [projectName, setProjectName] = useState(() => localStorage.getItem('rapor.projectName') || 'Yeni Dosya')
   const [profile, setProfile] = useState<ExpertProfile>(() => readJson(LS_PROFILE, DEFAULT_PROFILE))
-  const [caseInfo, setCaseInfo] = useState<CaseInfo>(() => readJson(LS_CASE, DEFAULT_CASE))
+  const [caseInfo, setCaseInfo] = useState<CaseInfo>(() => normalizeCase(readJson(LS_CASE, DEFAULT_CASE)))
   const [timezone, setTimezone] = useState<'UTC' | 'UTC+3'>(() => (localStorage.getItem(LS_TZ) === 'UTC' ? 'UTC' : 'UTC+3'))
   const [criteria, setCriteria] = useState<ReportCriteria>(() => readJson(LS_CRITERIA, DEFAULT_CRITERIA))
   const [records, setRecords] = useState<CommunicationRecord[]>([])
@@ -92,7 +114,7 @@ export function App() {
 
   const applySnapshot = useCallback((snap: ProjectSnapshot) => {
     setProfile(snap.profile || DEFAULT_PROFILE)
-    setCaseInfo(snap.caseInfo || DEFAULT_CASE)
+    setCaseInfo(normalizeCase(snap.caseInfo))
     setRecords(snap.records || [])
     setOperators(snap.operators || {})
     setEvidence(snap.evidence || [])

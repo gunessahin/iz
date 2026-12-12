@@ -145,7 +145,7 @@ export function SimpleFlow(props: Props) {
         heatmapImages
       })
       const safe = (props.caseInfo.fileNo || 'rapor').replace(/[^\w.-]+/g, '_')
-      downloadBlob(blob, `Teknik-Inceleme-Raporu-${safe}.docx`)
+      downloadBlob(blob, `Bilirkisi-Raporu-${safe}.docx`)
       setReportDone('Rapor indirildi. Açıp gözden geçirin ve imzalayın.')
     } catch (e) {
       setReportError(e instanceof Error ? e.message : 'Rapor üretilemedi.')
@@ -160,44 +160,89 @@ export function SimpleFlow(props: Props) {
         Sıra: <strong>bilgileri girin, dosyayı bırakın, ölçütleri seçin, raporu indirin.</strong> Verileriniz bu cihazdan çıkmaz.
       </Notice>
 
-      <Card title="1. Bilgiler" hint="Raporun başında bu bilgiler yer alır.">
+      <Card title="1. Bilirkişi" hint="Raporun sonunda imza bölümünde bu bilgiler yer alır.">
         <div className="grid cols-2">
           <Field label="Ad Soyad">
             <input className="input" placeholder="Ad Soyad" value={props.profile.fullName}
               onChange={(e) => props.setProfile({ ...props.profile, fullName: e.target.value })} />
           </Field>
+          <Field label="Unvan">
+            <input className="input" placeholder="Örn. Bilgisayar Mühendisi" value={props.profile.title}
+              onChange={(e) => props.setProfile({ ...props.profile, title: e.target.value })} />
+          </Field>
           <Field label="Sicil No">
             <input className="input" placeholder="Bilirkişi sicil numarası" value={props.profile.sicilNo}
               onChange={(e) => props.setProfile({ ...props.profile, sicilNo: e.target.value })} />
           </Field>
-          <Field label="Unvan (varsa)">
-            <input className="input" placeholder="Örn. Bilgisayar Mühendisi" value={props.profile.title}
-              onChange={(e) => props.setProfile({ ...props.profile, title: e.target.value })} />
+          <Field label="Ek alan">
+            <input className="input" placeholder="Örn. Bilirkişi listesi / oda sicili" value={props.profile.field}
+              onChange={(e) => props.setProfile({ ...props.profile, field: e.target.value })} />
           </Field>
-          <Field label="Kurum (varsa)">
-            <input className="input" placeholder="Kurum veya adres" value={props.profile.institution}
-              onChange={(e) => props.setProfile({ ...props.profile, institution: e.target.value })} />
+        </div>
+      </Card>
+
+      <Card title="2. Dosya künyesi" hint="Raporun başında mahkeme adının altındaki künye bölümünde yer alır.">
+        <div className="grid cols-2">
+          <Field label="Mahkeme">
+            <input className="input" placeholder="Örn. Ankara 5. Asliye Hukuk Mahkemesi" value={props.caseInfo.court}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, court: e.target.value })} />
           </Field>
           <Field label="Dosya No">
             <input className="input" placeholder="Örn. 2026/123" value={props.caseInfo.fileNo}
               onChange={(e) => props.setCaseInfo({ ...props.caseInfo, fileNo: e.target.value })} />
           </Field>
-          <Field label="Görevlendiren Merci (varsa)">
-            <input className="input" placeholder="Mahkeme / savcılık" value={props.caseInfo.authority}
-              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, authority: e.target.value })} />
+          <Field label="Davacı">
+            <input className="input" placeholder="Davacı" value={props.caseInfo.plaintiff}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, plaintiff: e.target.value })} />
           </Field>
-          <Field label="Taraflar (varsa)">
-            <input className="input" placeholder="Taraflar" value={props.caseInfo.parties}
-              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, parties: e.target.value })} />
+          <Field label="Davacı Vekili">
+            <input className="input" placeholder="Davacı vekili" value={props.caseInfo.plaintiffRep}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, plaintiffRep: e.target.value })} />
           </Field>
-          <Field label="İnceleme Konusu (varsa)">
-            <input className="input" placeholder="İnceleme konusu" value={props.caseInfo.subject}
-              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, subject: e.target.value })} />
+          <Field label="Davalı">
+            <input className="input" placeholder="Davalı" value={props.caseInfo.defendant}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, defendant: e.target.value })} />
+          </Field>
+          <Field label="Davalı Vekili">
+            <input className="input" placeholder="Davalı vekili" value={props.caseInfo.defendantRep}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, defendantRep: e.target.value })} />
+          </Field>
+          <Field label="Dava Tarihi">
+            <input className="input" type="date" value={props.caseInfo.caseDate}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, caseDate: e.target.value })} />
+          </Field>
+          <Field label="Dava Konusu">
+            <input className="input" placeholder="Dava konusu" value={props.caseInfo.caseSubject}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, caseSubject: e.target.value })} />
+          </Field>
+          <Field label="Görevlendirme Tarihi">
+            <input className="input" type="date" value={props.caseInfo.assignmentDate}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, assignmentDate: e.target.value })} />
+          </Field>
+          <Field label="Verilen Süre">
+            <input className="input" placeholder="Örn. 30 gün" value={props.caseInfo.deadline}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, deadline: e.target.value })} />
+          </Field>
+          <Field label="Rapor Tarihi">
+            <input className="input" type="date" value={props.caseInfo.reportDate}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, reportDate: e.target.value })} />
+          </Field>
+        </div>
+        <div className="grid" style={{ marginTop: 12 }}>
+          <Field label="Görevlendirme konusu" help="Raporda 1. bölüm olarak yer alır.">
+            <textarea className="input" rows={3} placeholder="Görevlendirme yazısındaki konu"
+              value={props.caseInfo.assignmentSubject}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, assignmentSubject: e.target.value })} />
+          </Field>
+          <Field label="İnceleme materyali notu (varsa)" help="Dosyalar ve mühür bilgisi rapora kendiliğinden eklenir.">
+            <textarea className="input" rows={2} placeholder="Örn. CD içindeki HTS kayıtları"
+              value={props.caseInfo.material}
+              onChange={(e) => props.setCaseInfo({ ...props.caseInfo, material: e.target.value })} />
           </Field>
         </div>
       </Card>
 
-      <Card title="2. Dosyayı bırak" hint="Excel (.xlsx/.xls), CSV, PDF veya görsel. Birden fazla dosya bırakabilirsiniz; raporda her dosya ayrı bölüm olur.">
+      <Card title="3. Dosyayı bırak" hint="Excel (.xlsx/.xls), CSV, PDF veya görsel. Birden fazla dosya bırakabilirsiniz; raporda her dosya ayrı bölüm olur.">
         <div
           className="file-drop simple-drop"
           onDragOver={(e) => e.preventDefault()}
@@ -247,7 +292,7 @@ export function SimpleFlow(props: Props) {
         {error && <div style={{ marginTop: 12 }}><Notice kind="danger">{error}</Notice></div>}
       </Card>
 
-      <Card title="3. Rapor ölçütleri" hint="Raporda listelenecek numaralar ve sınır değerler. İstediğiniz gibi değiştirebilirsiniz.">
+      <Card title="4. Rapor ölçütleri" hint="Raporda listelenecek numaralar ve sınır değerler. İstediğiniz gibi değiştirebilirsiniz.">
         <div className="grid cols-2">
           <Field label="En sık görüşülen numara sayısı">
             <input
@@ -325,7 +370,7 @@ export function SimpleFlow(props: Props) {
         </Card>
       )}
 
-      <Card title="4. Raporu indir" hint="Kısa teknik inceleme raporu.">
+      <Card title="5. Raporu indir" hint="Bilirkişi raporu.">
         <div className="row">
           <button className="btn btn-accent btn-lg" onClick={() => void downloadReport()} disabled={!ready || reportBusy}>
             {reportBusy ? 'Rapor hazırlanıyor…' : 'Raporu indir (DOCX)'}

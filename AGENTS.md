@@ -41,6 +41,12 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - `src/App.tsx` — durum, gezinme, otomatik kayıt
 - `public/samples/` — kurgusal örnekler
 
+## Rapor düzeni
+- Üstte mahkeme adı, altında "BİLİRKİŞİ RAPORU"; ardından künye tablosu: DOSYA NO, DAVACI, DAVACI VEKİLİ, DAVALI, DAVALI VEKİLİ, DAVA TARİHİ, DAVA KONUSU, GÖREVLENDİRME TARİHİ, VERİLEN SÜRE, RAPOR TARİHİ.
+- Bölümler: 1. Görevlendirme Konusu, 2. İnceleme Materyali, 3. Bulgular, 4. Sonuç. Sınırlılık uyarısı Sonuç içinde kalır.
+- Sonda imza bloğu: Ad Soyad, Unvan, Sicil No, Ek, İmza.
+- Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.
+
 ## Sürümleme
 - Sürüm `ana.küçük.derleme` (örn. `0.1.24`); derleme numarası `git rev-list --count HEAD`, yani her commit'te artar.
 - `ana.küçük` `package.json` içinde elle yükseltilir; derleme numarası elle yazılmaz.

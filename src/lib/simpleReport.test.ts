@@ -72,10 +72,147 @@ const PNG_1PX =
 
 const base = {
   profile: { fullName: 'Örnek Bilirkişi', sicilNo: '1234', title: '', field: '', institution: '' },
-  caseInfo: { fileNo: '2026/1', authority: '', parties: '', crimeDate: '', assignmentDate: '', deadlineDays: '', subject: '' },
+  caseInfo: {
+    court: '',
+    fileNo: '2026/1',
+    plaintiff: '',
+    plaintiffRep: '',
+    defendant: '',
+    defendantRep: '',
+    caseDate: '',
+    caseSubject: '',
+    assignmentDate: '',
+    deadline: '',
+    reportDate: '',
+    assignmentSubject: '',
+    material: ''
+  },
   evidence: [],
   timezone: 'UTC+3' as const
 }
+
+describe('generateSimpleReportDocx künye ve bölümler', () => {
+  const caseInfo = {
+    court: 'Ankara 5. Asliye Hukuk Mahkemesi',
+    fileNo: '2026/123',
+    plaintiff: 'Ahmet Yılmaz',
+    plaintiffRep: 'Av. Ayşe Demir',
+    defendant: 'Mehmet Kaya',
+    defendantRep: 'Av. Ali Şahin',
+    caseDate: '2026-02-03',
+    caseSubject: 'Tazminat',
+    assignmentDate: '2026-03-04',
+    deadline: '30 gün',
+    reportDate: '2026-04-05',
+    assignmentSubject: 'İletişim kayıtlarının incelenmesi talebi.',
+    material: 'Bir adet CD içindeki HTS kayıtları.'
+  }
+
+  it('üstte mahkeme adını, altında BİLİRKİŞİ RAPORU başlığını yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z' })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+    const court = text.indexOf('Ankara 5. Asliye Hukuk Mahkemesi')
+    const title = text.indexOf('BİLİRKİŞİ RAPORU')
+    expect(court).toBeGreaterThan(-1)
+    expect(title).toBeGreaterThan(court)
+    expect(text).not.toContain('TEKNİK İNCELEME RAPORU')
+  })
+
+  it('künye alanlarını sırayla ve değerleriyle yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z' })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const rows = await docRows(blob)
+    const labels = [
+      'DOSYA NO',
+      'DAVACI',
+      'DAVACI VEKİLİ',
+      'DAVALI',
+      'DAVALI VEKİLİ',
+      'DAVA TARİHİ',
+      'DAVA KONUSU',
+      'GÖREVLENDİRME TARİHİ',
+      'VERİLEN SÜRE',
+      'RAPOR TARİHİ'
+    ]
+    const found = rows.filter((cells) => labels.includes(cells[0]))
+    expect(found.map((cells) => cells[0])).toEqual(labels)
+    expect(found.map((cells) => cells[1])).toEqual([
+      '2026/123',
+      'Ahmet Yılmaz',
+      'Av. Ayşe Demir',
+      'Mehmet Kaya',
+      'Av. Ali Şahin',
+      '03.02.2026',
+      'Tazminat',
+      '04.03.2026',
+      '30 gün',
+      '05.04.2026'
+    ])
+  })
+
+  it('görevlendirme konusu, inceleme materyali, bulgular ve sonuç sırasını korur', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z' })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+    const order = ['1. Görevlendirme Konusu', '2. İnceleme Materyali', '3. Bulgular', '4. Sonuç'].map((heading) =>
+      text.indexOf(heading)
+    )
+    expect(order.every((index) => index > -1)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(text).toContain('İletişim kayıtlarının incelenmesi talebi.')
+    expect(text).toContain('Bir adet CD içindeki HTS kayıtları.')
+    expect(text).toContain('Sınırlılık:')
+  })
+
+  it('sonunda bilirkişi adı, unvanı, sicili ve ek alanını yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      profile: { fullName: 'Örnek Bilirkişi', sicilNo: '1234', title: 'Bilgisayar Mühendisi', field: 'Oda sicil 77', institution: '' },
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z' })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+    const rows = await docRows(blob)
+    const signature = rows.filter((cells) => ['Ad Soyad', 'Unvan', 'Sicil No', 'Ek'].includes(cells[0]))
+    expect(signature).toEqual([
+      ['Ad Soyad', 'Örnek Bilirkişi'],
+      ['Unvan', 'Bilgisayar Mühendisi'],
+      ['Sicil No', '1234'],
+      ['Ek', 'Oda sicil 77']
+    ])
+    expect(text.trimEnd().endsWith('İmza')).toBe(true)
+  })
+
+  it('inceleme materyalinde dosyaları mühür bilgisiyle listeler', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx' })],
+      evidence: [
+        { id: 'e1', name: 'a.xlsx', size: 10, sha256: 'abc123', importedAt: '2026-12-01T09:00:00.000Z', kind: 'XLSX' }
+      ],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+    expect(text).toContain('a.xlsx')
+    expect(text).toContain('abc123')
+    expect(text).toContain('SHA-256')
+  })
+})
 
 describe('generateSimpleReportDocx ölçüt tablosu', () => {
   it('varsayılan ölçütlerle numara özetini yazar', async () => {
@@ -149,7 +286,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       heatmapImages: [png, png]
     })
     const text = await docText(blob)
-    const firstStart = text.indexOf('1. 0500 000 00 01 · Türk Telekom')
+    const firstStart = text.indexOf('3.1 0500 000 00 01 · Türk Telekom')
     const secondStart = text.indexOf('Kaynak dosya: b.xlsx')
     expect(firstStart).toBeGreaterThan(-1)
     expect(secondStart).toBeGreaterThan(firstStart)

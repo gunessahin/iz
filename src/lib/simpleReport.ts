@@ -27,6 +27,16 @@ export interface SimpleReportInput {
   heatmapImages?: Array<Uint8Array | undefined>
 }
 
+function caseDate(value: string): string {
+  if (!value) return '—'
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split('-')
+    return `${day}.${month}.${year}`
+  }
+  const parsed = new Date(value)
+  return Number.isNaN(parsed.getTime()) ? value : fmtDate(parsed.toISOString(), 'Europe/Istanbul')
+}
+
 function h(text: string): Paragraph {
   return new Paragraph({ text, heading: HeadingLevel.HEADING_1, spacing: { before: 240, after: 100 } })
 }
@@ -50,15 +60,33 @@ function cell(text: string, opts: { bold?: boolean; width?: number; shade?: stri
   })
 }
 
-function table(headers: string[], rows: string[][], widths?: number[], size?: number): Table {
+function table(
+  headers: string[],
+  rows: string[][],
+  widths?: number[],
+  size?: number,
+  opts: { header?: boolean; labelBold?: boolean } = {}
+): Table {
+  const withHeader = opts.header !== false
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
-      new TableRow({
-        tableHeader: true,
-        children: headers.map((header, i) => cell(header, { bold: true, width: widths?.[i], shade: 'E8EEF6', size }))
-      }),
-      ...rows.map((row) => new TableRow({ children: row.map((value, i) => cell(value, { width: widths?.[i], size })) }))
+      ...(withHeader
+        ? [
+            new TableRow({
+              tableHeader: true,
+              children: headers.map((header, i) => cell(header, { bold: true, width: widths?.[i], shade: 'E8EEF6', size }))
+            })
+          ]
+        : []),
+      ...rows.map(
+        (row) =>
+          new TableRow({
+            children: row.map((value, i) =>
+              cell(value, { width: widths?.[i], size, bold: opts.labelBold && i === 0, shade: opts.labelBold && i === 0 ? 'F2F5FA' : undefined })
+            )
+          })
+      )
     ]
   })
 }
@@ -73,40 +101,89 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const first = summary.first ? fmtDateTime(summary.first, tz) : '—'
   const last = summary.last ? fmtDateTime(summary.last, tz) : '—'
 
+  const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
+  const busiest = groups.map((group) => `${groupLine(group)} (${fmtNumber(group.records.length)} kayıt)`)
+
   const children: Array<Paragraph | Table> = [
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { after: 60 },
-      children: [new TextRun({ text: 'TEKNİK İNCELEME RAPORU', bold: true, size: 32 })]
+      spacing: { after: 40 },
+      children: [new TextRun({ text: caseInfo.court || '—', bold: true, size: 26 })]
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 220 },
-      children: [new TextRun({ text: 'Dosya kapsamında yapılan teknik inceleme', size: 22 })]
+      children: [new TextRun({ text: 'BİLİRKİŞİ RAPORU', bold: true, size: 32 })]
     }),
     table(
-      ['Dosya no', 'Taraflar', 'Bilirkişi', 'Rapor tarihi'],
-      [[
+      [],
+      [
+        'DOSYA NO',
+        'DAVACI',
+        'DAVACI VEKİLİ',
+        'DAVALI',
+        'DAVALI VEKİLİ',
+        'DAVA TARİHİ',
+        'DAVA KONUSU',
+        'GÖREVLENDİRME TARİHİ',
+        'VERİLEN SÜRE',
+        'RAPOR TARİHİ'
+      ].map((label, index) => [label, [
         caseInfo.fileNo || '—',
-        caseInfo.parties || '—',
-        `${profile.fullName || '—'} · Sicil ${profile.sicilNo || '—'}`,
-        fmtDateTime(new Date().toISOString(), tz)
-      ]],
-      [22, 30, 30, 18]
+        caseInfo.plaintiff || '—',
+        caseInfo.plaintiffRep || '—',
+        caseInfo.defendant || '—',
+        caseInfo.defendantRep || '—',
+        caseDate(caseInfo.caseDate),
+        caseInfo.caseSubject || '—',
+        caseDate(caseInfo.assignmentDate),
+        caseInfo.deadline || '—',
+        reportDate
+      ][index]]),
+      [34, 66],
+      19,
+      { header: false, labelBold: true }
     ),
-    h('1. Konu ve Kapsam'),
-    p(caseInfo.subject || 'Dosya kapsamında sunulan kayıtların teknik incelemesi.'),
-    p(
-      (lineLabel ? `İnceleme, ${lineLabel} hattına ait ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. ` : `İnceleme, dosyada yer alan ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. `) +
-      `Kayıtların tarih aralığı ${first} – ${last} olarak tespit edilmiştir.`
-    ),
-    h('2. İnceleme Yöntemi'),
-    p(
-      'Kayıtlar tarih/saat, yön, tür ve süre alanlarına göre düzenlenmiş; dosya SHA-256 özeti ile mühürlenmiştir. ' +
-      'İnceleme yalnızca dosyadaki kayıtlara dayanır; konuşma veya mesaj içeriği incelenmemiştir.'
-    ),
-    h('3. Bulgular')
+    h('1. Görevlendirme Konusu'),
+    p(caseInfo.assignmentSubject || 'Dosya kapsamında sunulan iletişim kayıtlarının teknik incelemesi.'),
+    h('2. İnceleme Materyali')
   ]
+
+  if (caseInfo.material) children.push(p(caseInfo.material))
+  children.push(
+    p(
+      `İnceleme, dosyada yer alan ${fmtNumber(groups.length)} dosya ve toplam ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. ` +
+      `Kayıtların tarih aralığı ${first} – ${last} olarak tespit edilmiştir.`
+    )
+  )
+
+  if (evidence.length) {
+    children.push(
+      table(
+        ['Dosya', 'Tür', 'Kayıt', 'SHA-256'],
+        evidence.map((item) => [
+          item.name,
+          item.kind,
+          fmtNumber(groups.find((group) => group.name === item.name)?.records.length || 0),
+          item.sha256
+        ]),
+        [30, 12, 10, 48],
+        16
+      ),
+      p('Dosyalar içe aktarma sırasında SHA-256 özeti ile mühürlenmiştir.', { italic: true })
+    )
+  } else if (busiest.length) {
+    children.push(table(['Hat', 'Kayıt'], groups.map((group) => [groupLine(group), fmtNumber(group.records.length)]), [75, 25], 18))
+  }
+
+  children.push(
+    h('3. Bulgular'),
+    p(
+      'Kayıtlar tarih/saat, yön, tür ve süre alanlarına göre düzenlenmiştir. ' +
+      'İnceleme yalnızca dosyadaki kayıtlara dayanır; konuşma veya mesaj içeriği incelenmemiştir.',
+      { italic: true }
+    )
+  )
 
   const counterpartTable = (rows: CounterpartRow[]) =>
     table(
@@ -261,7 +338,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       children.push(
         new Paragraph({
           spacing: { before: 260, after: 40 },
-          children: [new TextRun({ text: `${index + 1}. ${groupLine(group)}`, bold: true, size: 24 })]
+          children: [new TextRun({ text: `3.${index + 1} ${groupLine(group)}`, bold: true, size: 24 })]
         }),
         p(`Kaynak dosya: ${group.name}`, { italic: true })
       )
@@ -278,36 +355,49 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       { bold: true }
     ),
     p('Bu bulgular yalnızca dosyadaki kayıtlara dayanır; içerik, kimlik veya hukuki nitelendirme hakkında sonuç içermez.'),
-    h('5. Sınırlılıklar'),
-    bullet('Kayıtların içeriği incelenmemiştir; yalnızca dosyadaki teknik alanlar değerlendirilmiştir.'),
-    bullet('Kayıtların doğruluğu dosyaya ve seçilen saat dilimine bağlıdır.'),
-    bullet('Konum veya cihaz bilgisi dosyada yoksa bu yönde değerlendirme yapılmamıştır.'),
-    bullet('Rapor bilirkişi tarafından gözden geçirilip imzalanmalıdır.')
-  )
-
-  if (evidence.length) {
-    children.push(
-      h('6. Delil Özeti'),
-      table(
-        ['Dosya', 'SHA-256', 'İçe aktarma'],
-        evidence.map((item) => [item.name, item.sha256, fmtDateTime(item.importedAt, tz)]),
-        [30, 45, 25]
-      )
-    )
-  }
-
-  children.push(
+    p(
+      'Sınırlılık: Kayıtların içeriği incelenmemiştir; yalnızca dosyadaki teknik alanlar değerlendirilmiştir. ' +
+      'Kayıtların doğruluğu dosyaya ve seçilen saat dilimine bağlıdır. Konum veya cihaz bilgisi dosyada yoksa bu yönde ' +
+      'değerlendirme yapılmamıştır. Rapor bilirkişi tarafından gözden geçirilip imzalanmalıdır.'
+    ),
     new Paragraph({
-      spacing: { before: 320 },
-      children: [new TextRun({ text: `${profile.fullName || ''}${profile.title ? ` · ${profile.title}` : ''}`, bold: true })]
+      spacing: { before: 360, after: 40 },
+      alignment: AlignmentType.RIGHT,
+      children: [new TextRun({ text: reportDate, size: 20 })]
     }),
-    new Paragraph({ children: [new TextRun({ text: `Sicil no: ${profile.sicilNo || '—'}` })] })
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { after: 60 },
+      children: [new TextRun({ text: 'Bilirkişi', bold: true, size: 20 })]
+    }),
+    new Table({
+      width: { size: 55, type: WidthType.PERCENTAGE },
+      rows: [
+        ['Ad Soyad', profile.fullName || '—'],
+        ['Unvan', profile.title || '—'],
+        ['Sicil No', profile.sicilNo || '—'],
+        ['Ek', profile.field || '—']
+      ].map(
+        ([label, value]) =>
+          new TableRow({
+            children: [
+              cell(label, { bold: true, width: 40, size: 19, shade: 'F2F5FA' }),
+              cell(value, { width: 60, size: 19 })
+            ]
+          })
+      )
+    }),
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { before: 240 },
+      children: [new TextRun({ text: 'İmza', size: 20 })]
+    })
   )
 
   const doc = new Document({
     creator: profile.fullName || 'Bilirkişi',
-    title: 'Teknik İnceleme Raporu',
-    description: 'Dosya kapsamında teknik inceleme',
+    title: 'Bilirkişi Raporu',
+    description: 'Dosya kapsamında bilirkişi raporu',
     sections: [{ children }]
   })
   return Packer.toBlob(doc)

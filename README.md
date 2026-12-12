@@ -2,7 +2,7 @@
 
 Bilirkişinin dosyasını bırakıp kısa bir teknik inceleme raporu indirmesini sağlayan, tarayıcı tabanlı ve çevrimdışı çalışabilen sade bir araç.
 
-- **Üç adım:** bilgiler → dosyayı bırak → raporu indir.
+- **Beş adım:** bilirkişi bilgileri → dosya künyesi → dosyayı bırak → ölçütler → raporu indir.
 - **Dosya türleri:** Excel (.xlsx/.xls), CSV, PDF, görsel (OCR).
 - **Otomatik:** dosya okunur, kayıtlar alınır; sütun eşleme ekranı yoktur.
 - **Şifreli Excel:** parola bir kez sorulur, saklanmaz.
@@ -11,9 +11,9 @@ Bilirkişinin dosyasını bırakıp kısa bir teknik inceleme raporu indirmesini
 - **Sürüm:** Uygulama sürümü `ana.küçük.derleme` biçiminde; derleme numarası git commit sayısından gelir, her push'ta kendiliğinden artar. `ana.küçük` değeri `package.json` içindedir. Sürüm sol alt köşede ve Ayarlar ekranında görünür.
 - **Başla ekranı:** Sadece bilgi, dosya ve ölçüt adımları; ısı haritası Başla ekranında gösterilmez, Bulgular sayfasında ve raporda yer alır.
 - **Çoklu dosya:** Birden fazla dosya bırakılabilir; her dosya raporda ayrı bölüm olarak kendi bulgu tablosu, ısı haritası, numara tablosu, gece görüşmeleri ve en uzun görüşmeleriyle yer alır. Bölüm başlığı dosyadaki hat numarasını ve numara bloğuna göre operatörü gösterir (numara taşıma nedeniyle güncel operatör farklı olabilir).
-- **Rapor sırası:** bulgular tablosu (toplam kayıt, arama, SMS, veri, gece, uzun), ısı haritası, en çok görüşülen numaralar, ilk 5 numara dışındaki gece görüşmeleri, en çok konuşma süresi olan 10 kayıt.
+- **Rapor düzeni:** üstte mahkeme adı ve altında "BİLİRKİŞİ RAPORU" başlığı; künye (dosya no, davacı, davacı vekili, davalı, davalı vekili, dava tarihi, dava konusu, görevlendirme tarihi, verilen süre, rapor tarihi); **1. Görevlendirme Konusu**, **2. İnceleme Materyali** (dosyalar, kayıt sayıları ve SHA-256), **3. Bulgular** (bulgu tablosu, ısı haritası, en çok görüşülen numaralar, ilk 5 numara dışındaki gece görüşmeleri, en çok konuşma süresi olan 10 kayıt), **4. Sonuç** ve sınırlılık uyarısı. En sonda bilirkişinin adı soyadı, unvanı, sicil no ve ek alanı ile imza bölümü yer alır.
 - **Isı haritası:** sesli aramaların gün ve saate göre yoğunluğu ekranda ve raporda gösterilir.
-- **Rapor:** kısa DOCX; bilirkişinin adı ve sicili ile üretilir.
+- **Rapor:** DOCX; bilirkişinin adı, unvanı, sicili ve ek alanı ile üretilir.
 - **Gizlilik:** veriler yalnızca cihazda tutulur; sunucu, telemetri ve uzak API yoktur.
 - **Çevrimdışı:** ilk açılıştan sonra internet olmadan çalışır.
 - **Güncelleme:** yeni sürüm hazır olduğunda “Yeni sürüm hazır · Yenile” bildirimi çıkar.
