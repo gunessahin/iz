@@ -55,7 +55,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Bulgular ekranında her hat kartı, açıklama metninin altında raporla aynı sayı tablosunu (# · Toplam kayıt · Arama · SMS · Veri · Gece · Uzun) gösterir.
 - Gövde metni iki yana yaslı (JUSTIFY), 11 punto, #666666.
 - Mahkeme adı ve rapor başlığı siyah ve büyük harf (rapor başlığı 12 punto); açıklama notları 8 punto, düz (italik değil).
-- Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü (3.x) ve 4. Sonuç yeni sayfada başlar. Künye tablosunda zemin yok, sütunlar %30/%70.
+- Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü ve 4. Sonuç yeni sayfada başlar. Hat bölümü başlığı "numara · operatör" (tek dosyada numarasız, çok dosyada 3.x) her zaman yazılır. Künye tablosunda zemin yok, sütunlar %30/%70.
 - Başla ekranında "Alınan dosyalar" kartından dosya Kaldır (onaylı) ile silinebilir; kayıtlar da silinir.
 - Sonda tablo yok; sağa dayalı üç satır: rapor tarihi, bilirkişi adı soyadı, unvanı.
 - Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.

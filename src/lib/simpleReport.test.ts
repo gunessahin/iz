@@ -138,6 +138,21 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(xml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}(1\. GÖREVLENDİRME|2\. İNCELEME|3\. BULGULAR)/)
   })
 
+  it('tek dosyada da bulgularda hat ve operatör başlığını yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+    const heading = text.search(/0500 000 00 01 · \S+/)
+    expect(heading).toBeGreaterThan(text.indexOf('3. BULGULAR'))
+    expect(heading).toBeLessThan(text.indexOf('Toplam kayıt'))
+    expect(text).not.toContain('3.1 ')
+    expect(text).not.toContain('Kaynak dosya')
+  })
+
   it('künye tablosunda zemin yok, sütunlar 30/70, yazı siyah', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,

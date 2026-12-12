@@ -510,16 +510,15 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     )
   }
   groups.forEach((group, index) => {
-    if (multiFile) {
-      children.push(
-        new Paragraph({
-          pageBreakBefore: index > 0,
-          spacing: { before: 260, after: 40 },
-          children: [new TextRun({ text: `3.${index + 1} ${groupLine(group)}`, bold: true, size: 24, color: HEAD_FILL })]
-        }),
-        p(`Kaynak dosya: ${group.name}`, { italic: true })
-      )
-    }
+    const title = multiFile ? `3.${index + 1} ${groupLine(group)}` : groupLine(group)
+    children.push(
+      new Paragraph({
+        pageBreakBefore: index > 0,
+        spacing: { before: 260, after: 40 },
+        children: [new TextRun({ text: title, bold: true, size: 24, color: HEAD_FILL })]
+      })
+    )
+    if (multiFile) children.push(p(`Kaynak dosya: ${group.name}`, { italic: true }))
     children.push(...fileBlocks(group.records, heatmapImages?.[index]))
   })
 
