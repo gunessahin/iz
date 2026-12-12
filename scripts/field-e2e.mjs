@@ -62,11 +62,8 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes('380 kayıt alındı'), { timeout: 30000 })
   check('Excel otomatik alındı', true, '380 kayıt')
   check(
-    'Ekranda ısı haritası',
-    await page.evaluate(() => {
-      const grid = document.querySelector('.heatmap-grid')
-      return Boolean(grid && grid.querySelectorAll('tbody tr').length === 7 && grid.querySelectorAll('td').length === 168)
-    })
+    'Başla ekranında ısı haritası yok',
+    await page.evaluate(() => document.querySelectorAll('.heatmap-grid').length === 0)
   )
 
   await setField(page, 'En sık görüşülen numara sayısı', '5')
@@ -152,8 +149,8 @@ try {
   await upload(multi, secondCopy)
   await multi.waitForFunction(() => document.body.innerText.includes('760 kayıt'), { timeout: 60000 })
   check(
-    'İki dosya için iki ısı haritası',
-    await multi.evaluate(() => document.querySelectorAll('.heatmap-grid').length === 2)
+    'İki dosya adı Başla ekranında',
+    await multi.evaluate(() => document.body.innerText.includes('ornek-veri-kopya.xlsx'))
   )
   const started = Date.now()
   await clickText(multi, 'Raporu indir')
