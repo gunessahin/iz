@@ -60,6 +60,18 @@ describe('Findings', () => {
     expect(screen.getByText('Genel özet')).toBeTruthy()
   })
 
+  it('hat kartında dosyanın kayıt sayılarını tablo olarak gösterir', () => {
+    renderFindings()
+
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
+    expect(headers).toContain('Toplam kayıt')
+    expect(headers).toContain('Uzun (> 100 sn)')
+
+    const row = screen.getByRole('columnheader', { name: 'Uzun (> 100 sn)' }).closest('table')!
+      .querySelectorAll('tbody tr')[0]
+    expect([...row.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual(['1', '3', '3', '0', '0', '1', '1'])
+  })
+
   it('dosya sekmesi değişince o hattın kayıtlarını gösterir', () => {
     renderFindings()
     fireEvent.click(screen.getByRole('tab', { name: '2. 0542 123 45 67 · Vodafone' }))
@@ -135,7 +147,9 @@ describe('Findings', () => {
     )
     fireEvent.click(screen.getByRole('tab', { name: 'Gece görüşmeleri' }))
 
-    const tables = [...container.querySelectorAll('table.data')]
+    const tables = [...container.querySelectorAll('table.data')].filter((table) =>
+      table.textContent?.includes('Numara')
+    )
     expect(tables[0].querySelectorAll('tbody tr')).toHaveLength(10)
     expect(tables[0].textContent).not.toContain('0555000017')
     expect(screen.getByText('10 / 13 numara gösteriliyor')).toBeTruthy()
@@ -143,7 +157,10 @@ describe('Findings', () => {
     expect(tables[1].querySelectorAll('th')).toHaveLength(8)
 
     fireEvent.click(screen.getByRole('button', { name: 'Daha fazla numara göster' }))
-    expect([...container.querySelectorAll('table.data')][1].querySelectorAll('tr.group-row')).toHaveLength(13)
+    const after = [...container.querySelectorAll('table.data')].filter((table) =>
+      table.textContent?.includes('Numara')
+    )
+    expect(after[1].querySelectorAll('tr.group-row')).toHaveLength(13)
   })
 
   it('operatör seçimini bildirir ve seçilen operatörü başlıkta gösterir', () => {

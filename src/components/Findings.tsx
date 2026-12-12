@@ -305,6 +305,21 @@ export function Findings(props: Props) {
           {fmtDuration(props.criteria.longCallSec)}.
         </p>
 
+        <div style={{ marginBottom: 12 }}>
+          <DataTable
+            headers={['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`]}
+            rows={[[
+              fmtNumber(fileIndex + 1),
+              fmtNumber(data.counts.total),
+              fmtNumber(data.counts.voice),
+              fmtNumber(data.counts.sms),
+              fmtNumber(data.counts.data),
+              fmtNumber(data.counts.night),
+              fmtNumber(data.counts.long)
+            ]]}
+          />
+        </div>
+
         <div className="tabs subtabs" role="tablist" aria-label="Analiz sekmeleri">
           {TABS.map((item) => (
             <button
