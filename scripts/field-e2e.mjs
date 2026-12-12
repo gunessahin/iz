@@ -37,6 +37,20 @@ const upload = async (page, file) => {
   const input = await page.$('input[type=file]')
   await input.uploadFile(file)
 }
+const setField = async (page, label, value) => {
+  const ok = await page.evaluate((label, value) => {
+    const field = [...document.querySelectorAll('label.field')]
+      .find((item) => item.querySelector('.field-label')?.textContent?.trim() === label)
+    const control = field?.querySelector('input, select')
+    if (!control) return false
+    const proto = control.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(control, value)
+    control.dispatchEvent(new Event('input', { bubbles: true }))
+    control.dispatchEvent(new Event('change', { bubbles: true }))
+    return true
+  }, label, value)
+  if (!ok) throw new Error(`Alan bulunamadı: ${label}`)
+}
 
 try {
   const page = await newPage()
@@ -47,6 +61,12 @@ try {
   await upload(page, 'public/samples/ornek-veri.xlsx')
   await page.waitForFunction(() => document.body.innerText.includes('380 kayıt alındı'), { timeout: 30000 })
   check('Excel otomatik alındı', true, '380 kayıt')
+
+  await setField(page, 'En sık görüşülen numara sayısı', '5')
+  await setField(page, 'Uzun görüşme eşiği (dakika)', '3')
+  await setField(page, 'Gece görüşmesi başlangıcı', '1')
+  await setField(page, 'Gece görüşmesi bitişi', '5')
+  check('Ölçütler girildi', true, '5 numara · 01:00–05:00 · 3 dk')
 
   await clickText(page, 'Raporu indir')
   let docx = ''
@@ -64,7 +84,21 @@ try {
     check('Rapor 380 kayıt', text.includes('380'))
     check('Rapor yazarı bilirkişi', text.includes('Örnek Bilirkişi') && text.includes('TEST-1234'))
     check('Raporda HTS/56.13 yok', !/HTS|56\.13/.test(text))
+    check(
+      'Rapor ölçüt tablosu',
+      ['Rapor ölçütlerine göre numara özeti', 'Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme']
+        .every((item) => text.includes(item))
+    )
+    check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
   }
+
+  await page.reload({ waitUntil: 'networkidle2' })
+  const kept = await page.evaluate(() => {
+    const field = [...document.querySelectorAll('label.field')]
+      .find((item) => item.querySelector('.field-label')?.textContent?.trim() === 'En sık görüşülen numara sayısı')
+    return field?.querySelector('input')?.value
+  })
+  check('Ölçütler yenilemeden sonra korunuyor', kept === '5', String(kept))
   await page.browserContext().close()
 
   const enc = await newPage()

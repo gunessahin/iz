@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+import type { CommunicationRecord, RecordType } from '../types'
+import { DEFAULT_CRITERIA, fmtHour, topCounterpartRows } from './criteria'
+
+let seq = 0
+
+function rec(part: Partial<CommunicationRecord> & { counterpart: string; start: string }): CommunicationRecord {
+  seq++
+  return {
+    id: `r${seq}`,
+    msisdn: '05000000001',
+    direction: 'MO',
+    type: 'VOICE' as RecordType,
+    durationSec: 0,
+    cellId: '',
+    lac: '',
+    mcc: '286',
+    mnc: '01',
+    imei: '',
+    imsi: '',
+    ip: '',
+    port: '',
+    roaming: false,
+    sourceRow: seq,
+    ...part
+  }
+}
+
+const TZ = 'Europe/Istanbul'
+
+describe('topCounterpartRows', () => {
+  it('aramaya göre sıralar ve istenen sayıda numara döndürür', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z' }),
+      rec({ counterpart: 'A', start: '2026-12-01T07:00:00.000Z' }),
+      rec({ counterpart: 'A', start: '2026-12-01T08:00:00.000Z' }),
+      rec({ counterpart: 'B', start: '2026-12-01T09:00:00.000Z' }),
+      rec({ counterpart: 'B', start: '2026-12-01T10:00:00.000Z' }),
+      rec({ counterpart: 'C', start: '2026-12-01T11:00:00.000Z' })
+    ]
+    const rows = topCounterpartRows(records, { ...DEFAULT_CRITERIA, topCount: 2 }, TZ)
+    expect(rows.map((r) => r.number)).toEqual(['A', 'B'])
+  })
+
+  it('arama, SMS, süre ve ilk/son tarihi ayrı ayrı sayar', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 60 }),
+      rec({ counterpart: 'A', start: '2026-12-03T09:30:00.000Z', durationSec: 600 }),
+      rec({ counterpart: 'A', start: '2026-12-02T10:00:00.000Z', type: 'SMS', durationSec: 0 })
+    ]
+    const [row] = topCounterpartRows(records, DEFAULT_CRITERIA, TZ)
+    expect(row.callCount).toBe(2)
+    expect(row.smsCount).toBe(1)
+    expect(row.totalDuration).toBe(660)
+    expect(row.first).toBe('2026-12-01T06:00:00.000Z')
+    expect(row.last).toBe('2026-12-03T09:30:00.000Z')
+  })
+
+  it('uzun görüşme eşiğini dahil ederek sayar', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 300 }),
+      rec({ counterpart: 'A', start: '2026-12-01T07:00:00.000Z', durationSec: 299 }),
+      rec({ counterpart: 'A', start: '2026-12-01T08:00:00.000Z', durationSec: 1200 })
+    ]
+    const [row] = topCounterpartRows(records, { ...DEFAULT_CRITERIA, longCallSec: 300 }, TZ)
+    expect(row.longCount).toBe(2)
+  })
+
+  it('gece aralığını seçilen saat diliminde uygular', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T22:30:00.000Z' }),
+      rec({ counterpart: 'A', start: '2026-12-01T03:30:00.000Z' }),
+      rec({ counterpart: 'A', start: '2026-12-01T12:00:00.000Z' })
+    ]
+    const criteria = { ...DEFAULT_CRITERIA, nightStart: 0, nightEnd: 6 }
+    expect(topCounterpartRows(records, criteria, TZ)[0].nightCount).toBe(1)
+    expect(topCounterpartRows(records, criteria, 'UTC')[0].nightCount).toBe(1)
+  })
+
+  it('gece yarısını aşan aralığı destekler', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T20:00:00.000Z' }),
+      rec({ counterpart: 'A', start: '2026-12-01T02:00:00.000Z' }),
+      rec({ counterpart: 'A', start: '2026-12-01T12:00:00.000Z' })
+    ]
+    const [row] = topCounterpartRows(records, { ...DEFAULT_CRITERIA, nightStart: 22, nightEnd: 6 }, TZ)
+    expect(row.nightCount).toBe(2)
+  })
+
+  it('gece sayımında SMS’i saymaz', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T21:00:00.000Z', type: 'SMS' }),
+      rec({ counterpart: 'A', start: '2026-12-01T22:00:00.000Z', durationSec: 30 })
+    ]
+    const [row] = topCounterpartRows(records, { ...DEFAULT_CRITERIA, nightStart: 0, nightEnd: 6 }, TZ)
+    expect(row.nightCount).toBe(1)
+  })
+
+  it('eşit aramada toplam süreye, sonra numaraya göre sıralar', () => {
+    const records = [
+      rec({ counterpart: 'B', start: '2026-12-01T06:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: 'C', start: '2026-12-01T06:00:00.000Z', durationSec: 90 })
+    ]
+    const rows = topCounterpartRows(records, DEFAULT_CRITERIA, TZ)
+    expect(rows.map((r) => r.number)).toEqual(['C', 'A', 'B'])
+  })
+
+  it('karşı tarafı boş kayıtları atlar', () => {
+    const records = [rec({ counterpart: '', start: '2026-12-01T06:00:00.000Z' })]
+    expect(topCounterpartRows(records, DEFAULT_CRITERIA, TZ)).toEqual([])
+  })
+})
+
+describe('fmtHour', () => {
+  it('saati iki haneli yazar', () => {
+    expect(fmtHour(0)).toBe('00:00')
+    expect(fmtHour(6)).toBe('06:00')
+    expect(fmtHour(23)).toBe('23:00')
+  })
+})
+
+describe('DEFAULT_CRITERIA', () => {
+  it('makul varsayılanlar taşır', () => {
+    expect(DEFAULT_CRITERIA.topCount).toBe(10)
+    expect(DEFAULT_CRITERIA.nightStart).toBe(0)
+    expect(DEFAULT_CRITERIA.nightEnd).toBe(6)
+    expect(DEFAULT_CRITERIA.longCallSec).toBe(300)
+  })
+})

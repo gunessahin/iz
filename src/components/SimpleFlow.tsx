@@ -5,6 +5,7 @@ import { extractPdf, ocrImage } from '../lib/pdf'
 import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
 import { generateSimpleReportDocx } from '../lib/simpleReport'
+import { MAX_TOP_COUNT, fmtHour, type ReportCriteria } from '../lib/criteria'
 import { downloadBlob, fmtDateTime, fmtNumber, newId, sha256Hex } from '../lib/util'
 import { Badge, Card, Field, Notice } from './ui'
 
@@ -16,6 +17,8 @@ interface Props {
   records: CommunicationRecord[]
   evidence: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
+  criteria: ReportCriteria
+  setCriteria: (criteria: ReportCriteria) => void
   onImport: (records: CommunicationRecord[], meta: EvidenceMeta) => Promise<void> | void
 }
 
@@ -123,7 +126,8 @@ export function SimpleFlow(props: Props) {
         caseInfo: props.caseInfo,
         records: props.records,
         evidence: props.evidence,
-        timezone: props.timezone
+        timezone: props.timezone,
+        criteria: props.criteria
       })
       const safe = (props.caseInfo.fileNo || 'rapor').replace(/[^\w.-]+/g, '_')
       downloadBlob(blob, `Teknik-Inceleme-Raporu-${safe}.docx`)
@@ -138,7 +142,7 @@ export function SimpleFlow(props: Props) {
   return (
     <div className="grid">
       <Notice kind="info">
-        Üç adım: <strong>bilgileri girin, dosyayı bırakın, raporu indirin.</strong> Verileriniz bu cihazdan çıkmaz.
+        Sıra: <strong>bilgileri girin, dosyayı bırakın, ölçütleri seçin, raporu indirin.</strong> Verileriniz bu cihazdan çıkmaz.
       </Notice>
 
       <Card title="1. Bilgiler" hint="Raporun başında bu bilgiler yer alır.">
@@ -226,6 +230,65 @@ export function SimpleFlow(props: Props) {
         {error && <div style={{ marginTop: 12 }}><Notice kind="danger">{error}</Notice></div>}
       </Card>
 
+      <Card title="3. Rapor ölçütleri" hint="Raporda listelenecek numaralar ve sınır değerler. İstediğiniz gibi değiştirebilirsiniz.">
+        <div className="grid cols-2">
+          <Field label="En sık görüşülen numara sayısı">
+            <input
+              className="input"
+              type="number"
+              min={1}
+              max={MAX_TOP_COUNT}
+              value={props.criteria.topCount}
+              onChange={(e) => {
+                const value = Number(e.target.value)
+                if (!Number.isFinite(value)) return
+                props.setCriteria({ ...props.criteria, topCount: Math.min(MAX_TOP_COUNT, Math.max(1, Math.round(value))) })
+              }}
+            />
+          </Field>
+          <Field label="Uzun görüşme eşiği (dakika)">
+            <input
+              className="input"
+              type="number"
+              min={1}
+              max={600}
+              value={Math.max(1, Math.round(props.criteria.longCallSec / 60))}
+              onChange={(e) => {
+                const value = Number(e.target.value)
+                if (!Number.isFinite(value)) return
+                props.setCriteria({ ...props.criteria, longCallSec: Math.min(600, Math.max(1, Math.round(value))) * 60 })
+              }}
+            />
+          </Field>
+          <Field label="Gece görüşmesi başlangıcı">
+            <select
+              className="select"
+              value={props.criteria.nightStart}
+              onChange={(e) => props.setCriteria({ ...props.criteria, nightStart: Number(e.target.value) })}
+            >
+              {Array.from({ length: 24 }, (_, hour) => (
+                <option key={hour} value={hour}>{fmtHour(hour)}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Gece görüşmesi bitişi">
+            <select
+              className="select"
+              value={props.criteria.nightEnd}
+              onChange={(e) => props.setCriteria({ ...props.criteria, nightEnd: Number(e.target.value) })}
+            >
+              {Array.from({ length: 24 }, (_, hour) => (
+                <option key={hour} value={hour}>{fmtHour(hour)}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <p className="small" style={{ margin: '10px 0 0' }}>
+          Gece aralığında başlangıç saati dahil, bitiş saati hariçtir (ör. 00:00–06:00 → 00:00 ile 05:59 arası).
+          Gece ve uzun görüşme sayıları yalnızca sesli aramaları sayar; başlangıç ve bitiş aynı seçilirse gece sayımı yapılmaz.
+        </p>
+      </Card>
+
       {passwordFile && (
         <Card title="Dosya parolası" hint="Şifreli Excel yalnızca bu işlem için açılır; parola saklanmaz.">
           <p className="small" style={{ marginTop: 0 }}>{passwordFile.name}</p>
@@ -242,7 +305,7 @@ export function SimpleFlow(props: Props) {
         </Card>
       )}
 
-      <Card title="3. Raporu indir" hint="Kısa teknik inceleme raporu.">
+      <Card title="4. Raporu indir" hint="Kısa teknik inceleme raporu.">
         <div className="row">
           <button className="btn btn-accent btn-lg" onClick={() => void downloadReport()} disabled={!ready || reportBusy}>
             {reportBusy ? 'Rapor hazırlanıyor…' : 'Raporu indir (DOCX)'}

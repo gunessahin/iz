@@ -1,6 +1,7 @@
 import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize } from './analyze'
+import { fmtHour, topCounterpartRows, type ReportCriteria } from './criteria'
 import { fmtDateTime, fmtDuration, fmtNumber } from './util'
 
 export interface SimpleReportInput {
@@ -9,6 +10,7 @@ export interface SimpleReportInput {
   records: CommunicationRecord[]
   evidence: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
+  criteria: ReportCriteria
 }
 
 function h(text: string): Paragraph {
@@ -26,29 +28,29 @@ function bullet(text: string): Paragraph {
   return new Paragraph({ text, bullet: { level: 0 }, spacing: { after: 50, line: 276 } })
 }
 
-function cell(text: string, opts: { bold?: boolean; width?: number; shade?: string } = {}): TableCell {
+function cell(text: string, opts: { bold?: boolean; width?: number; shade?: string; size?: number } = {}): TableCell {
   return new TableCell({
     width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
     shading: opts.shade ? { fill: opts.shade } : undefined,
-    children: [new Paragraph({ children: [new TextRun({ text, bold: opts.bold, size: 20 })] })]
+    children: [new Paragraph({ children: [new TextRun({ text, bold: opts.bold, size: opts.size ?? 20 })] })]
   })
 }
 
-function table(headers: string[], rows: string[][], widths?: number[]): Table {
+function table(headers: string[], rows: string[][], widths?: number[], size?: number): Table {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
         tableHeader: true,
-        children: headers.map((header, i) => cell(header, { bold: true, width: widths?.[i], shade: 'E8EEF6' }))
+        children: headers.map((header, i) => cell(header, { bold: true, width: widths?.[i], shade: 'E8EEF6', size }))
       }),
-      ...rows.map((row) => new TableRow({ children: row.map((value, i) => cell(value, { width: widths?.[i] })) }))
+      ...rows.map((row) => new TableRow({ children: row.map((value, i) => cell(value, { width: widths?.[i], size })) }))
     ]
   })
 }
 
 export async function generateSimpleReportDocx(input: SimpleReportInput): Promise<Blob> {
-  const { profile, caseInfo, records, evidence, timezone } = input
+  const { profile, caseInfo, records, evidence, timezone, criteria } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const summary = summarize(records)
   const first = summary.first ? fmtDateTime(summary.first, tz) : '—'
@@ -101,19 +103,29 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     )
   ]
 
-  if (summary.topCounterparts.length) {
+  const counterpartRows = topCounterpartRows(records, criteria, tz)
+  if (counterpartRows.length) {
     children.push(
-      new Paragraph({ spacing: { before: 160, after: 80 }, children: [new TextRun({ text: 'En sık iletişim kurulan numaralar', bold: true })] }),
+      new Paragraph({ spacing: { before: 160, after: 60 }, children: [new TextRun({ text: 'Rapor ölçütlerine göre numara özeti', bold: true })] }),
+      p(
+        `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
+        `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} ve üzeri.`,
+        { italic: true }
+      ),
       table(
-        ['Karşı taraf', 'Kayıt', 'Süre', 'İlk', 'Son'],
-        summary.topCounterparts.slice(0, 10).map((item) => [
+        ['Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme'],
+        counterpartRows.map((item) => [
           item.number,
-          fmtNumber(item.count),
-          fmtDuration(item.duration),
+          fmtNumber(item.callCount),
+          fmtNumber(item.smsCount),
+          fmtDuration(item.totalDuration),
+          fmtNumber(item.nightCount),
+          fmtNumber(item.longCount),
           fmtDateTime(item.first, tz),
           fmtDateTime(item.last, tz)
         ]),
-        [24, 12, 16, 24, 24]
+        [15, 8, 7, 12, 8, 8, 21, 21],
+        18
       )
     )
   }

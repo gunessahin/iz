@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AuditEntry, CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord, ProjectSnapshot } from './types'
 import { clearAllProjects, deleteProject, loadProject, saveProject } from './lib/db'
+import { DEFAULT_CRITERIA, type ReportCriteria } from './lib/criteria'
 import { newId, sha256Hex } from './lib/util'
 import { SimpleFlow } from './components/SimpleFlow'
 import { ProjectsPanel } from './components/ProjectsPanel'
@@ -42,6 +43,7 @@ const DEFAULT_CASE: CaseInfo = {
 const LS_PROFILE = 'rapor.profile'
 const LS_CASE = 'rapor.case'
 const LS_TZ = 'rapor.tz'
+const LS_CRITERIA = 'rapor.criteria'
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -68,6 +70,7 @@ export function App() {
   const [profile, setProfile] = useState<ExpertProfile>(() => readJson(LS_PROFILE, DEFAULT_PROFILE))
   const [caseInfo, setCaseInfo] = useState<CaseInfo>(() => readJson(LS_CASE, DEFAULT_CASE))
   const [timezone, setTimezone] = useState<'UTC' | 'UTC+3'>(() => (localStorage.getItem(LS_TZ) === 'UTC' ? 'UTC' : 'UTC+3'))
+  const [criteria, setCriteria] = useState<ReportCriteria>(() => readJson(LS_CRITERIA, DEFAULT_CRITERIA))
   const [records, setRecords] = useState<CommunicationRecord[]>([])
   const [evidence, setEvidence] = useState<EvidenceMeta[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
@@ -78,6 +81,7 @@ export function App() {
   useEffect(() => { localStorage.setItem(LS_PROFILE, JSON.stringify(profile)) }, [profile])
   useEffect(() => { localStorage.setItem(LS_CASE, JSON.stringify(caseInfo)) }, [caseInfo])
   useEffect(() => { localStorage.setItem(LS_TZ, timezone) }, [timezone])
+  useEffect(() => { localStorage.setItem(LS_CRITERIA, JSON.stringify(criteria)) }, [criteria])
   useEffect(() => { if (projectId) localStorage.setItem('rapor.projectId', projectId) }, [projectId])
   useEffect(() => { localStorage.setItem('rapor.projectName', projectName) }, [projectName])
 
@@ -294,6 +298,8 @@ export function App() {
               records={records}
               evidence={evidence}
               timezone={timezone}
+              criteria={criteria}
+              setCriteria={setCriteria}
               onImport={handleImport}
             />
           )}
