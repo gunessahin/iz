@@ -28,6 +28,7 @@ import { formatMsisdn } from './operator'
 import {
   BODY_SIZE,
   BORDER_COLOR,
+  HEAD_BG,
   HEAD_FILL,
   NOTE_SIZE,
   TABLE_SIZE,
@@ -94,7 +95,7 @@ function sectionTitle(text: string, breakPage = false): Paragraph {
     heading: HeadingLevel.HEADING_1,
     pageBreakBefore: breakPage,
     spacing: { before: 260, after: 100 },
-    children: [new TextRun({ text, bold: true, size: 22, color: '000000' })]
+    children: [new TextRun({ text, bold: true, size: 22, color: HEAD_FILL })]
   })
 }
 
@@ -138,7 +139,14 @@ function gridTable(headers: string[], rows: GridCell[][], widths?: number[], com
         tableHeader: true,
         height,
         children: headers.map((header, index) =>
-          cell(header, { bold: true, size, width: columnWidths[index], pad, color: '000000' })
+          cell(header, {
+            bold: true,
+            size,
+            width: columnWidths[index],
+            pad,
+            color: '000000',
+            shade: HEAD_BG
+          })
         )
       }),
       ...rows.map(

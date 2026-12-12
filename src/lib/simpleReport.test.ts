@@ -367,10 +367,10 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const styles = await JSZip.loadAsync(await readArrayBuffer(blob))
     const stylesXml = (await styles.file('word/document.xml')?.async('string')) || ''
     expect(stylesXml).toMatch(/<w:color w:val="1F4E78"\/>[\s\S]{0,80}3\.1 0500 000 00 01/)
-    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\. BULGULAR/)
-    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\.2 /)
-    expect(stylesXml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\.1 0500/)
-    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}4\. SONUÇ/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}3\. BULGULAR/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}3\.2 /)
+    expect(stylesXml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,400}3\.1 0500/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}4\. SONUÇ/)
     expect(stylesXml).not.toContain('w:fill="E8EEF6"')
     expect(stylesXml).toContain('<w:color w:val="666666"/>')
 

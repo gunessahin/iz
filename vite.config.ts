@@ -18,6 +18,8 @@ function appVersion() {
 
 export default defineConfig({
   base: './',
+  server: { allowedHosts: ['.prod-runtime.all-hands.dev'] },
+  preview: { allowedHosts: ['.prod-runtime.all-hands.dev'] },
   worker: { format: 'es' },
   define: { global: 'globalThis', __APP_VERSION__: JSON.stringify(appVersion()) },
   resolve: {

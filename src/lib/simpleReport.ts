@@ -66,6 +66,7 @@ function h(text: string, breakPage = false): Paragraph {
 export const BODY_SIZE = 22
 export const NOTE_SIZE = 16
 export const HEAD_FILL = '1F4E78'
+export const HEAD_BG = 'DEEBF7'
 export const TEXT_COLOR = '666666'
 export const TABLE_SIZE = 18
 export const BORDER_COLOR = 'BFC8D2'
@@ -222,7 +223,14 @@ function table(
               tableHeader: true,
               height,
               children: head.map((header, index) =>
-                cell(header, { bold: true, size: TABLE_SIZE, pad, width: columnWidths[index], color })
+                cell(header, {
+                  bold: true,
+                  size: TABLE_SIZE,
+                  pad,
+                  width: columnWidths[index],
+                  color,
+                  shade: HEAD_BG
+                })
               )
             })
           ]
