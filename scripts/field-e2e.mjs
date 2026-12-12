@@ -97,7 +97,7 @@ try {
     )
     check(
       'Rapor numara tablosu',
-      ['En çok görüşülen numaralar', 'Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme']
+      ['En çok görüşülen numaralar', 'Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son']
         .every((item) => text.includes(item))
     )
     check(
@@ -115,7 +115,7 @@ try {
     )
     check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
     check('Rapor gece tablosu (tek numara ilk 5 içinde)', !text.includes('Gece görüşmeleri (ilk 5 numara hariç)'))
-    check('Rapor en uzun görüşmeler tablosu', text.includes('En çok konuşma süresi olan 10 kayıt') && text.includes('Başlangıç zamanı'))
+    check('Rapor en uzun görüşmeler tablosu', text.includes('En çok konuşma süresi olan 10 kayıt') && text.includes('Süre (sn)'))
     check(
       'Rapor ısı haritası (resim)',
       text.includes('Arama yoğunluğu (gün × saat)') &&

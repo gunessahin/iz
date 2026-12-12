@@ -14,7 +14,7 @@ import {
   type ReportCriteria
 } from './criteria'
 import { HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap } from './heatmap'
-import { fmtDateTime, fmtDuration, fmtNumber } from './util'
+import { fmtDate, fmtDateTime, fmtDuration, fmtNumber } from './util'
 
 export interface SimpleReportInput {
   profile: ExpertProfile
@@ -106,18 +106,31 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
   const counterpartTable = (rows: CounterpartRow[]) =>
     table(
-      ['Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme'],
+      ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son'],
       rows.map((item) => [
         item.number,
         fmtNumber(item.callCount),
         fmtNumber(item.smsCount),
-        fmtDuration(item.totalDuration),
+        fmtNumber(item.totalDuration),
         fmtNumber(item.nightCount),
         fmtNumber(item.longCount),
-        fmtDateTime(item.first, tz),
-        fmtDateTime(item.last, tz)
+        fmtDate(item.first, tz),
+        fmtDate(item.last, tz)
       ]),
-      [15, 8, 7, 12, 8, 8, 21, 21],
+      [15, 9, 8, 14, 9, 9, 18, 18],
+      18
+    )
+
+  const nightTable = (rows: CounterpartRow[]) =>
+    table(
+      ['Numara', 'Arama', 'SMS', 'Toplam sn'],
+      rows.map((item) => [
+        item.number,
+        fmtNumber(item.callCount),
+        fmtNumber(item.smsCount),
+        fmtNumber(item.totalDuration)
+      ]),
+      [34, 22, 22, 22],
       18
     )
 
@@ -197,7 +210,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç).`,
         { italic: true }
       ),
-      counterpartTable(nightRows)
+      nightTable(nightRows)
     )
   }
 
@@ -205,10 +218,14 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   if (longestRows.length) {
     children.push(
       new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'En çok konuşma süresi olan 10 kayıt', bold: true })] }),
-      p(`Konuşma süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.`, { italic: true }),
+      p(
+        `Konuşma süresine göre en uzun ${fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.` +
+        (longestRows.some((item) => !item.number) ? ' Numarası dosyada bulunmayan kayıtlar "—" ile gösterilir.' : ''),
+        { italic: true }
+      ),
       table(
-        ['Numara', 'Başlangıç zamanı', 'Süre'],
-        longestRows.map((item) => [item.number, fmtDateTime(item.start, tz), fmtDuration(item.durationSec)]),
+        ['Numara', 'Başlangıç', 'Süre (sn)'],
+        longestRows.map((item) => [item.number || '—', fmtDateTime(item.start, tz), fmtNumber(item.durationSec)]),
         [30, 42, 28],
         18
       )

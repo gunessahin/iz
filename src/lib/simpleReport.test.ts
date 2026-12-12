@@ -91,7 +91,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text).toContain('en sık görüşülen 10 numara')
     expect(text).toContain('gece 22:00–07:00')
     expect(text).toContain('1 dk 40 sn')
-    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme']) {
+    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son']) {
       expect(text).toContain(header)
     }
   })
@@ -109,11 +109,11 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       '05551112233',
       '2',
       '1',
-      '3 dk 30 sn',
+      '210',
       '2',
       '1',
-      '01.12.2026 23:00:00',
-      '02.12.2026 23:30:00'
+      '01.12.2026',
+      '02.12.2026'
     ])
   })
 
@@ -189,9 +189,21 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(night).not.toContain('05550000000')
     expect(night).not.toContain('05550000010')
     expect(night).not.toContain('05550000004')
-    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme']) {
+    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn']) {
       expect(night).toContain(header)
     }
+    expect(night).not.toContain('İlk')
+  })
+
+  it('numarası olmayan kaydı tire ile gösterir', async () => {
+    const records = [
+      rec({ counterpart: '', start: '2026-12-01T09:00:00.000Z', durationSec: 900 }),
+      rec({ counterpart: '05550000001', start: '2026-12-01T10:00:00.000Z', durationSec: 60 })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const text = await docText(blob)
+    const longest = text.slice(text.indexOf('En çok konuşma süresi olan 10 kayıt'))
+    expect(longest).toContain('— 01.12.2026 12:00:00 900')
   })
 
   it('en çok konuşma süresi olan kayıtları son tabloda verir', async () => {
@@ -207,11 +219,11 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
 
     const longest = text.slice(start)
     expect(longest).toContain('Numara')
-    expect(longest).toContain('Başlangıç zamanı')
-    expect(longest).toContain('Süre')
+    expect(longest).toContain('Başlangıç')
+    expect(longest).toContain('Süre (sn)')
     expect(longest.indexOf('05550000002')).toBeLessThan(longest.indexOf('05550000001'))
     expect(longest).not.toContain('05550000003')
-    expect(longest).toContain('15 dk')
+    expect(longest).toContain('900')
     expect(longest).toContain('01.12.2026 13:00:00')
   })
 
