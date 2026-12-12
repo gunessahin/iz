@@ -1,7 +1,7 @@
 export type Direction = 'MO' | 'MT' | 'SMS-MO' | 'SMS-MT' | 'DATA' | 'UNKNOWN'
 export type RecordType = 'VOICE' | 'SMS' | 'DATA' | 'OTHER'
 
-export interface HtsRecord {
+export interface CommunicationRecord {
   id: string
   msisdn: string
   counterpart: string
@@ -106,7 +106,7 @@ export interface ImportOptions {
 }
 
 export interface ImportResult {
-  records: HtsRecord[]
+  records: CommunicationRecord[]
   issues: string[]
 }
 
@@ -150,7 +150,7 @@ export interface ProjectSnapshot {
   version: number
   profile: ExpertProfile
   caseInfo: CaseInfo
-  records: HtsRecord[]
+  records: CommunicationRecord[]
   cells: CellSite[]
   cgnat: CgnatRecord[]
   customSections: ReportCustomSection[]

@@ -1,4 +1,4 @@
-import type { CellSite, HtsRecord } from '../types'
+import type { CellSite, CommunicationRecord } from '../types'
 
 export interface CounterpartStat {
   number: string
@@ -27,7 +27,7 @@ export interface Summary {
   byMsisdn: Array<{ msisdn: string; count: number; duration: number }>
 }
 
-export function summarize(records: HtsRecord[]): Summary {
+export function summarize(records: CommunicationRecord[]): Summary {
   const sorted = [...records].sort((a, b) => a.start.localeCompare(b.start))
   const cp = new Map<string, CounterpartStat>()
   const byDay = new Map<string, { count: number; duration: number }>()
@@ -91,7 +91,7 @@ export interface NetworkLink {
   duration: number
 }
 
-export function buildNetwork(records: HtsRecord[]): { links: NetworkLink[]; nodes: string[] } {
+export function buildNetwork(records: CommunicationRecord[]): { links: NetworkLink[]; nodes: string[] } {
   const links = new Map<string, NetworkLink>()
   const nodes = new Set<string>()
   for (const r of records) {
@@ -119,7 +119,7 @@ export interface ImeiGroup {
   last: string
 }
 
-export function imeiGroups(records: HtsRecord[]): ImeiGroup[] {
+export function imeiGroups(records: CommunicationRecord[]): ImeiGroup[] {
   const map = new Map<string, ImeiGroup>()
   for (const r of records) {
     if (!r.imei) continue
@@ -145,7 +145,7 @@ export interface CellPoint {
   last: string
 }
 
-export function cellPoints(records: HtsRecord[], cells: CellSite[]): { points: CellPoint[]; unmatched: string[] } {
+export function cellPoints(records: CommunicationRecord[], cells: CellSite[]): { points: CellPoint[]; unmatched: string[] } {
   const index = new Map<string, CellSite>()
   for (const c of cells) {
     index.set(`${c.lac}-${c.cid}`, c)
@@ -182,7 +182,7 @@ export interface Quality {
   uniqueDays: number
 }
 
-export function dataQuality(records: HtsRecord[]): Quality {
+export function dataQuality(records: CommunicationRecord[]): Quality {
   const seen = new Set<string>()
   let duplicates = 0, missingCounterpart = 0, missingCell = 0, missingImei = 0, zeroDurationVoice = 0
   const days = new Set<string>()
@@ -199,7 +199,7 @@ export function dataQuality(records: HtsRecord[]): Quality {
   return { missingCounterpart, missingCell, missingImei, duplicates, zeroDurationVoice, uniqueDays: days.size }
 }
 
-export function coLocation(records: HtsRecord[]): Array<{ cellId: string; lac: string; hats: string[]; count: number; first: string; last: string }> {
+export function coLocation(records: CommunicationRecord[]): Array<{ cellId: string; lac: string; hats: string[]; count: number; first: string; last: string }> {
   const map = new Map<string, { cellId: string; lac: string; hats: Set<string>; count: number; first: string; last: string }>()
   for (const r of records) {
     if (!r.cellId || !r.msisdn) continue

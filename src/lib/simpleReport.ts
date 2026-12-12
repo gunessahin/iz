@@ -1,12 +1,12 @@
 import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
-import type { CaseInfo, EvidenceMeta, ExpertProfile, HtsRecord } from '../types'
+import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize } from './analyze'
 import { fmtDateTime, fmtDuration, fmtNumber } from './util'
 
 export interface SimpleReportInput {
   profile: ExpertProfile
   caseInfo: CaseInfo
-  records: HtsRecord[]
+  records: CommunicationRecord[]
   evidence: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
 }

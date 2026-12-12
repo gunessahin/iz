@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { CaseInfo, EvidenceMeta, ExpertProfile, HtsRecord } from '../types'
+import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { autoMap, normalizeTable, parseFile } from '../lib/import'
 import { extractPdf, ocrImage } from '../lib/pdf'
 import { isEncryptedFileError } from '../lib/parseTable'
@@ -13,10 +13,10 @@ interface Props {
   setProfile: (profile: ExpertProfile) => void
   caseInfo: CaseInfo
   setCaseInfo: (caseInfo: CaseInfo) => void
-  records: HtsRecord[]
+  records: CommunicationRecord[]
   evidence: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
-  onImport: (records: HtsRecord[], meta: EvidenceMeta) => Promise<void> | void
+  onImport: (records: CommunicationRecord[], meta: EvidenceMeta) => Promise<void> | void
 }
 
 function kindOf(name: string): string {

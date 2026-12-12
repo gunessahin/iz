@@ -1,4 +1,4 @@
-import type { CellSite, HtsRecord, ImportMapping, ImportOptions, ImportResult, ParsedTable } from '../types'
+import type { CellSite, CommunicationRecord, ImportMapping, ImportOptions, ImportResult, ParsedTable } from '../types'
 import { classifyOperatorCode, newId, normalizeHeader, normalizeMsisdn, parseDateTime, parseDirection, parseDuration, parseRecordType } from './util'
 import { autoMap } from './headers'
 import { parseBuffer } from './parseTable'
@@ -154,7 +154,7 @@ function valueOf(row: string[], headers: string[], column: string): string {
 }
 
 export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts: ImportOptions): ImportResult {
-  const records: HtsRecord[] = []
+  const records: CommunicationRecord[] = []
   const issues: string[] = []
   let skipped = 0
   table.rows.forEach((row, i) => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AuditEntry, CaseInfo, EvidenceMeta, ExpertProfile, HtsRecord, ProjectSnapshot } from './types'
+import type { AuditEntry, CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord, ProjectSnapshot } from './types'
 import { clearAllProjects, deleteProject, loadProject, saveProject } from './lib/db'
 import { newId, sha256Hex } from './lib/util'
 import { SimpleFlow } from './components/SimpleFlow'
@@ -68,7 +68,7 @@ export function App() {
   const [profile, setProfile] = useState<ExpertProfile>(() => readJson(LS_PROFILE, DEFAULT_PROFILE))
   const [caseInfo, setCaseInfo] = useState<CaseInfo>(() => readJson(LS_CASE, DEFAULT_CASE))
   const [timezone, setTimezone] = useState<'UTC' | 'UTC+3'>(() => (localStorage.getItem(LS_TZ) === 'UTC' ? 'UTC' : 'UTC+3'))
-  const [records, setRecords] = useState<HtsRecord[]>([])
+  const [records, setRecords] = useState<CommunicationRecord[]>([])
   const [evidence, setEvidence] = useState<EvidenceMeta[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [lastSaved, setLastSaved] = useState('')
@@ -159,7 +159,7 @@ export function App() {
     return () => clearTimeout(timer)
   }, [loaded, saveNow])
 
-  const handleImport = useCallback(async (newRecords: HtsRecord[], meta: EvidenceMeta) => {
+  const handleImport = useCallback(async (newRecords: CommunicationRecord[], meta: EvidenceMeta) => {
     setRecords((prev) => [...prev, ...newRecords])
     setEvidence((prev) => [...prev, meta])
     const next = await appendAudit(audit, 'Dosya içe aktarma', `${meta.name} · ${newRecords.length} kayıt · SHA-256 ${meta.sha256.slice(0, 12)}…`)
