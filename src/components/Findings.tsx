@@ -449,6 +449,8 @@ export function Findings(props: Props) {
                     <th>Tarihli</th>
                     <th>Saatli</th>
                     <th>Veri satırı</th>
+                    <th>İlk kayıt</th>
+                    <th>Son kayıt</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -462,12 +464,36 @@ export function Findings(props: Props) {
                         {fmtNumber(page.withTime)}
                       </td>
                       <td>{fmtNumber(page.dataLines)}</td>
+                      <td>{page.first || '—'}</td>
+                      <td>{page.last || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </details>
+        )}
+
+        {props.evidence.some((item) => item.rawText) && (
+          <div style={{ marginTop: 8 }}>
+            {props.evidence
+              .filter((item) => item.rawText)
+              .map((item) => (
+                <button
+                  key={item.id}
+                  className="btn btn-sm"
+                  style={{ marginRight: 8, marginBottom: 6 }}
+                  onClick={() =>
+                    downloadBlob(
+                      new Blob([item.rawText || ''], { type: 'text/plain;charset=utf-8' }),
+                      `${item.name.replace(/\.[^.]+$/, '')}-okunan-metin.txt`
+                    )
+                  }
+                >
+                  Okunan ham metni indir · {item.name}
+                </button>
+              ))}
+          </div>
         )}
 
         {check.files.some((file) => file.lost > 0) && (

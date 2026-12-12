@@ -15,6 +15,7 @@ const DATE_LINE = /\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}/
 const TIME_LINE = /\d{1,2}:\d{2}/
 const DATE_TIME_LINE = /\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s+\d{1,2}:\d{2}/
 const INFO_LINE = /ARALIĞI|ARAMA KRİTERİ|ARAMA DEĞERİ|TESPİT EDİLEN|Zaman Dilimi|ARAMA TİPİ|TESPİT ŞEKLİ/i
+const DATE_TIME_TEXT = /\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s+\d{1,2}:\d{2}(:\d{2})?/
 
 /** Tarih + saat içeren, dosya başlığı/lejant olmayan satır = veri satırı adayı. */
 export function isDataLine(line: string): boolean {
@@ -23,13 +24,18 @@ export function isDataLine(line: string): boolean {
 
 function pageStat(page: number, text: string): PageStat {
   const lines = text.split('\n').filter((line) => line.trim())
+  const data = lines.filter((line) => isDataLine(line))
   return {
     page,
     lines: lines.length,
     withDate: lines.filter((line) => DATE_LINE.test(line)).length,
     withTime: lines.filter((line) => TIME_LINE.test(line)).length,
-    dataLines: lines.filter((line) => isDataLine(line)).length,
-    doubleLines: lines.filter((line) => (line.match(/\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s+\d{1,2}:\d{2}/g) || []).length > 1).length
+    dataLines: data.length,
+    doubleLines: data.filter(
+      (line) => (line.match(/\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s+\d{1,2}:\d{2}/g) || []).length > 1
+    ).length,
+    first: data.length ? (data[0].match(DATE_TIME_TEXT) || [''])[0] : '',
+    last: data.length ? (data[data.length - 1].match(DATE_TIME_TEXT) || [''])[0] : ''
   }
 }
 

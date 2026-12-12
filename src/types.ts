@@ -94,6 +94,8 @@ export interface EvidenceMeta {
   pageStats?: PageStat[]
   /** Metinde bulunan veri satırı sayısı. */
   textRows?: number
+  /** PDF'ten okunan ham metin (sayfa işaretli); yeniden yüklemede de indirilebilir. */
+  rawText?: string
 }
 
 export interface ParsedTable {
@@ -141,6 +143,9 @@ export interface PageStat {
   dataLines: number
   /** Bir satırda iki tarih/saat olan (ayrılamamış birleşik) satır sayısı. */
   doubleLines: number
+  /** Sayfadaki ilk ve son veri satırının tarih/saat metni. */
+  first: string
+  last: string
 }
 
 export interface SkippedRow {

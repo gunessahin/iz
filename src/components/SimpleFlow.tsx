@@ -122,7 +122,8 @@ export function SimpleFlow(props: Props) {
         parsedRows: table.rows.length,
         skippedRows: result.skippedRows,
         pageStats: table.pageStats,
-        textRows: table.textRows
+        textRows: table.textRows,
+        rawText: table.rawText
       }
       await props.onImport(result.records, meta)
       const warnings: string[] = []
