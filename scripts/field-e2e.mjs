@@ -213,9 +213,8 @@ try {
     check('Döküm gece kırmızı zemin / uzun sarı zemin', xml.includes('FFD9D9') && xml.includes('FFF2CC'))
     check(
       'Döküm tablo sütunları',
-      ['Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun'].every((item) =>
-        text.includes(item)
-      )
+      ['Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı'].every((item) => text.includes(item)) &&
+        text.includes('# Numara Tür Tarih Saat Süre (sn) Görüşme aralığı')
     )
     check(
       'Döküm numara grubu satırı',

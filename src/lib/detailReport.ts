@@ -49,8 +49,8 @@ export interface DetailReportInput {
 const NIGHT_FILL = 'FFD9D9'
 const LONG_FILL = 'FFF2CC'
 const TOP_COUNT = 5
-const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
-const DETAIL_WIDTHS = [520, 1400, 660, 960, 800, 820, 1600, 560, 560]
+const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı']
+const DETAIL_WIDTHS = [560, 1500, 800, 1200, 1000, 1100, 2866]
 
 interface GridCell {
   text: string
@@ -100,13 +100,13 @@ function gridTable(headers: string[], rows: GridCell[][], widths?: number[]): Ta
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
   const compact = Boolean(widths)
   const size = compact ? NOTE_SIZE : TABLE_SIZE
-  const pad = compact ? 30 : 60
+  const pad = compact ? 20 : 60
   const columnWidths = widths ?? fitColumns(
     headers,
     rows.map((row) => row.map((item) => item.text))
   )
   const width = columnWidths.reduce((sum, value) => sum + value, 0)
-  const height = { value: compact ? 300 : 420, rule: HeightRule.ATLEAST }
+  const height = { value: compact ? 240 : 420, rule: HeightRule.ATLEAST }
 
   return new Table({
     layout: TableLayoutType.FIXED,
@@ -173,9 +173,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
           { text: fmtDate(record.start, tz) },
           { text: fmtTime(record.start, tz), fill: night ? NIGHT_FILL : undefined },
           { text: fmtNumber(record.durationSec), fill: long ? LONG_FILL : undefined },
-          { text: timeRange(record, tz) },
-          { text: night ? 'Evet' : '', fill: night ? NIGHT_FILL : undefined },
-          { text: long ? 'Evet' : '', fill: long ? LONG_FILL : undefined }
+          { text: timeRange(record, tz) }
         ]
       })
 

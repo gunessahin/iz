@@ -167,7 +167,8 @@ describe('generateDetailReportDocx', () => {
     const start = text.indexOf('Numara Bazında Döküm')
     const detail = text.slice(start, start + 400)
 
-    expect(detail).toContain('Numara Tür Tarih Saat Süre (sn) Görüşme aralığı Gece Uzun')
+    expect(detail).toContain('# Numara Tür Tarih Saat Süre (sn) Görüşme aralığı')
+    expect(detail).not.toContain('Gece Uzun')
     expect(detail).toMatch(/1 0555 111 00 00 Arama 01\.12\.2026 11:00:00 30 11:00:00 – 11:00:30/)
   })
 
