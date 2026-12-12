@@ -219,7 +219,7 @@ try {
     )
     check(
       'Döküm numara grubu satırı',
-      /1 - Numara: 0500 000 30 01 — \d+ Gece Kaydı \(\d+ arama, \d+ SMS\) · Toplam [\d.]+ sn/.test(text) &&
+      /1 - Numara: 0500 000 30 01 — kayıt sayısı \d+ \(\d+ arama, \d+ SMS\) · Toplam [\d.]+ sn/.test(text) &&
         /# Numara Tür Tarih Saat Süre \(sn\) Görüşme aralığı Gece Uzun 1 0500 000 30 01/.test(text)
     )
   }

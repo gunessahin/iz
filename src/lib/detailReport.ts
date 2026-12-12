@@ -184,10 +184,14 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         ]
       })
 
-  const numberLine = (seq: number, row: CounterpartRow): string =>
-    `${seq} - Numara: ${formatMsisdn(row.number)} — ` +
-    `${fmtNumber(row.nightCount)} Gece Kaydı (${fmtNumber(row.callCount)} arama, ${fmtNumber(row.smsCount)} SMS) · ` +
-    `Toplam ${fmtNumber(row.totalDuration)} sn`
+  const countsLine = (row: CounterpartRow): string =>
+    `(${fmtNumber(row.callCount)} arama, ${fmtNumber(row.smsCount)} SMS) · Toplam ${fmtNumber(row.totalDuration)} sn`
+
+  const topLine = (seq: number, row: CounterpartRow, total: number): string =>
+    `${seq} - Numara: ${formatMsisdn(row.number)} — kayıt sayısı ${fmtNumber(total)} ${countsLine(row)}`
+
+  const nightLine = (seq: number, row: CounterpartRow): string =>
+    `${seq} - Numara: ${formatMsisdn(row.number)} — ${fmtNumber(row.nightCount)} Gece Kaydı ${countsLine(row)}`
 
   const children: Array<Paragraph | Table> = [
     new Paragraph({
@@ -266,7 +270,10 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       for (const row of top) {
         const list = recordsOf(row.number)
         seq += 1
-        children.push(groupTitle(numberLine(seq, row)), gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS))
+        children.push(
+          groupTitle(topLine(seq, row, list.length)),
+          gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
+        )
       }
     }
 
@@ -282,10 +289,14 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       children.push(para('Gece görüşmesi bulunmuyor.', { size: NOTE_SIZE }))
     }
 
+    let nightSeq = 0
     for (const row of nightRows) {
       const list = recordsOf(row.number, true)
-      seq += 1
-      children.push(groupTitle(numberLine(seq, row)), gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS))
+      nightSeq += 1
+      children.push(
+        groupTitle(nightLine(nightSeq, row)),
+        gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
+      )
     }
   })
 
