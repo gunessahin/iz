@@ -137,6 +137,11 @@ export function SimpleFlow(props: Props) {
       if (skipped.length) {
         warnings.push(`${fmtNumber(skipped.length)} satır okunamadı; nedeni aşağıdaki listede.`)
       }
+      if (table.mergedRows) {
+        warnings.push(
+          `${fmtNumber(table.mergedRows)} kayıt iki satıra bölünmüştü (tarih ve numaralar ayrı satırlarda); birleştirildi.`
+        )
+      }
       if (textRows !== undefined && textRows > table.rows.length) {
         warnings.push(
           `Metinde ${fmtNumber(textRows)} veri satırı var, tabloya ${fmtNumber(table.rows.length)} satır aktarıldı; ` +

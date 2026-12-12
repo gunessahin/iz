@@ -109,6 +109,48 @@ function mergeContinuations(rows: string[][]): string[][] {
   return out
 }
 
+function hasDateText(row: string[]): boolean {
+  return row.some((cell) => DATE_ANY.test(cell) || TIME_ANY.test(cell))
+}
+
+function longNumberCount(row: string[]): number {
+  return row.reduce((sum, cell) => sum + (cell.match(/\d{6,}/g) || []).length, 0)
+}
+
+/**
+ * Tarih bir sayfanın sonunda, numaralar sonraki sayfanın başında kalırsa kayıt iki
+ * satıra bölünür ve biri kaybolur. Tarihli satırdaki değerleri numaralı satırın boş
+ * hücrelerine yerleştirerek birleştirir.
+ */
+function mergeSplitTableRows(rows: string[][]): { rows: string[][]; merged: number } {
+  const out: string[][] = []
+  let merged = 0
+  for (const row of rows) {
+    const previous = out[out.length - 1]
+    if (previous) {
+      const prevDate = hasDateText(previous)
+      const prevNum = longNumberCount(previous) > 0
+      const curDate = hasDateText(row)
+      const curNum = longNumberCount(row) > 0
+      const split = (prevDate && !prevNum && !curDate && curNum) || (!prevDate && prevNum && curDate && !curNum)
+      if (split) {
+        const base = prevDate && !prevNum ? [...row] : [...previous]
+        const extras = (prevDate && !prevNum ? previous : row).filter((cell) => cell.trim())
+        for (const extra of extras) {
+          const emptyIdx = base.findIndex((cell) => !cell.trim())
+          if (emptyIdx >= 0) base[emptyIdx] = extra
+          else base.push(extra)
+        }
+        out[out.length - 1] = base
+        merged++
+        continue
+      }
+    }
+    out.push([...row])
+  }
+  return { rows: out, merged }
+}
+
 export type TextDelimiter = 'auto' | 'tab' | 'semicolon' | 'comma' | 'whitespace'
 
 export function guessDelimiter(lines: string[]): TextDelimiter {
@@ -176,7 +218,8 @@ export function parseTextTable(
     .filter((r) => r.some((c) => c.length > 0) && rowKey(r) !== headerKey && !isFooterRow(r))
     .filter((r) => !(r.filter((c) => c.length > 0).length === 1 && r.join('').length > 120))
     .filter(looksLikeData)
-  const padded = dataRows.map((row) => alignRow(row, headers, maxCols))
+  const splitRows = mergeSplitTableRows(dataRows)
+  const padded = splitRows.rows.map((row) => alignRow(row, headers, maxCols))
   const declared = /TESP[İI]T\s+ED[İI]LEN\s+KAYIT\s+SAYISI[^\d]{0,40}(\d[\d.,]*)/i.exec(text)
   const declaredCount = declared ? Number(declared[1].replace(/[.,]/g, '')) : undefined
   return {
@@ -184,6 +227,7 @@ export function parseTextTable(
     rows: padded,
     fileName,
     sheetName: 'Metin',
-    declaredCount: Number.isFinite(declaredCount) ? declaredCount : undefined
+    declaredCount: Number.isFinite(declaredCount) ? declaredCount : undefined,
+    mergedRows: splitRows.merged
   }
 }

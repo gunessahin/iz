@@ -71,3 +71,20 @@ describe('parseTextTable — açıklama satırları', () => {
     expect(table.rows[0][0]).toBe('14')
   })
 })
+
+describe('parseTextTable — bölünmüş kayıtlar', () => {
+  it('tarih bir satırda, numaralar sonraki satırda kalırsa birleştirir', () => {
+    const text = [
+      'TİP\tARAYAN\tARANAN\tTARİH/SAAT\tSÜRE',
+      '14\t5393836389\t05551234567\t17/09/2023 10:00:00\t20',
+      '17/09/2023 10:05:00',
+      '14\t5393836389\t05551234567\t\t25',
+      '14\t5393836389\t05551234567\t17/09/2023 10:10:00\t30'
+    ].join('\n')
+    const table = parseTextTable(text, 'tab')
+    expect(table.rows).toHaveLength(3)
+    expect(table.mergedRows).toBe(1)
+    expect(table.rows[1].join(' ')).toContain('17/09/2023 10:05:00')
+    expect(table.rows[1].join(' ')).toContain('05551234567')
+  })
+})

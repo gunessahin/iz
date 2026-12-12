@@ -449,6 +449,7 @@ export function Findings(props: Props) {
                     <th>Tarihli</th>
                     <th>Saatli</th>
                     <th>Veri satırı</th>
+                    <th>Bilgi satırı</th>
                     <th>İlk kayıt</th>
                     <th>Son kayıt</th>
                   </tr>
@@ -464,6 +465,7 @@ export function Findings(props: Props) {
                         {fmtNumber(page.withTime)}
                       </td>
                       <td>{fmtNumber(page.dataLines)}</td>
+                      <td>{fmtNumber(Math.max(0, page.withDate - page.dataLines))}</td>
                       <td>{page.first || '—'}</td>
                       <td>{page.last || '—'}</td>
                     </tr>

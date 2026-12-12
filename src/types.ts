@@ -111,6 +111,8 @@ export interface ParsedTable {
   pageStats?: PageStat[]
   /** Metinde bulunan veri satırı sayısı (tabloya aktarılanla karşılaştırmak için). */
   textRows?: number
+  /** İki satıra bölünmüş kayıtların birleştirilme sayısı. */
+  mergedRows?: number
 }
 
 export interface ImportMapping {
