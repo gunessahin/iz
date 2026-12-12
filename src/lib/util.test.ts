@@ -44,7 +44,22 @@ describe('parseDateTime', () => {
 describe('parseDuration', () => {
   it('saniye', () => expect(parseDuration('220')).toBe(220))
   it('ss:dd:ss', () => expect(parseDuration('00:05:20')).toBe(320))
+  it('dd:ss', () => expect(parseDuration('05:20')).toBe(320))
   it('boş', () => expect(parseDuration('')).toBe(0))
+  it('binlik ayraçlı saniye', () => {
+    expect(parseDuration('1.717')).toBe(1717)
+    expect(parseDuration('1.717,00')).toBe(1717)
+    expect(parseDuration('1,717.00')).toBe(1717)
+  })
+  it('ondalık ayraçlı saniye', () => {
+    expect(parseDuration('582,00')).toBe(582)
+    expect(parseDuration('582.00')).toBe(582)
+  })
+  it('birim yazılmış süre', () => {
+    expect(parseDuration('582 sn')).toBe(582)
+    expect(parseDuration('9 dk 42 sn')).toBe(582)
+    expect(parseDuration('1 sa 5 dk 3 sn')).toBe(3903)
+  })
 })
 
 describe('parseDirection / parseRecordType', () => {

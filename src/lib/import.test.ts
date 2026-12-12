@@ -49,6 +49,35 @@ describe('normalizeTable', () => {
     expect(second.type).toBe('DATA')
     expect(second.ip).toBe('100.64.1.2')
   })
+
+  it('süre HH:MM:SS yazılmışsa saniyeye çevirir, başka sütuna kaymaz', () => {
+    const headers = ['Sıra', 'Tip', 'Arayan', 'Aranan', 'Tarih-zaman', 'Süre']
+    const out = normalizeTable(
+      {
+        headers,
+        rows: [['12', '01', '5000002001', '5000003001', '21/09/2023 13:01:37', '00:09:42']],
+        fileName: 'sure.xlsx',
+        sheetName: 'Sayfa1'
+      },
+      autoMap(headers),
+      { timezone: 'UTC+3', sourceLabel: 'test' }
+    )
+    expect(out.records[0].durationSec).toBe(582)
+  })
+
+  it('binlik ayraçlı süreyi başka sütunla karıştırmaz', () => {
+    const headers = ['Sıra', 'Tip', 'Arayan', 'Aranan', 'Tarih-zaman', 'Süre']
+    const rows = [
+      ['12', '01', '5000002001', '5000003001', '21/09/2023 13:01:37', '1.717,00'],
+      ['13', '01', '5000002001', '5000003001', '22/09/2023 13:01:37', '582 sn']
+    ]
+    const out = normalizeTable(
+      { headers, rows, fileName: 'sure.xlsx', sheetName: 'Sayfa1' },
+      autoMap(headers),
+      { timezone: 'UTC+3', sourceLabel: 'test' }
+    )
+    expect(out.records.map((record) => record.durationSec)).toEqual([1717, 582])
+  })
 })
 
 describe('parseCellTable', () => {

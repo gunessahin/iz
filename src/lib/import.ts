@@ -85,6 +85,15 @@ function isCodeLike(value: string): boolean {
   return /^(moc|mtc|mo|mt|sms-?mo|sms-?mt|gprs|data|wap|veri|ses|sms|mms|arama)$/i.test(text)
 }
 
+/** Süre hücresi kendi başına okunabiliyorsa onarım sırasında başka hücreye kaymaz. */
+function isDurationValue(raw: string): boolean {
+  const v = raw.trim()
+  if (!v) return false
+  if (/^\d{1,3}:\d{1,2}(:\d{1,2})?([.,]\d+)?$/.test(v)) return true
+  if (/^\d[\d.,]*$/.test(v)) return true
+  return parseDuration(v) > 0
+}
+
 function isDateOrTime(value: string): boolean {
   return DATE_CELL.test(value.trim()) || TIME_CELL.test(value.trim())
 }
@@ -129,7 +138,7 @@ function repairFields(
       .find((value) => normalizeMsisdn(value) !== msisdn && normalizeMsisdn(value) !== counterpart && !isDateOrTime(value) && classifyOperatorCode(value) !== null)
     if (code) typeRaw = code
   }
-  if (!durationRaw || !/^\d+([.,]\d+)?$/.test(durationRaw)) {
+  if (!isDurationValue(durationRaw)) {
     const numeric = cells
       .map((cell) => cell.value)
       .filter((value) => normalizeMsisdn(value) !== msisdn && normalizeMsisdn(value) !== counterpart && !isDateOrTime(value) && /^\d{1,5}$/.test(value) && classifyOperatorCode(value) === null)

@@ -81,18 +81,57 @@ export function normalizeHeader(h: string): string {
     .replace(/[^a-z0-9]/g, '')
 }
 
+/** "1.717" (binlik) ile "1,7" (ondalık) ayrımını yapar. */
+function parseDecimal(raw: string): number {
+  const v = raw.trim()
+  const hasComma = v.includes(',')
+  const hasDot = v.includes('.')
+  if (hasComma && hasDot) {
+    const decimalSep = v.lastIndexOf(',') > v.lastIndexOf('.') ? ',' : '.'
+    const thousandsSep = decimalSep === ',' ? '.' : ','
+    return Number(v.split(thousandsSep).join('').replace(decimalSep, '.'))
+  }
+  if (hasComma || hasDot) {
+    const sep = hasComma ? ',' : '.'
+    const parts = v.split(sep)
+    const thousands = parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3)
+    return Number(thousands ? parts.join('') : parts.join('.'))
+  }
+  return Number(v)
+}
+
+const UNIT_SECONDS: Array<[RegExp, number]> = [
+  [/^(sa|saat|h)$/, 3600],
+  [/^(dk|dakika|dak|min|m)$/, 60],
+  [/^(sn|saniye|san|sec|s)$/, 1]
+]
+
 export function parseDuration(raw: string): number {
   const v = (raw || '').trim()
   if (!v) return 0
-  if (/^\d+([.,]\d+)?$/.test(v)) return Math.round(Number(v.replace(',', '.')))
-  const m = v.match(/^(\d{1,2}):(\d{1,2}):(\d{1,2})$/)
-  if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])
-  const m2 = v.match(/^(\d{1,2}):(\d{1,2})$/)
-  if (m2) return Number(m2[1]) * 60 + Number(m2[2])
-  const m3 = v.match(/^(\d+)\s*(sn|saniye|sec|s)$/i)
-  if (m3) return Number(m3[1])
-  const m4 = v.match(/^(\d+)\s*(dk|dakika|min)$/i)
-  if (m4) return Number(m4[1]) * 60
+  const clock = v.match(/^(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?([.,]\d+)?$/)
+  if (clock) {
+    const hours = Number(clock[1])
+    const minutes = Number(clock[2])
+    const seconds = clock[3] === undefined ? 0 : Number(clock[3])
+    const fraction = clock[4] ? Number(clock[4].replace(',', '.')) : 0
+    const base = clock[3] === undefined ? hours * 60 + minutes : hours * 3600 + minutes * 60 + seconds
+    return Math.round(base + fraction)
+  }
+  const units = [...v.matchAll(/(\d+(?:[.,]\d+)?)\s*(saat|sa|h|dakika|dak|dk|min|m|saniye|san|sn|sec|s)(?![a-zçğıöşü])/gi)]
+  if (units.length) {
+    let total = 0
+    for (const match of units) {
+      const amount = parseDecimal(match[1])
+      const unit = match[2].toLowerCase()
+      total += amount * (UNIT_SECONDS.find(([pattern]) => pattern.test(unit))?.[1] ?? 1)
+    }
+    return Math.round(total)
+  }
+  if (/^\d[\d.,]*$/.test(v)) {
+    const value = parseDecimal(v)
+    return Number.isFinite(value) ? Math.round(value) : 0
+  }
   return 0
 }
 
