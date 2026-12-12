@@ -51,6 +51,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - İnceleme materyali tablosunda dosya adı sütunu esnektir (flex: 1); diğer sütunlar tek satıra sığacak genişlik alır.
 - Bölüm başlıkları siyah 11 punto; 3.x altındaki alt başlıklar siyah 10 punto; yalnızca "3.x numara · operatör" başlıkları #1F4E78.
 - Gövde metni iki yana yaslı (JUSTIFY), 11 punto, #666666.
+- Mahkeme adı ve rapor başlığı siyah ve büyük harf; açıklama notları 8 punto, düz (italik değil).
 - Başla ekranında "Alınan dosyalar" kartından dosya Kaldır (onaylı) ile silinebilir; kayıtlar da silinir.
 - Sonda tablo yok; sağa dayalı üç satır: rapor tarihi, bilirkişi adı soyadı, unvanı.
 - Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.

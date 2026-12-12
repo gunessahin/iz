@@ -113,7 +113,7 @@ try {
     check(
       'Rapor künyesi',
       (() => {
-        const court = text.indexOf('Ankara 5. Asliye Hukuk Mahkemesi')
+        const court = text.indexOf('ANKARA 5. ASLİYE HUKUK MAHKEMESİ')
         const title = text.indexOf('BİLİRKİŞİ RAPORU')
         const labels = ['DOSYA NO', 'DAVACI', 'DAVACI VEKİLİ', 'DAVALI', 'DAVALI VEKİLİ', 'DAVA TARİHİ', 'DAVA KONUSU', 'GÖREVLENDİRME TARİHİ', 'VERİLEN SÜRE', 'RAPOR TARİHİ']
         const positions = labels.map((label) => text.indexOf(label))

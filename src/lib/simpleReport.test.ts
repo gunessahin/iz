@@ -116,7 +116,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
       criteria: DEFAULT_CRITERIA
     })
     const text = await docText(blob)
-    const court = text.indexOf('Ankara 5. Asliye Hukuk Mahkemesi')
+    const court = text.indexOf('ANKARA 5. ASLİYE HUKUK MAHKEMESİ')
     const title = text.indexOf('BİLİRKİŞİ RAPORU')
     expect(court).toBeGreaterThan(-1)
     expect(title).toBeGreaterThan(court)
@@ -381,6 +381,13 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       expect(night).toContain(header)
     }
     expect(night).not.toContain('İlk')
+
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="20"\/>[^]{0,160}Gece görüşmeleri \(ilk 5 numara hariç\)/)
+    expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="22"\/>[^]{0,160}4\. Sonuç/)
+    expect(xml).toMatch(/<w:sz w:val="20"\/>[^]{0,160}En çok görüşülen numaralar/)
+    expect(xml).not.toContain('<w:i/>')
   })
 
   it('numarası olmayan kaydı tire ile gösterir', async () => {

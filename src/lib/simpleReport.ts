@@ -63,7 +63,7 @@ function h(text: string): Paragraph {
 }
 
 const BODY_SIZE = 22
-const NOTE_SIZE = 18
+const NOTE_SIZE = 16
 const HEAD_FILL = '1F4E78'
 const TEXT_COLOR = '666666'
 const TABLE_SIZE = 18
@@ -77,7 +77,6 @@ function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Parag
       new TextRun({
         text,
         bold: opts.bold,
-        italics: opts.italic,
         size: opts.italic ? NOTE_SIZE : BODY_SIZE,
         color: TEXT_COLOR
       })
@@ -260,7 +259,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 40 },
-      children: [new TextRun({ text: caseInfo.court || '—', bold: true, size: 26, color: '000000' })]
+      children: [
+        new TextRun({ text: (caseInfo.court || '—').toLocaleUpperCase('tr'), bold: true, size: 26, color: '000000' })
+      ]
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
@@ -318,8 +319,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         children: [
           new TextRun({
             text: `SHA-256: ${evidence.map((item) => `${item.name} ${item.sha256}`).join(' · ')}`,
-            italics: true,
-            size: 15
+            size: NOTE_SIZE
           })
         ]
       })
@@ -445,7 +445,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const nightRows = topNightRows(fileRecords, criteria, tz)
     if (nightRows.length) {
       blocks.push(
-        new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Gece görüşmeleri (ilk 5 numara hariç)', bold: true })] }),
+        new Paragraph({
+          spacing: { before: 200, after: 60 },
+          children: [new TextRun({ text: 'Gece görüşmeleri (ilk 5 numara hariç)', bold: true, size: 20, color: '000000' })]
+        }),
         p(
           `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
           `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç).`,
