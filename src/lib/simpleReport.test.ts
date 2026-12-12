@@ -96,20 +96,28 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     ])
   })
 
-  it('gece görüşmesi en çok olan numaraları ikinci tabloda verir', async () => {
+  it('gece görüşmesi en çok olan numaraları ilk tablo dışından verir', async () => {
     const records = [
+      rec({ counterpart: '05550000000', start: '2026-12-01T09:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: '05550000000', start: '2026-12-01T10:00:00.000Z', durationSec: 30 }),
+      rec({ counterpart: '05550000000', start: '2026-12-01T11:00:00.000Z', durationSec: 30 }),
       rec({ counterpart: '05550000001', start: '2026-12-01T21:00:00.000Z', durationSec: 30 }),
       rec({ counterpart: '05550000002', start: '2026-12-01T21:00:00.000Z', durationSec: 30 }),
       rec({ counterpart: '05550000002', start: '2026-12-01T22:00:00.000Z', durationSec: 30 }),
-      rec({ counterpart: '05550000003', start: '2026-12-01T09:00:00.000Z', durationSec: 30 })
+      rec({ counterpart: '05550000003', start: '2026-12-01T12:00:00.000Z', durationSec: 30 })
     ]
-    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records,
+      criteria: { ...DEFAULT_CRITERIA, topCount: 1 }
+    })
     const text = await docText(blob)
     const start = text.indexOf('Gece görüşmesi en çok olan numaralar')
     expect(start).toBeGreaterThan(-1)
 
     const night = text.slice(start)
     expect(night.indexOf('05550000002')).toBeLessThan(night.indexOf('05550000001'))
+    expect(night).not.toContain('05550000000')
     expect(night).not.toContain('05550000003')
     for (const header of ['Numara', 'Arama', 'SMS', 'Toplam süre', 'Gece', 'Uzun', 'İlk görüşme', 'Son görüşme']) {
       expect(night).toContain(header)

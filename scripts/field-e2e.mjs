@@ -90,7 +90,7 @@ try {
         .every((item) => text.includes(item))
     )
     check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
-    check('Rapor gece tablosu', text.includes('Gece görüşmesi en çok olan numaralar'))
+    check('Rapor gece tablosu (tek numara ilk tabloda)', !text.includes('Gece görüşmesi en çok olan numaralar'))
   }
 
   await page.reload({ waitUntil: 'networkidle2' })

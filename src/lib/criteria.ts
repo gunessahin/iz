@@ -103,8 +103,9 @@ export function topNightRows(
   criteria: ReportCriteria,
   timeZone: string
 ): CounterpartRow[] {
+  const listed = new Set(topCounterpartRows(records, criteria, timeZone).map((row) => row.number))
   return aggregateCounterparts(records, criteria, timeZone)
-    .filter((row) => row.nightCount > 0)
+    .filter((row) => row.nightCount > 0 && !listed.has(row.number))
     .sort(
       (a, b) =>
         b.nightCount - a.nightCount ||
