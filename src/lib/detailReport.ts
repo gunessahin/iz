@@ -112,9 +112,8 @@ function groupTitle(text: string): Paragraph {
   })
 }
 
-function gridTable(headers: string[], rows: GridCell[][], widths?: number[]): Table {
+function gridTable(headers: string[], rows: GridCell[][], widths?: number[], compact = Boolean(widths)): Table {
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
-  const compact = Boolean(widths)
   const size = compact ? NOTE_SIZE : TABLE_SIZE
   const pad = compact ? 10 : 60
   const columnWidths =
@@ -258,7 +257,9 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
             { text: fmtNumber(counts.night) },
             { text: fmtNumber(counts.long) }
           ]
-        ]
+        ],
+        undefined,
+        true
       ),
       subTitle(`En Çok Konuşulan ${Math.min(TOP_COUNT, counterparts.length)} Numara`)
     )

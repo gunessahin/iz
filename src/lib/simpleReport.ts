@@ -186,13 +186,15 @@ function table(
     labelBold?: boolean
     pad?: number
     numbered?: boolean
+    tight?: boolean
     flex?: number
     widths?: number[]
     color?: string
   } = {}
 ): Table {
   const withHeader = opts.header !== false
-  const height = { value: opts.pad ? 520 : 420, rule: HeightRule.ATLEAST }
+  const height = { value: opts.tight ? 200 : opts.pad ? 520 : 420, rule: HeightRule.ATLEAST }
+  const pad = opts.tight ? 10 : opts.pad
   const head = opts.numbered ? ['#', ...headers] : headers
   const body = opts.numbered ? rows.map((row, index) => [String(index + 1), ...row]) : rows
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
@@ -220,7 +222,7 @@ function table(
               tableHeader: true,
               height,
               children: head.map((header, index) =>
-                cell(header, { bold: true, size: TABLE_SIZE, pad: opts.pad, width: columnWidths[index], color })
+                cell(header, { bold: true, size: TABLE_SIZE, pad, width: columnWidths[index], color })
               )
             })
           ]
@@ -233,7 +235,7 @@ function table(
               cell(value, {
                 width: columnWidths[index],
                 size: TABLE_SIZE,
-                pad: opts.pad,
+                pad,
                 color,
                 bold: opts.labelBold && index === 0
               })
@@ -405,7 +407,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           fmtNumber(counts.night),
           fmtNumber(counts.long)
         ]],
-        { numbered: true }
+        { numbered: true, tight: true }
       ),
       p(
         `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS sayısı. ` +

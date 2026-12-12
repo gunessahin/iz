@@ -57,6 +57,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Her iki raporda da sayfa kenar boşlukları dar tutulur (üst/alt 900, sağ/sol 850 twips) ve tablolar kalan metin genişliğini (10206 twips) tam doldurur.
 - Ayrıntılı döküm ayrı DOCX'tir: künye + kriter satırı, hat başlığı (numara/operatör) ve dosya adı, sayı tablosu, en çok konuşulan 5 numara, numara bazında döküm (ilk 5), ilk 5 dışındaki numaralarla gece görüşmeleri. Her numara grubunun üstünde "S - Numara: …" satırı bulunur; S her bölümde 1'den başlayan sıradır. İlk 5 bölümünde "— kayıt sayısı N (A arama, S SMS) · Toplam D sn", gece bölümünde "— N Gece Kaydı (A arama, S SMS) · Toplam D sn" yazar.
 - En Çok Konuşulan 5 Numara tablosu da 8 punto, sayfa genişliğinde ve ince satırlıdır; "#" sütunu 1'den başlayan sıradır.
+- Bulgular (Toplam kayıt · Arama · SMS · Veri · Gece · Uzun) tablosu her iki raporda da ince satırlıdır.
 - Döküm tabloları 8 punto, sayfa genişliğinde ve dar satırlıdır: # · Numara · Tür · Tarih · Saat · Süre (sn) · Görüşme aralığı · Gece · Uzun. "#' sütunu yüklenen dosyanın veri sırasıdır (başlık satırı sayılmaz); numara grubu başlığındaki sayı ise hat içinde 1'den başlayan sıradır. Gece kaydı yumuşak kırmızı zemin (FFD9D9), uzun görüşme sarı zemin (FFF2CC) ile gösterilir; yazılar siyahtır.
 - Gövde metni iki yana yaslı (JUSTIFY), 11 punto, #666666.
 - Mahkeme adı ve rapor başlığı siyah ve büyük harf (rapor başlığı 12 punto); açıklama notları 8 punto, düz (italik değil).
