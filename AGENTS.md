@@ -34,6 +34,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - `src/lib/operator.ts` — numara bloğundan operatör ve 4-3-2-2 numara biçimi
 - `src/lib/textTable.ts` / `src/lib/pdf.ts` — PDF metni ve OCR
 - `src/lib/simpleReport.ts` — kısa DOCX raporu
+- `src/lib/detailReport.ts` — ek "Ayrıntılı Döküm" DOCX'i (hat bazında numara dökümü)
 - `src/lib/heatmap.ts` / `src/components/Heatmap.tsx` — gün × saat arama yoğunluğu
 - `src/lib/criteria.ts` — rapor ölçütleri (numara sayısı, gece aralığı, uzun görüşme eşiği)
 - `src/lib/cryptoShim.ts` — şifreli Excel için tarayıcı kripto köprüsü
@@ -53,6 +54,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Alt başlıkların açıklaması tablonun/grafiğin altında, 8 punto #666666 tablo açıklaması olarak durur.
 - Tablo içi yazılar siyah (11 punto gövde #666666'dır).
 - Bulgular ekranında her hat kartı, açıklama metninin altında raporla aynı sayı tablosunu (# · Toplam kayıt · Arama · SMS · Veri · Gece · Uzun) gösterir.
+- Ayrıntılı döküm ayrı DOCX'tir: künye + kriter satırı, hat başlığı (numara/operatör) ve dosya adı, sayı tablosu, en çok konuşulan 5 numara, numara bazında döküm (ilk 5), ilk 5 dışındaki numaralarla gece görüşmeleri. Her numara grubunun üstünde "Numara: … — N gece kaydı (A arama, S SMS) · toplam D sn" satırı bulunur; gece saatleri kırmızı (C00000), uzun görüşmeler sarı (FFF2CC) gösterilir.
 - Gövde metni iki yana yaslı (JUSTIFY), 11 punto, #666666.
 - Mahkeme adı ve rapor başlığı siyah ve büyük harf (rapor başlığı 12 punto); açıklama notları 8 punto, düz (italik değil).
 - Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü ve 4. Sonuç yeni sayfada başlar. Hat bölümü başlığı "numara · operatör" (tek dosyada numarasız, çok dosyada 3.x) her zaman yazılır. Künye tablosunda zemin yok, sütunlar %30/%70.

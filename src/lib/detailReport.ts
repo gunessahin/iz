@@ -1,0 +1,290 @@
+import {
+  AlignmentType,
+  BorderStyle,
+  Document,
+  HeadingLevel,
+  HeightRule,
+  Packer,
+  Paragraph,
+  Table,
+  TableLayoutType,
+  TableRow,
+  TextRun,
+  WidthType
+} from 'docx'
+import type { CaseInfo, CommunicationRecord, ExpertProfile } from '../types'
+import {
+  NIGHT_EXCLUDE_TOP,
+  fmtHour,
+  allCounterpartRows,
+  bulguCounts,
+  isNightRecord,
+  nightCounterpartRows,
+  type CounterpartRow,
+  type ReportCriteria
+} from './criteria'
+import { groupBySourceFile, groupHat } from './group'
+import { formatMsisdn } from './operator'
+import {
+  BODY_SIZE,
+  BORDER_COLOR,
+  HEAD_FILL,
+  NOTE_SIZE,
+  PAGE_TEXT_WIDTH,
+  TABLE_SIZE,
+  TEXT_COLOR,
+  caseDate,
+  cell,
+  fitColumns
+} from './simpleReport'
+import { fmtDate, fmtNumber, fmtRange, fmtTime } from './util'
+
+export interface DetailReportInput {
+  profile: ExpertProfile
+  caseInfo: CaseInfo
+  records: CommunicationRecord[]
+  timezone: 'UTC' | 'UTC+3'
+  criteria: ReportCriteria
+}
+
+const NIGHT_COLOR = 'C00000'
+const LONG_FILL = 'FFF2CC'
+const TOP_COUNT = 5
+const DETAIL_HEADERS = ['Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı']
+
+function typeLabel(record: CommunicationRecord): string {
+  if (record.type === 'VOICE') return 'Arama'
+  if (record.type === 'SMS') return 'SMS'
+  return 'Veri'
+}
+
+function para(text: string, opts: { size?: number; bold?: boolean; color?: string; after?: number } = {}): Paragraph {
+  return new Paragraph({
+    alignment: AlignmentType.BOTH,
+    spacing: { after: opts.after ?? 100, line: 276 },
+    children: [
+      new TextRun({ text, bold: opts.bold, size: opts.size ?? BODY_SIZE, color: opts.color ?? TEXT_COLOR })
+    ]
+  })
+}
+
+function sectionTitle(text: string, breakPage = false): Paragraph {
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_1,
+    pageBreakBefore: breakPage,
+    spacing: { before: 260, after: 100 },
+    children: [new TextRun({ text, bold: true, size: 22, color: '000000' })]
+  })
+}
+
+function subTitle(text: string): Paragraph {
+  return new Paragraph({
+    spacing: { before: 220, after: 60 },
+    children: [new TextRun({ text, bold: true, size: 20, color: '000000' })]
+  })
+}
+
+function groupTitle(text: string): Paragraph {
+  return new Paragraph({
+    spacing: { before: 200, after: 50 },
+    children: [new TextRun({ text, bold: true, size: 20, color: HEAD_FILL })]
+  })
+}
+
+function gridTable(
+  headers: string[],
+  rows: Array<Array<{ text: string; color?: string; fill?: string }>>
+): Table {
+  const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
+  const columnWidths = fitColumns(
+    headers,
+    rows.map((row) => row.map((item) => item.text))
+  )
+  const height = { value: 420, rule: HeightRule.ATLEAST }
+
+  return new Table({
+    layout: TableLayoutType.FIXED,
+    width: { size: PAGE_TEXT_WIDTH, type: WidthType.DXA },
+    columnWidths,
+    borders: {
+      top: border,
+      bottom: border,
+      left: border,
+      right: border,
+      insideHorizontal: border,
+      insideVertical: border
+    },
+    rows: [
+      new TableRow({
+        tableHeader: true,
+        height,
+        children: headers.map((header, index) =>
+          cell(header, { bold: true, size: TABLE_SIZE, width: columnWidths[index], color: '000000' })
+        )
+      }),
+      ...rows.map(
+        (row) =>
+          new TableRow({
+            height,
+            children: row.map((item, index) =>
+              cell(item.text, {
+                width: columnWidths[index],
+                size: TABLE_SIZE,
+                color: item.color ?? '000000',
+                shade: item.fill
+              })
+            )
+          })
+      )
+    ]
+  })
+}
+
+export async function generateDetailReportDocx(input: DetailReportInput): Promise<Blob> {
+  const { profile, caseInfo, records, timezone, criteria } = input
+  const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
+  const groups = groupBySourceFile(records)
+  const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
+
+  const detailRows = (list: CommunicationRecord[]): Array<Array<{ text: string; color?: string; fill?: string }>> =>
+    [...list]
+      .sort((a, b) => a.start.localeCompare(b.start))
+      .map((record) => {
+        const night = isNightRecord(record, criteria, tz)
+        const long = criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec
+        return [
+          { text: typeLabel(record) },
+          { text: fmtDate(record.start, tz) },
+          { text: fmtTime(record.start, tz), color: night ? NIGHT_COLOR : undefined },
+          { text: fmtNumber(record.durationSec), fill: long ? LONG_FILL : undefined },
+          { text: fmtRange(record.start, record.durationSec, tz) }
+        ]
+      })
+
+  const numberLine = (row: CounterpartRow): string =>
+    `Numara: ${formatMsisdn(row.number)} — ${fmtNumber(row.nightCount)} gece kaydı ` +
+    `(${fmtNumber(row.callCount)} arama, ${fmtNumber(row.smsCount)} SMS) · toplam ${fmtNumber(row.totalDuration)} sn`
+
+  const children: Array<Paragraph | Table> = [
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 180 },
+      children: [
+        new TextRun({
+          text: 'BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM',
+          bold: true,
+          size: 24,
+          color: '000000'
+        })
+      ]
+    }),
+    para(`Mahkeme: ${caseInfo.court || '—'} · Dosya No: ${caseInfo.fileNo || '—'}`, { after: 40 }),
+    para(`Bilirkişi: ${profile.fullName || '—'} · Rapor tarihi: ${reportDate}`, { after: 40 }),
+    para(
+      `Kriterler: Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
+        `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +
+        'Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.',
+      { size: NOTE_SIZE, after: 160 }
+    )
+  ]
+
+  groups.forEach((group, index) => {
+    const hat = groupHat(group)
+    const counts = bulguCounts(group.records, criteria, tz)
+    const counterparts = allCounterpartRows(group.records, criteria, tz)
+    const top = counterparts.slice(0, TOP_COUNT)
+    const busiest = new Set(counterparts.slice(0, NIGHT_EXCLUDE_TOP).map((row) => row.number))
+    const nightRows = nightCounterpartRows(group.records, criteria, tz).filter((row) => !busiest.has(row.number))
+
+    children.push(
+      sectionTitle(
+        `${index + 1} — Telefon: ${hat?.number ?? '—'} Operatör: ${hat?.operator ?? '—'}`,
+        index > 0
+      ),
+      para(`Dosya: ${group.name}`, { size: NOTE_SIZE, after: 120 }),
+      gridTable(
+        ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
+        [
+          [
+            { text: '1' },
+            { text: fmtNumber(counts.total) },
+            { text: fmtNumber(counts.voice) },
+            { text: fmtNumber(counts.sms) },
+            { text: fmtNumber(counts.data) },
+            { text: fmtNumber(counts.night) },
+            { text: fmtNumber(counts.long) }
+          ]
+        ]
+      ),
+      subTitle(`En Çok Konuşulan ${Math.min(TOP_COUNT, counterparts.length)} Numara`)
+    )
+
+    if (top.length) {
+      children.push(
+        gridTable(
+          ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son'],
+          top.map((row) => [
+            { text: formatMsisdn(row.number) },
+            { text: fmtNumber(row.callCount) },
+            { text: fmtNumber(row.smsCount) },
+            { text: fmtNumber(row.totalDuration) },
+            { text: fmtNumber(row.nightCount) },
+            { text: fmtNumber(row.longCount) },
+            { text: fmtDate(row.first, tz) },
+            { text: fmtDate(row.last, tz) }
+          ])
+        ),
+        subTitle(`Numara Bazında Döküm — İlk ${top.length}`)
+      )
+      for (const row of top) {
+        const list = group.records.filter((record) => (record.counterpart || '—') === row.number)
+        children.push(groupTitle(numberLine(row)), gridTable(DETAIL_HEADERS, detailRows(list)))
+      }
+    }
+
+    children.push(
+      subTitle('İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'),
+      para('Yalnızca gece saatlerine denk gelen kayıtlar; numaraya göre gruplandırılmıştır.', {
+        size: NOTE_SIZE,
+        after: 120
+      })
+    )
+
+    if (!nightRows.length) {
+      children.push(para('Gece görüşmesi bulunmuyor.', { size: NOTE_SIZE }))
+    }
+
+    for (const row of nightRows) {
+      const list = group.records.filter(
+        (record) => (record.counterpart || '—') === row.number && isNightRecord(record, criteria, tz)
+      )
+      children.push(groupTitle(numberLine(row)), gridTable(DETAIL_HEADERS, detailRows(list)))
+    }
+
+  })
+
+  const doc = new Document({
+    styles: {
+      default: {
+        document: { run: { font: 'Times New Roman', size: BODY_SIZE, color: TEXT_COLOR } }
+      },
+      paragraphStyles: [
+        {
+          id: 'Heading1',
+          name: 'Heading 1',
+          basedOn: 'Normal',
+          next: 'Normal',
+          quickFormat: true,
+          run: { font: 'Times New Roman', size: 26, bold: true, color: HEAD_FILL },
+          paragraph: { spacing: { before: 240, after: 100 }, outlineLevel: 0 }
+        }
+      ]
+    },
+    creator: profile.fullName || 'Bilirkişi',
+    title: 'Ayrıntılı Döküm',
+    description: 'Bilirkişi raporuna ilişkin ayrıntılı döküm',
+    sections: [{ children }]
+  })
+
+  return Packer.toBlob(doc)
+}

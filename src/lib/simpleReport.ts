@@ -44,7 +44,7 @@ export interface SimpleReportInput {
   heatmapImages?: Array<Uint8Array | undefined>
 }
 
-function caseDate(value: string): string {
+export function caseDate(value: string): string {
   if (!value) return '—'
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [year, month, day] = value.split('-')
@@ -63,12 +63,12 @@ function h(text: string, breakPage = false): Paragraph {
   })
 }
 
-const BODY_SIZE = 22
-const NOTE_SIZE = 16
-const HEAD_FILL = '1F4E78'
-const TEXT_COLOR = '666666'
-const TABLE_SIZE = 18
-const BORDER_COLOR = 'BFC8D2'
+export const BODY_SIZE = 22
+export const NOTE_SIZE = 16
+export const HEAD_FILL = '1F4E78'
+export const TEXT_COLOR = '666666'
+export const TABLE_SIZE = 18
+export const BORDER_COLOR = 'BFC8D2'
 
 function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Paragraph {
   return new Paragraph({
@@ -102,7 +102,7 @@ function bullet(text: string): Paragraph {
   })
 }
 
-function cell(
+export function cell(
   text: string,
   opts: {
     bold?: boolean
@@ -130,7 +130,7 @@ function cell(
   })
 }
 
-const PAGE_TEXT_WIDTH = 9026
+export const PAGE_TEXT_WIDTH = 9026
 
 const CELL_PADDING = 160
 
@@ -147,7 +147,7 @@ function textTwips(text: string, size = TABLE_SIZE / 2): number {
   return Math.ceil(em * size * 20)
 }
 
-function fitColumns(head: string[], body: string[][], flex?: number): number[] {
+export function fitColumns(head: string[], body: string[][], flex?: number): number[] {
   const needed = head.map(
     (header, column) =>
       Math.max(textTwips(header), ...body.map((row) => textTwips(row[column] || '')), 240) + CELL_PADDING

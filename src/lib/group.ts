@@ -6,15 +6,27 @@ export interface FileGroup {
   records: CommunicationRecord[]
 }
 
-export function groupLine(group: FileGroup, operator?: string): string {
+export interface GroupHat {
+  number: string
+  operator: string
+  extra: number
+}
+
+export function groupHat(group: FileGroup, operator?: string): GroupHat | null {
   const counts = new Map<string, number>()
   for (const record of group.records) {
     if (record.msisdn) counts.set(record.msisdn, (counts.get(record.msisdn) || 0) + 1)
   }
   const [main] = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  if (!main) return '—'
-  const label = `${formatMsisdn(main[0])} · ${operator || operatorOf(main[0])}`
-  return counts.size > 1 ? `${label} (+${counts.size - 1} hat)` : label
+  if (!main) return null
+  return { number: formatMsisdn(main[0]), operator: operator || operatorOf(main[0]), extra: counts.size - 1 }
+}
+
+export function groupLine(group: FileGroup, operator?: string): string {
+  const hat = groupHat(group, operator)
+  if (!hat) return '—'
+  const label = `${hat.number} · ${hat.operator}`
+  return hat.extra > 0 ? `${label} (+${hat.extra} hat)` : label
 }
 
 export function groupBySourceFile(records: CommunicationRecord[]): FileGroup[] {

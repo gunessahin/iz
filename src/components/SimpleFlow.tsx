@@ -5,6 +5,7 @@ import { extractPdf, ocrImage } from '../lib/pdf'
 import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
 import { generateSimpleReportDocx } from '../lib/simpleReport'
+import { generateDetailReportDocx } from '../lib/detailReport'
 import { MAX_TOP_COUNT, fmtHour, type ReportCriteria } from '../lib/criteria'
 import { groupBySourceFile } from '../lib/group'
 import { buildHeatmap } from '../lib/heatmap'
@@ -45,6 +46,9 @@ export function SimpleFlow(props: Props) {
   const [reportBusy, setReportBusy] = useState(false)
   const [reportDone, setReportDone] = useState('')
   const [reportError, setReportError] = useState('')
+  const [detailBusy, setDetailBusy] = useState(false)
+  const [detailDone, setDetailDone] = useState('')
+  const [detailError, setDetailError] = useState('')
 
   const countByFile = props.records.reduce<Record<string, number>>((totals, record) => {
     const name = record.sourceFile || 'Dosya'
@@ -157,6 +161,28 @@ export function SimpleFlow(props: Props) {
       setReportError(e instanceof Error ? e.message : 'Rapor üretilemedi.')
     } finally {
       setReportBusy(false)
+    }
+  }
+
+  async function downloadDetail() {
+    setDetailBusy(true)
+    setDetailError('')
+    setDetailDone('')
+    try {
+      const blob = await generateDetailReportDocx({
+        profile: props.profile,
+        caseInfo: props.caseInfo,
+        records: props.records,
+        timezone: props.timezone,
+        criteria: props.criteria
+      })
+      const safe = (props.caseInfo.fileNo || 'rapor').replace(/[^\w.-]+/g, '_')
+      downloadBlob(blob, `Ayrintili-Dokum-${safe}.docx`)
+      setDetailDone('Ayrıntılı döküm indirildi. Ana raporun eki olarak kullanabilirsiniz.')
+    } catch (e) {
+      setDetailError(e instanceof Error ? e.message : 'Ayrıntılı döküm üretilemedi.')
+    } finally {
+      setDetailBusy(false)
     }
   }
 
@@ -376,10 +402,13 @@ export function SimpleFlow(props: Props) {
         </Card>
       )}
 
-      <Card title="5. Raporu indir" hint="Bilirkişi raporu.">
+      <Card title="5. Raporu indir" hint="Bilirkişi raporu ve ek ayrıntılı döküm.">
         <div className="row">
           <button className="btn btn-accent btn-lg" onClick={() => void downloadReport()} disabled={!ready || reportBusy}>
             {reportBusy ? 'Rapor hazırlanıyor…' : 'Raporu indir (DOCX)'}
+          </button>
+          <button className="btn" onClick={() => void downloadDetail()} disabled={!ready || detailBusy}>
+            {detailBusy ? 'Döküm hazırlanıyor…' : 'Ayrıntılı döküm indir (DOCX)'}
           </button>
           <button className="btn" onClick={props.onOpenFindings} disabled={!props.records.length}>
             Bulguları gör
@@ -390,6 +419,8 @@ export function SimpleFlow(props: Props) {
         {!ready && <p className="small" style={{ marginTop: 8 }}>Rapor için ad soyad, sicil ve en az bir dosya gerekir.</p>}
         {reportError && <div style={{ marginTop: 10 }}><Notice kind="danger">{reportError}</Notice></div>}
         {reportDone && <div style={{ marginTop: 10 }}><Notice kind="info">{reportDone}</Notice></div>}
+        {detailError && <div style={{ marginTop: 10 }}><Notice kind="danger">{detailError}</Notice></div>}
+        {detailDone && <div style={{ marginTop: 10 }}><Notice kind="info">{detailDone}</Notice></div>}
       </Card>
 
       {props.evidence.length > 0 && (

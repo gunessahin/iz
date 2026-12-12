@@ -179,6 +179,44 @@ try {
     )
   }
 
+  await clickText(page, 'Ayrıntılı döküm indir')
+  let detail = ''
+  for (let i = 0; i < 60 && !detail; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const found = fs.readdirSync(downloadDir).find((f) => f.startsWith('Ayrintili-Dokum-') && f.endsWith('.docx'))
+    if (found) detail = path.join(downloadDir, found)
+  }
+  check('Ayrıntılı döküm indirildi', Boolean(detail), detail ? path.basename(detail) : 'yok')
+  if (detail) {
+    const zip = await JSZip.loadAsync(fs.readFileSync(detail))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    check('Döküm başlığı', text.includes('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM'))
+    check(
+      'Döküm künyesi',
+      text.includes('Mahkeme: Ankara 5. Asliye Hukuk Mahkemesi · Dosya No:') && text.includes('Rapor tarihi:')
+    )
+    check('Döküm kriter satırı', text.includes('Gece 01:00–05:00') && text.includes('Uzun &gt; 180 sn'))
+    check(
+      'Döküm hat başlığı',
+      /1 — Telefon: 0500 000 20 01 Operatör: Türk Telekom/.test(text) && text.includes('Dosya: ornek-veri.xlsx')
+    )
+    check(
+      'Döküm bölümleri',
+      [
+        'Toplam kayıt',
+        'En Çok Konuşulan',
+        'Numara Bazında Döküm — İlk',
+        'İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'
+      ].every((item) => text.includes(item))
+    )
+    check('Döküm gece kırmızı / uzun sarı', xml.includes('C00000') && xml.includes('FFF2CC'))
+    check(
+      'Döküm numara grubu satırı',
+      /Numara: 0500 000 30 01 — \d+ gece kaydı \(\d+ arama, \d+ SMS\) · toplam [\d.]+ sn/.test(text)
+    )
+  }
+
   await page.reload({ waitUntil: 'networkidle2' })
   const kept = await page.evaluate(() => {
     const field = [...document.querySelectorAll('label.field')]

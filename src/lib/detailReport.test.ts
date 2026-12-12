@@ -1,0 +1,170 @@
+import JSZip from 'jszip'
+import { describe, expect, it } from 'vitest'
+import type { CommunicationRecord } from '../types'
+import { DEFAULT_CRITERIA } from './criteria'
+import { generateDetailReportDocx } from './detailReport'
+
+function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
+  return {
+    id: part.start + (part.counterpart || '') + (part.type || ''),
+    msisdn: '05000000001',
+    counterpart: '05551112233',
+    direction: 'MO',
+    type: 'VOICE',
+    durationSec: 0,
+    cellId: '',
+    lac: '',
+    mcc: '286',
+    mnc: '01',
+    imei: '',
+    imsi: '',
+    ip: '',
+    port: '',
+    roaming: false,
+    sourceRow: 1,
+    ...part
+  }
+}
+
+const base = {
+  profile: { fullName: 'Örnek Bilirkişi', sicilNo: '1234', title: 'Bilgisayar Mühendisi', field: '', institution: '' },
+  caseInfo: {
+    court: 'Ankara 5. Asliye Hukuk Mahkemesi',
+    fileNo: '2026/123',
+    plaintiff: '',
+    plaintiffRep: '',
+    defendant: '',
+    defendantRep: '',
+    caseDate: '',
+    caseSubject: '',
+    assignmentDate: '',
+    deadline: '',
+    reportDate: '2026-12-12',
+    assignmentSubject: '',
+    material: ''
+  },
+  timezone: 'UTC+3' as const,
+  criteria: DEFAULT_CRITERIA
+}
+
+function readArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as ArrayBuffer)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsArrayBuffer(blob)
+  })
+}
+
+function decode(xml: string): string {
+  return xml
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+}
+
+async function docXml(blob: Blob): Promise<string> {
+  const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+  return (await zip.file('word/document.xml')?.async('string')) || ''
+}
+
+async function docText(blob: Blob): Promise<string> {
+  return decode((await docXml(blob)).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ')
+}
+
+const records = [
+  ...Array.from({ length: 5 }, (_, index) => [
+    rec({
+      start: '2026-12-01T08:00:00.000Z',
+      counterpart: `0555111000${index}`,
+      durationSec: 30,
+      sourceFile: 'a.xlsx'
+    }),
+    rec({
+      start: '2026-12-01T09:00:00.000Z',
+      counterpart: `0555111000${index}`,
+      durationSec: 60,
+      sourceFile: 'a.xlsx'
+    })
+  ]).flat(),
+  rec({
+    start: '2026-12-02T21:30:00.000Z',
+    counterpart: '05559998877',
+    durationSec: 200,
+    sourceFile: 'a.xlsx'
+  }),
+  rec({
+    start: '2026-12-02T23:10:00.000Z',
+    counterpart: '05559998877',
+    type: 'SMS',
+    sourceFile: 'a.xlsx'
+  })
+]
+
+describe('generateDetailReportDocx', () => {
+  it('başlık, künye ve kriter satırlarını yazar', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const text = await docText(blob)
+
+    expect(text).toContain('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM')
+    expect(text).toContain('Mahkeme: Ankara 5. Asliye Hukuk Mahkemesi · Dosya No: 2026/123')
+    expect(text).toContain('Bilirkişi: Örnek Bilirkişi · Rapor tarihi: 12.12.2026')
+    expect(text).toContain(
+      'Kriterler: Gece 22:00–07:00 · Uzun > 100 sn. Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.'
+    )
+  })
+
+  it('her dosya için telefon, operatör, dosya adı ve kayıt tablosunu yazar', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const text = await docText(blob)
+
+    expect(text).toMatch(/1 — Telefon: 0500 000 00 01 Operatör: \S+/)
+    expect(text).toContain('Dosya: a.xlsx')
+    for (const header of ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', 'Uzun (> 100 sn)']) {
+      expect(text).toContain(header)
+    }
+  })
+
+  it('en çok konuşulan 5 numarayı ve numara bazında dökümü sırayla verir', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const text = await docText(blob)
+    const order = [
+      'Toplam kayıt',
+      'En Çok Konuşulan 5 Numara',
+      'Numara Bazında Döküm — İlk 5',
+      'İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'
+    ].map((item) => text.indexOf(item))
+
+    expect(order.every((index) => index > -1)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(text).toContain('Numara: 0555 111 00 00 — 0 gece kaydı (2 arama, 0 SMS) · toplam 90 sn')
+  })
+
+  it('gece bölümünde ilk 5 dışındaki numaraların gece kayıtlarını gruplar', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const text = await docText(blob)
+    const night = text.slice(text.indexOf('İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'))
+
+    expect(night).toContain('Numara: 0555 999 88 77 — 2 gece kaydı (1 arama, 1 SMS) · toplam 200 sn')
+    expect(night).toContain('Yalnızca gece saatlerine denk gelen kayıtlar')
+    expect(night).not.toContain('0555 111 00 00')
+  })
+
+  it('gece saatini kırmızı, uzun görüşmeyi sarı ile işaretler', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const xml = await docXml(blob)
+
+    expect(xml).toMatch(/<w:color w:val="C00000"\/>[^]{0,80}00:30:00/)
+    expect(xml).toMatch(/<w:shd w:fill="FFF2CC"\/>[^]{0,400}>200</)
+    expect(xml).not.toMatch(/<w:color w:val="C00000"\/>[^]{0,80}11:00:00/)
+  })
+
+  it('dosya yoksa yalnızca başlık ve künye yazar', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records: [] })
+    const text = await docText(blob)
+
+    expect(text).toContain('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM')
+    expect(text).not.toContain('Telefon:')
+  })
+})
