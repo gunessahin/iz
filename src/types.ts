@@ -149,6 +149,7 @@ export interface AuditEntry {
 
 export interface ProjectSnapshot {
   version: number
+  operators?: Record<string, string>
   profile: ExpertProfile
   caseInfo: CaseInfo
   records: CommunicationRecord[]

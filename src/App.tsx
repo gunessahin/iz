@@ -75,6 +75,7 @@ export function App() {
   const [timezone, setTimezone] = useState<'UTC' | 'UTC+3'>(() => (localStorage.getItem(LS_TZ) === 'UTC' ? 'UTC' : 'UTC+3'))
   const [criteria, setCriteria] = useState<ReportCriteria>(() => readJson(LS_CRITERIA, DEFAULT_CRITERIA))
   const [records, setRecords] = useState<CommunicationRecord[]>([])
+  const [operators, setOperators] = useState<Record<string, string>>({})
   const [evidence, setEvidence] = useState<EvidenceMeta[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [lastSaved, setLastSaved] = useState('')
@@ -92,6 +93,7 @@ export function App() {
     setProfile(snap.profile || DEFAULT_PROFILE)
     setCaseInfo(snap.caseInfo || DEFAULT_CASE)
     setRecords(snap.records || [])
+    setOperators(snap.operators || {})
     setEvidence(snap.evidence || [])
     setAudit(snap.audit || [])
     setLastSaved(snap.savedAt || '')
@@ -146,6 +148,7 @@ export function App() {
     if (!projectId) return
     const snap: ProjectSnapshot = {
       version: 1,
+      operators,
       profile,
       caseInfo,
       records,
@@ -158,7 +161,7 @@ export function App() {
     }
     await saveProject(projectId, projectName, snap)
     setLastSaved(snap.savedAt)
-  }, [projectId, projectName, profile, caseInfo, records, evidence, audit])
+  }, [projectId, projectName, profile, caseInfo, records, evidence, audit, operators])
 
   useEffect(() => {
     if (!loaded) return
@@ -182,6 +185,7 @@ export function App() {
     localStorage.setItem('rapor.projectName', 'Yeni Dosya')
     setCaseInfo(DEFAULT_CASE)
     setRecords([])
+    setOperators({})
     setEvidence([])
     setAudit([])
     setLastSaved('')
@@ -210,6 +214,7 @@ export function App() {
     localStorage.setItem('rapor.projectName', 'Yeni Dosya')
     setCaseInfo(DEFAULT_CASE)
     setRecords([])
+    setOperators({})
     setEvidence([])
     setAudit([])
     setLastSaved('')
@@ -225,6 +230,7 @@ export function App() {
     setProfile(DEFAULT_PROFILE)
     setCaseInfo(DEFAULT_CASE)
     setRecords([])
+    setOperators({})
     setEvidence([])
     setAudit([])
     setLastSaved('')
@@ -312,6 +318,8 @@ export function App() {
               records={records}
               criteria={criteria}
               timezone={timezone}
+              operators={operators}
+              setOperator={(file, operator) => setOperators((prev) => ({ ...prev, [file]: operator }))}
               onBack={() => setNav('basla')}
             />
           )}

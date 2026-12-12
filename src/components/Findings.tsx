@@ -1,34 +1,160 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { CommunicationRecord } from '../types'
 import { summarize } from '../lib/analyze'
 import {
   LONGEST_CALL_COUNT,
-  NIGHT_EXCLUDE_TOP,
-  NIGHT_TOP_COUNT,
+  allCounterpartRows,
   bulguCounts,
   fmtHour,
+  isNightRecord,
   longestCallRows,
-  topCounterpartRows,
-  topNightRows,
+  nightCounterpartRows,
   type ReportCriteria
 } from '../lib/criteria'
 import { groupBySourceFile, groupLine } from '../lib/group'
-import { fmtDate, fmtDateTime, fmtDuration, fmtNumber } from '../lib/util'
+import { operatorOf } from '../lib/operator'
+import { fmtDateTime, fmtDuration, fmtNumber } from '../lib/util'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
+
+const TOP_TAB_COUNT = 5
+const ROW_PAGE = 200
+const OPERATORS = ['Turkcell', 'Vodafone', 'Türk Telekom', 'Diğer']
+
+type TabKey = 'records' | 'heat' | 'top' | 'topRecords' | 'night' | 'longest'
+
+const TABS: Array<{ key: TabKey; label: string }> = [
+  { key: 'records', label: 'Tüm kayıtlar' },
+  { key: 'heat', label: 'Isı haritası' },
+  { key: 'top', label: `En çok konuşulan ${TOP_TAB_COUNT} numara` },
+  { key: 'topRecords', label: `Bu ${TOP_TAB_COUNT} numaranın görüşmeleri` },
+  { key: 'night', label: 'Gece görüşmeleri' },
+  { key: 'longest', label: `En uzun ${LONGEST_CALL_COUNT} görüşme` }
+]
 
 interface Props {
   records: CommunicationRecord[]
   criteria: ReportCriteria
   timezone: 'UTC' | 'UTC+3'
+  operators: Record<string, string>
+  setOperator: (file: string, operator: string) => void
   onBack: () => void
+}
+
+const directionLabel = (record: CommunicationRecord) => (record.direction === 'MT' ? 'Gelen' : 'Giden')
+const typeLabel = (record: CommunicationRecord) =>
+  record.type === 'VOICE' ? 'Arama' : record.type === 'SMS' ? 'SMS' : 'Veri'
+
+function RecordList(props: {
+  rows: CommunicationRecord[]
+  criteria: ReportCriteria
+  timezone: 'UTC' | 'UTC+3'
+  visible: number
+  onMore: () => void
+  showNumber?: boolean
+  markNight?: boolean
+  markLong?: boolean
+  empty: string
+}) {
+  const tz = props.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
+  const shown = props.rows.slice(0, props.visible)
+
+  if (!props.rows.length) return <div className="empty">{props.empty}</div>
+
+  const headers = props.showNumber
+    ? ['Başlangıç', 'Numara', 'Yön', 'Tür', 'Süre (sn)']
+    : ['Başlangıç', 'Yön', 'Tür', 'Karşı taraf', 'Süre (sn)']
+
+  return (
+    <>
+      <div className="table-wrap">
+        <table className="data">
+          <thead>
+            <tr>{headers.map((header) => <th key={header}>{header}</th>)}</tr>
+          </thead>
+          <tbody>
+            {shown.map((record) => {
+              const time = fmtDateTime(record.start, tz)
+              const duration = fmtNumber(record.durationSec)
+              const night = props.markNight && isNightRecord(record, props.criteria, tz)
+              const long =
+                props.markLong &&
+                props.criteria.longCallSec > 0 &&
+                record.durationSec > props.criteria.longCallSec
+
+              const cells: ReactNode[] = [
+                night ? <span className="cell-night">{time}</span> : time,
+                ...(props.showNumber ? [record.counterpart || '—'] : []),
+                directionLabel(record),
+                typeLabel(record),
+                ...(props.showNumber ? [] : [record.counterpart || '—']),
+                long ? <span className="cell-long">{duration}</span> : duration
+              ]
+
+              return (
+                <tr key={record.id}>
+                  {cells.map((cell, index) => <td key={index}>{cell}</td>)}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="row" style={{ marginTop: 10 }}>
+        <span className="small">
+          {fmtNumber(Math.min(props.visible, props.rows.length))} / {fmtNumber(props.rows.length)} kayıt gösteriliyor
+        </span>
+        {props.rows.length > props.visible && (
+          <button className="btn btn-sm" onClick={props.onMore}>Daha fazla göster</button>
+        )}
+      </div>
+    </>
+  )
 }
 
 export function Findings(props: Props) {
   const tz = props.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const groups = groupBySourceFile(props.records)
+  const [fileIndex, setFileIndex] = useState(0)
+  const [tab, setTab] = useState<TabKey>('records')
+  const [visible, setVisible] = useState(ROW_PAGE)
+
+  useEffect(() => {
+    setVisible(ROW_PAGE)
+  }, [fileIndex, tab])
+
+  useEffect(() => {
+    if (fileIndex > groups.length - 1) setFileIndex(0)
+  }, [fileIndex, groups.length])
+
+  const group = groups[Math.min(fileIndex, Math.max(groups.length - 1, 0))]
   const summary = summarize(props.records)
 
-  if (!props.records.length) {
+  const data = useMemo(() => {
+    if (!group) return null
+    const criteria = props.criteria
+    const counterparts = allCounterpartRows(group.records, criteria, tz)
+    const topNumbers = counterparts.slice(0, TOP_TAB_COUNT)
+    const topSet = new Set(topNumbers.map((row) => row.number))
+    const nightNumbers = nightCounterpartRows(group.records, criteria, tz)
+    const nightSet = new Set(nightNumbers.map((row) => row.number))
+    const byStart = (a: CommunicationRecord, b: CommunicationRecord) => a.start.localeCompare(b.start)
+
+    return {
+      counts: bulguCounts(group.records, criteria, tz),
+      topNumbers,
+      topRecords: group.records.filter((record) => topSet.has(record.counterpart)).sort(byStart),
+      nightNumbers,
+      nightRecords: group.records
+        .filter((record) => nightSet.has(record.counterpart) && isNightRecord(record, criteria, tz))
+        .sort(byStart),
+      records: [...group.records].sort(byStart),
+      longest: longestCallRows(group.records)
+    }
+  }, [group, props.criteria, tz])
+
+  if (!props.records.length || !group || !data) {
     return (
       <Card title="Bulgular" hint="Yüklediğiniz dosyaların analizi burada görünür.">
         <Notice kind="info">
@@ -39,11 +165,16 @@ export function Findings(props: Props) {
     )
   }
 
+  const autoOperator = operatorOf(group.records.find((record) => record.msisdn)?.msisdn || '')
+  const chosen = props.operators[group.name] || ''
+  const fileSummary = summarize(group.records)
+
   return (
     <div className="grid">
       <Notice kind="info">
-        Bu sayfa yalnızca gösterim içindir; rapor indirmek için <button className="link" onClick={props.onBack}>Başla</button> ekranını kullanın.
-        Saatler {props.timezone === 'UTC+3' ? 'Türkiye saatine' : 'UTC saatine'} göredir.
+        Bu sayfa yalnızca gösterim içindir; rapor indirmek için{' '}
+        <button className="link" onClick={props.onBack}>Başla</button> ekranını kullanın. Saatler{' '}
+        {props.timezone === 'UTC+3' ? 'Türkiye saatine' : 'UTC saatine'} göredir.
       </Notice>
 
       {groups.length > 1 && (
@@ -62,86 +193,185 @@ export function Findings(props: Props) {
         </Card>
       )}
 
-      {groups.map((group, index) => {
-        const counts = bulguCounts(group.records, props.criteria, tz)
-        const fileSummary = summarize(group.records)
-        const counterpartRows = topCounterpartRows(group.records, props.criteria, tz)
-        const nightRows = topNightRows(group.records, props.criteria, tz)
-        const longestRows = longestCallRows(group.records)
-
-        return (
-          <Card
-            key={group.name}
-            title={`${groups.length > 1 ? `${index + 1}. ` : ''}${groupLine(group)}`}
-            hint={`Kaynak dosya: ${group.name}`}
+      <div className="tabs" role="tablist" aria-label="Dosyalar">
+        {groups.map((item, index) => (
+          <button
+            key={item.name}
+            role="tab"
+            aria-selected={index === fileIndex}
+            className={`tab${index === fileIndex ? ' active' : ''}`}
+            onClick={() => setFileIndex(index)}
           >
-            <DataTable
-              headers={['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`]}
-              rows={[[
-                fmtNumber(counts.total),
-                fmtNumber(counts.voice),
-                fmtNumber(counts.sms),
-                fmtNumber(counts.data),
-                fmtNumber(counts.night),
-                fmtNumber(counts.long)
-              ]]}
-            />
-            <p className="small" style={{ margin: '10px 0 0' }}>
-              Gece: {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığındaki arama ve SMS sayısı.
-              Uzun: süresi {fmtDuration(props.criteria.longCallSec)} değerini aşan sesli arama sayısı.
-              Tarih aralığı {fileSummary.first ? fmtDateTime(fileSummary.first, tz) : '—'} –{' '}
-              {fileSummary.last ? fmtDateTime(fileSummary.last, tz) : '—'}; toplam süre {fmtDuration(fileSummary.totalDuration)};
-              giden/gelen {fmtNumber(fileSummary.mo)}/{fmtNumber(fileSummary.mt)}.
+            {groups.length > 1 ? `${index + 1}. ` : ''}
+            {groupLine(item, props.operators[item.name] || undefined)}
+          </button>
+        ))}
+      </div>
+
+      <Card
+        title={groupLine(group, chosen || undefined)}
+        hint={`Kaynak dosya: ${group.name}`}
+        actions={
+          <label className="row" style={{ gap: 8 }}>
+            <span className="small">Operatör</span>
+            <select
+              className="input"
+              style={{ width: 'auto' }}
+              value={chosen}
+              onChange={(event) => props.setOperator(group.name, event.target.value)}
+            >
+              <option value="">Otomatik ({autoOperator})</option>
+              {OPERATORS.map((operator) => (
+                <option key={operator} value={operator}>{operator}</option>
+              ))}
+            </select>
+          </label>
+        }
+      >
+        <p className="small" style={{ margin: '0 0 12px' }}>
+          Numara taşıma nedeniyle operatör değişebilir; listeden seçerek düzeltebilirsiniz.
+          Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)}, uzun görüşme eşiği{' '}
+          {fmtDuration(props.criteria.longCallSec)}.
+        </p>
+
+        <div className="tabs subtabs" role="tablist" aria-label="Analiz sekmeleri">
+          {TABS.map((item) => (
+            <button
+              key={item.key}
+              role="tab"
+              aria-selected={tab === item.key}
+              className={`tab${tab === item.key ? ' active' : ''}`}
+              onClick={() => setTab(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'records' && (
+          <>
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              Dosyadaki tüm kayıtlar (en eskiden yeniye). Tarih aralığı{' '}
+              {fileSummary.first ? fmtDateTime(fileSummary.first, tz) : '—'} –{' '}
+              {fileSummary.last ? fmtDateTime(fileSummary.last, tz) : '—'}.
             </p>
+            <RecordList
+              rows={data.records}
+              criteria={props.criteria}
+              timezone={props.timezone}
+              visible={visible}
+              onMore={() => setVisible((value) => value + ROW_PAGE)}
+              empty="Bu dosyada kayıt yok."
+            />
+          </>
+        )}
 
+        {tab === 'heat' && (
+          <>
             <Heatmap records={group.records} timezone={props.timezone} />
+            <p className="small" style={{ marginTop: 10 }}>
+              Koyu hücre, o gün ve saatte daha çok arama yapıldığını gösterir. Gece{' '}
+              {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığındaki yoğunluk bu
+              tabloda da görünür.
+            </p>
+          </>
+        )}
 
-            <h3 style={{ marginTop: 22 }}>En çok görüşülen numaralar</h3>
-            <p className="small" style={{ margin: '0 0 8px' }}>
-              En sık görüşülen {fmtNumber(props.criteria.topCount)} numara · gece {fmtHour(props.criteria.nightStart)}–
-              {fmtHour(props.criteria.nightEnd)} · uzun görüşme eşiği {fmtDuration(props.criteria.longCallSec)} üzeri.
+        {tab === 'top' && (
+          <>
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              En çok görüşülen {TOP_TAB_COUNT} numara (arama sayısına göre).
             </p>
             <DataTable
               headers={['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son']}
-              rows={counterpartRows.map((row) => [
+              rows={data.topNumbers.map((row) => [
                 row.number,
                 fmtNumber(row.callCount),
                 fmtNumber(row.smsCount),
                 fmtNumber(row.totalDuration),
                 fmtNumber(row.nightCount),
                 fmtNumber(row.longCount),
-                fmtDate(row.first, tz),
-                fmtDate(row.last, tz)
+                fmtDateTime(row.first, tz).slice(0, 10),
+                fmtDateTime(row.last, tz).slice(0, 10)
               ])}
+              empty="Karşı taraf numarası bulunmuyor."
             />
+          </>
+        )}
 
-            <h3 style={{ marginTop: 22 }}>Gece görüşmeleri (ilk 5 numara hariç)</h3>
-            <p className="small" style={{ margin: '0 0 8px' }}>
-              Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre
-              sıralanan numaralar (en fazla {fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk {fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç).
+        {tab === 'topRecords' && (
+          <>
+            <p className="small" style={{ margin: '0 0 6px' }}>
+              Yukarıdaki {TOP_TAB_COUNT} numarayla yapılan tüm görüşmeler.
+            </p>
+            <p className="legend">
+              <span className="cell-night">Kırmızı saat</span> gece görüşmesi ·{' '}
+              <span className="cell-long">Sarı süre</span> {fmtNumber(props.criteria.longCallSec)} sn üzeri
+            </p>
+            <RecordList
+              rows={data.topRecords}
+              criteria={props.criteria}
+              timezone={props.timezone}
+              visible={visible}
+              onMore={() => setVisible((value) => value + ROW_PAGE)}
+              showNumber
+              markNight
+              markLong
+              empty={`Bu ${TOP_TAB_COUNT} numarayla görüşme bulunmuyor.`}
+            />
+          </>
+        )}
+
+        {tab === 'night' && (
+          <>
+            <h3>Gece görüşmesi yapılan numaralar</h3>
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığında arama veya SMS
+              olan numaralar (gece görüşme sayısına göre).
             </p>
             <DataTable
-              headers={['Numara', 'Arama', 'SMS', 'Toplam sn']}
-              rows={nightRows.map((row) => [
+              headers={['Numara', 'Gece arama', 'Gece SMS', 'Gece toplam sn']}
+              rows={data.nightNumbers.map((row) => [
                 row.number,
                 fmtNumber(row.callCount),
                 fmtNumber(row.smsCount),
                 fmtNumber(row.totalDuration)
               ])}
-              empty="İlk 5 numara dışında gece görüşmesi bulunmuyor."
+              empty="Gece görüşmesi bulunmuyor."
             />
 
-            <h3 style={{ marginTop: 22 }}>En çok konuşma süresi olan 10 kayıt</h3>
-            <p className="small" style={{ margin: '0 0 8px' }}>
-              Konuşma süresine göre en uzun {fmtNumber(Math.min(LONGEST_CALL_COUNT, longestRows.length))} sesli arama.
+            <h3 style={{ marginTop: 22 }}>Bu numaraların gece görüşmeleri</h3>
+            <p className="small" style={{ margin: '0 0 10px' }}>Yalnızca gece saatine düşen kayıtlar.</p>
+            <RecordList
+              rows={data.nightRecords}
+              criteria={props.criteria}
+              timezone={props.timezone}
+              visible={visible}
+              onMore={() => setVisible((value) => value + ROW_PAGE)}
+              showNumber
+              markNight
+              empty="Gece görüşmesi bulunmuyor."
+            />
+          </>
+        )}
+
+        {tab === 'longest' && (
+          <>
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              Konuşma süresine göre en uzun {Math.min(LONGEST_CALL_COUNT, data.longest.length)} sesli arama.
             </p>
             <DataTable
               headers={['Numara', 'Başlangıç', 'Süre (sn)']}
-              rows={longestRows.map((row) => [row.number || '—', fmtDateTime(row.start, tz), fmtNumber(row.durationSec)])}
+              rows={data.longest.map((row) => [
+                row.number || '—',
+                fmtDateTime(row.start, tz),
+                fmtNumber(row.durationSec)
+              ])}
+              empty="Sesli arama bulunmuyor."
             />
-          </Card>
-        )
-      })}
+          </>
+        )}
+      </Card>
     </div>
   )
 }

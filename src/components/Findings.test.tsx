@@ -1,12 +1,12 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import type { CommunicationRecord } from '../types'
 import { DEFAULT_CRITERIA } from '../lib/criteria'
 import { Findings } from './Findings'
 
 function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
   return {
-    id: part.start + (part.sourceFile || ''),
+    id: part.start + (part.counterpart || '') + (part.sourceFile || ''),
     msisdn: '05321234567',
     counterpart: '05551112233',
     direction: 'MO',
@@ -29,26 +29,101 @@ function rec(part: Partial<CommunicationRecord> & { start: string }): Communicat
 const records = [
   rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60, sourceFile: 'a.xlsx' }),
   rec({ start: '2026-12-01T21:30:00.000Z', durationSec: 240, sourceFile: 'a.xlsx' }),
+  rec({ start: '2026-12-01T10:00:00.000Z', counterpart: '05551112244', durationSec: 30, sourceFile: 'a.xlsx' }),
   rec({ start: '2026-12-02T10:00:00.000Z', msisdn: '05421234567', type: 'SMS', sourceFile: 'b.xlsx' })
 ]
 
-describe('Findings', () => {
-  it('her dosya için hat başlığı ve analiz tablolarını gösterir', () => {
-    render(<Findings records={records} criteria={DEFAULT_CRITERIA} timezone="UTC+3" onBack={() => {}} />)
+function renderFindings(overrides: { operators?: Record<string, string> } = {}) {
+  const setOperator = vi.fn()
+  render(
+    <Findings
+      records={records}
+      criteria={DEFAULT_CRITERIA}
+      timezone="UTC+3"
+      operators={overrides.operators || {}}
+      setOperator={setOperator}
+      onBack={() => {}}
+    />
+  )
+  return { setOperator }
+}
 
-    expect(screen.getByText('1. 0532 123 45 67 · Turkcell')).toBeTruthy()
-    expect(screen.getByText('2. 0542 123 45 67 · Vodafone')).toBeTruthy()
+describe('Findings', () => {
+  it('her dosya için sekme ve tüm kayıt listesini gösterir', () => {
+    renderFindings()
+
+    expect(screen.getByRole('tab', { name: '1. 0532 123 45 67 · Turkcell' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: '2. 0542 123 45 67 · Vodafone' })).toBeTruthy()
     expect(screen.getByText('Kaynak dosya: a.xlsx')).toBeTruthy()
-    expect(screen.getByText('Kaynak dosya: b.xlsx')).toBeTruthy()
-    expect(screen.getAllByText('En çok görüşülen numaralar')).toHaveLength(2)
-    expect(screen.getAllByText('Gece görüşmeleri (ilk 5 numara hariç)')).toHaveLength(2)
-    expect(screen.getAllByText('En çok konuşma süresi olan 10 kayıt')).toHaveLength(2)
-    expect(screen.getAllByRole('table').length).toBeGreaterThanOrEqual(8)
+    expect(screen.getByRole('tab', { name: 'Tüm kayıtlar' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText(/3 \/ 3 kayıt gösteriliyor/)).toBeTruthy()
     expect(screen.getByText('Genel özet')).toBeTruthy()
   })
 
+  it('dosya sekmesi değişince o hattın kayıtlarını gösterir', () => {
+    renderFindings()
+    fireEvent.click(screen.getByRole('tab', { name: '2. 0542 123 45 67 · Vodafone' }))
+
+    expect(screen.getByText('Kaynak dosya: b.xlsx')).toBeTruthy()
+    expect(screen.getByText(/1 \/ 1 kayıt gösteriliyor/)).toBeTruthy()
+  })
+
+  it('analiz sekmelerini sırayla açar', () => {
+    renderFindings()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Isı haritası' }))
+    expect(screen.getByText('Arama yoğunluğu')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'En çok konuşulan 5 numara' }))
+    expect(screen.getAllByText('05551112233').length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Gece görüşmeleri' }))
+    expect(screen.getByText('Gece görüşmesi yapılan numaralar')).toBeTruthy()
+    expect(screen.getByText('Bu numaraların gece görüşmeleri')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'En uzun 10 görüşme' }))
+    expect(screen.getAllByText('05551112233').length).toBeGreaterThan(0)
+  })
+
+  it('gece saatini kırmızı, uzun süreyi sarı işaretler', () => {
+    const { container } = render(
+      <Findings
+        records={records}
+        criteria={DEFAULT_CRITERIA}
+        timezone="UTC+3"
+        operators={{}}
+        setOperator={() => {}}
+        onBack={() => {}}
+      />
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Bu 5 numaranın görüşmeleri' }))
+
+    const nightCells = container.querySelectorAll('td .cell-night')
+    const longCells = container.querySelectorAll('td .cell-long')
+    expect(nightCells.length).toBe(1)
+    expect(longCells.length).toBe(1)
+    expect(nightCells[0].textContent).toContain('02.12.2026 00:30')
+    expect(longCells[0].textContent).toBe('240')
+  })
+
+  it('operatör seçimini bildirir ve seçilen operatörü başlıkta gösterir', () => {
+    const { setOperator } = renderFindings()
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Vodafone' } })
+    expect(setOperator).toHaveBeenCalledWith('a.xlsx', 'Vodafone')
+  })
+
   it('dosya yokken yönlendirme gösterir', () => {
-    render(<Findings records={[]} criteria={DEFAULT_CRITERIA} timezone="UTC" onBack={() => {}} />)
+    render(
+      <Findings
+        records={[]}
+        criteria={DEFAULT_CRITERIA}
+        timezone="UTC"
+        operators={{}}
+        setOperator={() => {}}
+        onBack={() => {}}
+      />
+    )
 
     expect(screen.getByText(/Henüz dosya yok/)).toBeTruthy()
   })

@@ -192,23 +192,61 @@ try {
   await multi.evaluate(() =>
     [...document.querySelectorAll('nav button')].find((b) => b.textContent.includes('Bulgular')).click()
   )
-  await multi.waitForFunction(() => document.body.innerText.includes('En çok konuşma süresi olan 10 kayıt'), {
+  await multi.waitForFunction(() => document.body.innerText.includes('En çok konuşulan 5 numara'), {
     timeout: 30000
   })
   const findings = await multi.evaluate(() => ({
-    headings: [...document.querySelectorAll('.card h2')].map((h) => h.textContent || ''),
-    tables: document.querySelectorAll('table.data').length,
-    heatmaps: document.querySelectorAll('.heatmap-grid').length,
-    sections: [...document.querySelectorAll('h3')].filter((h) => h.textContent === 'En çok görüşülen numaralar').length
+    tabs: [...document.querySelectorAll('.tabs .tab')].map((t) => t.textContent || ''),
+    selected: document.querySelectorAll('.tabs .tab[aria-selected="true"]').length,
+    rows: document.querySelectorAll('table.data tbody tr').length
   }))
   check(
-    'Bulgular sayfasında iki hat başlığı',
-    findings.headings.some((h) => h.includes('1. 0500 000 20 01 · Türk Telekom')) &&
-      findings.headings.some((h) => h.includes('2. 0500 000 20 01 · Türk Telekom'))
+    'Bulgular: her dosya için sekme',
+    findings.tabs.filter((t) => t.startsWith('1. ') || t.startsWith('2. ')).length === 2
   )
   check(
-    'Bulgular sayfasında analiz tabloları ve ısı haritaları',
-    findings.tables >= 6 && findings.heatmaps === 2 && findings.sections === 2
+    'Bulgular: alt sekmeler ve tüm kayıt listesi',
+    ['Tüm kayıtlar', 'Isı haritası', 'En çok konuşulan 5 numara', 'Bu 5 numaranın görüşmeleri', 'Gece görüşmeleri', 'En uzun 10 görüşme']
+      .every((label) => findings.tabs.includes(label)) && findings.rows > 0 && findings.selected === 2
+  )
+  const clickTab = (label) =>
+    multi.evaluate((text) => {
+      const tab = [...document.querySelectorAll('.tabs.subtabs .tab')].find((t) => t.textContent === text)
+      if (tab) tab.click()
+      return Boolean(tab)
+    }, label)
+  check('Bulgular: ısı haritası sekmesi', (await clickTab('Isı haritası')) &&
+    (await multi.waitForFunction(() => document.querySelectorAll('.heatmap-grid').length === 1, { timeout: 15000 }).then(() => true)))
+  await clickTab('Bu 5 numaranın görüşmeleri')
+  const marked = await multi.evaluate(() => ({
+    night: document.querySelectorAll('td .cell-night').length,
+    long: document.querySelectorAll('td .cell-long').length
+  }))
+  check('Bulgular: gece kırmızı, uzun sarı', marked.night > 0 && marked.long > 0)
+  await clickTab('Gece görüşmeleri')
+  check(
+    'Bulgular: gece sekmesi',
+    await multi.evaluate(() => document.body.innerText.includes('Gece görüşmesi yapılan numaralar'))
+  )
+  await clickTab('En uzun 10 görüşme')
+  check(
+    'Bulgular: en uzun görüşme sekmesi',
+    await multi.evaluate(() => document.body.innerText.includes('Süre (sn)'))
+  )
+  const operatorChanged = await multi.evaluate(() => {
+    const select = document.querySelector('.card select')
+    if (!select) return false
+    select.value = 'Vodafone'
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    return true
+  })
+  check(
+    'Bulgular: operatör seçimi başlığa yansıyor',
+    operatorChanged &&
+      (await multi
+        .waitForFunction(() => document.body.innerText.includes('· Vodafone'), { timeout: 10000 })
+        .then(() => true)
+        .catch(() => false))
   )
   await multi.browserContext().close()
 

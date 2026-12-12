@@ -157,6 +157,41 @@ function sortedCounterparts(
   )
 }
 
+export function allCounterpartRows(
+  records: CommunicationRecord[],
+  criteria: ReportCriteria,
+  timeZone: string
+): CounterpartRow[] {
+  return sortedCounterparts(records, criteria, timeZone)
+}
+
+export function nightCounterpartRows(
+  records: CommunicationRecord[],
+  criteria: ReportCriteria,
+  timeZone: string
+): CounterpartRow[] {
+  return aggregateCounterparts(records, criteria, timeZone)
+    .filter((row) => row.nightCount > 0)
+    .sort(
+      (a, b) =>
+        b.nightCount - a.nightCount ||
+        b.callCount - a.callCount ||
+        b.totalDuration - a.totalDuration ||
+        a.number.localeCompare(b.number)
+    )
+}
+
+export function isNightRecord(
+  record: CommunicationRecord,
+  criteria: ReportCriteria,
+  timeZone: string
+): boolean {
+  return (
+    (record.type === 'VOICE' || record.type === 'SMS') &&
+    isNight(hourInZone(record.start, timeZone), criteria.nightStart, criteria.nightEnd)
+  )
+}
+
 export function topCounterpartRows(
   records: CommunicationRecord[],
   criteria: ReportCriteria,
@@ -175,14 +210,7 @@ export function topNightRows(
       .slice(0, NIGHT_EXCLUDE_TOP)
       .map((row) => row.number)
   )
-  return aggregateCounterparts(records, criteria, timeZone)
-    .filter((row) => row.nightCount > 0 && !listed.has(row.number))
-    .sort(
-      (a, b) =>
-        b.nightCount - a.nightCount ||
-        b.callCount - a.callCount ||
-        b.totalDuration - a.totalDuration ||
-        a.number.localeCompare(b.number)
-    )
+  return nightCounterpartRows(records, criteria, timeZone)
+    .filter((row) => !listed.has(row.number))
     .slice(0, NIGHT_TOP_COUNT)
 }

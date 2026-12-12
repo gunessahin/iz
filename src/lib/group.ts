@@ -6,14 +6,14 @@ export interface FileGroup {
   records: CommunicationRecord[]
 }
 
-export function groupLine(group: FileGroup): string {
+export function groupLine(group: FileGroup, operator?: string): string {
   const counts = new Map<string, number>()
   for (const record of group.records) {
     if (record.msisdn) counts.set(record.msisdn, (counts.get(record.msisdn) || 0) + 1)
   }
   const [main] = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
   if (!main) return '—'
-  const label = `${formatMsisdn(main[0])} · ${operatorOf(main[0])}`
+  const label = `${formatMsisdn(main[0])} · ${operator || operatorOf(main[0])}`
   return counts.size > 1 ? `${label} (+${counts.size - 1} hat)` : label
 }
 
