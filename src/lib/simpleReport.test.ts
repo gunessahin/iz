@@ -123,6 +123,22 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).not.toContain('TEKNİK İNCELEME RAPORU')
   })
 
+  it('rapor başlığını 12 punto yazar ve her numaralı bölümü yeni sayfada başlatır', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z' })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    expect(xml).toMatch(/<w:sz w:val="24"\/><w:szCs w:val="24"\/><\/w:rPr><w:t xml:space="preserve">BİLİRKİŞİ RAPORU/)
+    expect(xml.match(/<w:pageBreakBefore\/>/g)?.length).toBe(4)
+    for (const heading of ['1. Görevlendirme Konusu', '2. İnceleme Materyali', '3. Bulgular', '4. Sonuç']) {
+      expect(xml).toMatch(new RegExp(`<w:pageBreakBefore/>[^]{0,200}${heading.replace('.', '\\.')}`))
+    }
+  })
+
   it('künye tablosunda zemin yok, sütunlar 30/70, yazı siyah', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,

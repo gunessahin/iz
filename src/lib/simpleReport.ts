@@ -57,6 +57,7 @@ function caseDate(value: string): string {
 function h(text: string): Paragraph {
   return new Paragraph({
     heading: HeadingLevel.HEADING_1,
+    pageBreakBefore: true,
     spacing: { before: 240, after: 100 },
     children: [new TextRun({ text, bold: true, size: 22, color: '000000' })]
   })
@@ -277,7 +278,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 220 },
-      children: [new TextRun({ text: 'BİLİRKİŞİ RAPORU', bold: true, size: 32, color: '000000' })]
+      children: [new TextRun({ text: 'BİLİRKİŞİ RAPORU', bold: true, size: 24, color: '000000' })]
     }),
     table(
       [],
