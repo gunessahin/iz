@@ -61,6 +61,13 @@ try {
   await upload(page, 'public/samples/ornek-veri.xlsx')
   await page.waitForFunction(() => document.body.innerText.includes('380 kayıt alındı'), { timeout: 30000 })
   check('Excel otomatik alındı', true, '380 kayıt')
+  check(
+    'Ekranda ısı haritası',
+    await page.evaluate(() => {
+      const grid = document.querySelector('.heatmap-grid')
+      return Boolean(grid && grid.querySelectorAll('tbody tr').length === 7 && grid.querySelectorAll('td').length === 168)
+    })
+  )
 
   await setField(page, 'En sık görüşülen numara sayısı', '5')
   await setField(page, 'Uzun görüşme eşiği (saniye)', '180')
@@ -92,6 +99,7 @@ try {
     check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
     check('Rapor gece tablosu (tek numara ilk tabloda)', !text.includes('Gece görüşmesi en çok olan numaralar'))
     check('Rapor en uzun görüşmeler tablosu', text.includes('En uzun süren görüşmeler') && text.includes('Başlangıç zamanı'))
+    check('Rapor ısı haritası', text.includes('Arama yoğunluğu (gün × saat)') && text.includes('Pazartesi'))
   }
 
   await page.reload({ waitUntil: 'networkidle2' })

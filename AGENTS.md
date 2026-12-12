@@ -31,6 +31,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - `src/lib/import.ts` / `src/lib/parseTable.ts` — dosya okuma ve normalizasyon
 - `src/lib/textTable.ts` / `src/lib/pdf.ts` — PDF metni ve OCR
 - `src/lib/simpleReport.ts` — kısa DOCX raporu
+- `src/lib/heatmap.ts` / `src/components/Heatmap.tsx` — gün × saat arama yoğunluğu
 - `src/lib/criteria.ts` — rapor ölçütleri (numara sayısı, gece aralığı, uzun görüşme eşiği)
 - `src/lib/cryptoShim.ts` — şifreli Excel için tarayıcı kripto köprüsü
 - `src/lib/db.ts` — cihaz içi dosya arşivi

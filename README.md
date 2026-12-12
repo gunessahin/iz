@@ -6,7 +6,8 @@ Bilirkişinin dosyasını bırakıp kısa bir teknik inceleme raporu indirmesini
 - **Dosya türleri:** Excel (.xlsx/.xls), CSV, PDF, görsel (OCR).
 - **Otomatik:** dosya okunur, kayıtlar alınır; sütun eşleme ekranı yoktur.
 - **Şifreli Excel:** parola bir kez sorulur, saklanmaz.
-- **Ölçütler:** listelenecek numara sayısı, gece saat aralığı ve uzun görüşme eşiği seçilir; rapora numara özeti tablosu eklenir.
+- **Ölçütler:** listelenecek numara sayısı, gece saat aralığı ve uzun görüşme eşiği seçilir; rapora numara özeti, gece görüşmesi ve en uzun görüşme tabloları eklenir.
+- **Isı haritası:** sesli aramaların gün ve saate göre yoğunluğu ekranda ve raporda gösterilir.
 - **Rapor:** kısa DOCX; bilirkişinin adı ve sicili ile üretilir.
 - **Gizlilik:** veriler yalnızca cihazda tutulur; sunucu, telemetri ve uzak API yoktur.
 - **Çevrimdışı:** ilk açılıştan sonra internet olmadan çalışır.

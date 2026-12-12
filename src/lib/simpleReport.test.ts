@@ -145,6 +145,33 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(longest).toContain('01.12.2026 13:00:00')
   })
 
+  it('gün ve saat bazında arama yoğunluğu ısı haritası ekler', async () => {
+    const records = [
+      rec({ start: '2026-11-30T07:00:00.000Z' }),
+      rec({ start: '2026-11-30T07:30:00.000Z' }),
+      rec({ start: '2026-12-01T09:00:00.000Z' }),
+      rec({ start: '2026-12-01T09:30:00.000Z', type: 'SMS' })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+
+    expect(text).toContain('Arama yoğunluğu (gün × saat)')
+    expect(text).toContain('Pazartesi')
+    expect(text).toContain('Salı')
+    expect(text).toContain('23')
+    expect(xml).toContain('3C6187')
+    expect(xml).toContain('B6CDE4')
+
+    const grid = [...xml.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>/g)]
+      .map((m) => [...m[0].matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)])
+      .find((rows) => rows.length === 8)
+    expect(grid).toBeDefined()
+    const headerCells = [...grid![0][0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)]
+    expect(headerCells).toHaveLength(25)
+  })
+
   it('seçilen ölçütleri tabloya uygular', async () => {
     const records = [
       rec({ counterpart: '05551110001', start: '2026-12-01T20:00:00.000Z', durationSec: 60 }),

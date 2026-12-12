@@ -1,4 +1,4 @@
-import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
+import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableLayoutType, TableRow, TextRun, WidthType } from 'docx'
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize } from './analyze'
 import {
@@ -11,6 +11,7 @@ import {
   type CounterpartRow,
   type ReportCriteria
 } from './criteria'
+import { DAY_LABELS, HEAT_FILLS, buildHeatmap, heatLevel, type HeatmapData } from './heatmap'
 import { fmtDateTime, fmtDuration, fmtNumber } from './util'
 
 export interface SimpleReportInput {
@@ -54,6 +55,47 @@ function table(headers: string[], rows: string[][], widths?: number[], size?: nu
         children: headers.map((header, i) => cell(header, { bold: true, width: widths?.[i], shade: 'E8EEF6', size }))
       }),
       ...rows.map((row) => new TableRow({ children: row.map((value, i) => cell(value, { width: widths?.[i], size })) }))
+    ]
+  })
+}
+
+function heatmapTable(data: HeatmapData): Table {
+  const hourWidth = 92 / 24
+  const heatCell = (text: string, level: number): TableCell =>
+    new TableCell({
+      width: { size: hourWidth, type: WidthType.PERCENTAGE },
+      shading: { fill: HEAT_FILLS[level] },
+      children: [
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [new TextRun({ text, size: 12, color: level >= 3 ? 'FFFFFF' : '1B2430' })]
+        })
+      ]
+    })
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    layout: TableLayoutType.FIXED,
+    margins: { left: 20, right: 20, top: 0, bottom: 0 },
+    rows: [
+      new TableRow({
+        tableHeader: true,
+        children: [
+          cell('Gün', { bold: true, width: 8, shade: 'E8EEF6', size: 12 }),
+          ...Array.from({ length: 24 }, (_, hour) =>
+            cell(String(hour).padStart(2, '0'), { bold: true, width: hourWidth, shade: 'E8EEF6', size: 12 })
+          )
+        ]
+      }),
+      ...DAY_LABELS.map(
+        (label, day) =>
+          new TableRow({
+            children: [
+              cell(label, { bold: true, width: 8, size: 12 }),
+              ...data.counts[day].map((value) => heatCell(value ? fmtNumber(value) : '–', heatLevel(value, data.max)))
+            ]
+          })
+      )
     ]
   })
 }
@@ -166,6 +208,19 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         [30, 42, 28],
         18
       )
+    )
+  }
+
+  const heat = buildHeatmap(records, tz)
+  if (heat.total > 0) {
+    children.push(
+      new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true })] }),
+      p(
+        `Sesli aramaların gün ve saate göre dağılımı (toplam ${fmtNumber(heat.total)} arama; en yoğun hücrede ${fmtNumber(heat.max)} arama). ` +
+        'Koyu hücreler yoğunluğun yüksek olduğu gün ve saatleri, "–" işareti arama olmayan saatleri gösterir.',
+        { italic: true }
+      ),
+      heatmapTable(heat)
     )
   }
 

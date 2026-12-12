@@ -6,6 +6,7 @@ import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
 import { generateSimpleReportDocx } from '../lib/simpleReport'
 import { MAX_TOP_COUNT, fmtHour, type ReportCriteria } from '../lib/criteria'
+import { Heatmap } from './Heatmap'
 import { downloadBlob, fmtDateTime, fmtNumber, newId, sha256Hex } from '../lib/util'
 import { Badge, Card, Field, Notice } from './ui'
 
@@ -227,6 +228,8 @@ export function SimpleFlow(props: Props) {
             </Notice>
           </div>
         )}
+
+        {props.records.length > 0 && <Heatmap records={props.records} timezone={props.timezone} />}
         {error && <div style={{ marginTop: 12 }}><Notice kind="danger">{error}</Notice></div>}
       </Card>
 
