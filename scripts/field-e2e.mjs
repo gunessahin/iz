@@ -130,10 +130,21 @@ try {
         )
       })()
     )
-    check('Rapor imza bloğu', ['Ad Soyad', 'Unvan', 'Sicil No', 'Ek', 'İmza'].every((s) => text.includes(s)))
+    check(
+      'Rapor imza bloğu',
+      text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi') &&
+        !['Ad Soyad', 'Sicil No', 'Ek', 'İmza'].some((label) => text.includes(label))
+    )
+    check(
+      'Rapor inceleme materyali tablosu',
+      ['Dosya adı', 'Numara', 'Operatör', 'Kayıt sayısı', 'İlk görüşme', 'Son görüşme'].every((s) => text.includes(s)) &&
+        text.includes('ornek-veri.xlsx') &&
+        text.includes('Türk Telekom') &&
+        text.includes('SHA-256')
+    )
     check('Rapor sınırlılık uyarısı', text.includes('Sınırlılık:'))
     check('Rapor 380 kayıt', text.includes('380'))
-    check('Rapor yazarı bilirkişi', text.includes('Örnek Bilirkişi') && text.includes('TEST-1234'))
+    check('Rapor yazarı bilirkişi', text.includes('Örnek Bilirkişi') && text.includes('Bilgisayar Mühendisi'))
     check('Raporda HTS/56.13 yok', !/HTS|56\.13/.test(text))
     check(
       'Rapor bulgu tablosu',

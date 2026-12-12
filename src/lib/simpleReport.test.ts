@@ -177,7 +177,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).toContain('Sınırlılık:')
   })
 
-  it('sonunda bilirkişi adı, unvanı, sicili ve ek alanını yazar', async () => {
+  it('sonunda tarih, bilirkişi adı ve unvanını alt alta yazar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       profile: { fullName: 'Örnek Bilirkişi', sicilNo: '1234', title: 'Bilgisayar Mühendisi', field: 'Oda sicil 77', institution: '' },
@@ -187,28 +187,33 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     })
     const text = await docText(blob)
     const rows = await docRows(blob)
-    const signature = rows.filter((cells) => ['Ad Soyad', 'Unvan', 'Sicil No', 'Ek'].includes(cells[0]))
-    expect(signature).toEqual([
-      ['Ad Soyad', 'Örnek Bilirkişi'],
-      ['Unvan', 'Bilgisayar Mühendisi'],
-      ['Sicil No', '1234'],
-      ['Ek', 'Oda sicil 77']
-    ])
-    expect(text.trimEnd().endsWith('İmza')).toBe(true)
+    expect(rows.some((cells) => ['Ad Soyad', 'Unvan', 'Sicil No', 'Ek'].includes(cells[0]))).toBe(false)
+    expect(text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi')).toBe(true)
+    expect(text).not.toContain('İmza')
   })
 
-  it('inceleme materyalinde dosyaları mühür bilgisiyle listeler', async () => {
+  it('inceleme materyalinde dosya, numara, operatör, kayıt ve tarih aralığını listeler', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       caseInfo,
-      records: [rec({ start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx' })],
+      records: [
+        rec({ msisdn: '05000002001', start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx' }),
+        rec({ msisdn: '05000002001', start: '2026-12-03T20:00:00.000Z', sourceFile: 'a.xlsx' }),
+        rec({ msisdn: '05321112233', start: '2026-12-02T10:00:00.000Z', sourceFile: 'b.xlsx' })
+      ],
       evidence: [
-        { id: 'e1', name: 'a.xlsx', size: 10, sha256: 'abc123', importedAt: '2026-12-01T09:00:00.000Z', kind: 'XLSX' }
+        { id: 'e1', name: 'a.xlsx', size: 10, sha256: 'abc123', importedAt: '2026-12-01T09:00:00.000Z', kind: 'XLSX' },
+        { id: 'e2', name: 'b.xlsx', size: 10, sha256: 'def456', importedAt: '2026-12-02T10:00:00.000Z', kind: 'XLSX' }
       ],
       criteria: DEFAULT_CRITERIA
     })
+    const rows = await docRows(blob)
+    const headerIndex = rows.findIndex((cells) => cells[0] === 'Dosya adı')
+    expect(rows[headerIndex]).toEqual(['Dosya adı', 'Numara', 'Operatör', 'Kayıt sayısı', 'İlk görüşme', 'Son görüşme'])
+    expect(rows[headerIndex + 1]).toEqual(['a.xlsx', '0500 000 20 01', 'Türk Telekom', '2', '01.12.2026', '03.12.2026'])
+    expect(rows[headerIndex + 2]).toEqual(['b.xlsx', '0532 111 22 33', 'Turkcell', '1', '02.12.2026', '02.12.2026'])
+
     const text = await docText(blob)
-    expect(text).toContain('a.xlsx')
     expect(text).toContain('abc123')
     expect(text).toContain('SHA-256')
   })

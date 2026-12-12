@@ -14,6 +14,7 @@ import {
   type ReportCriteria
 } from './criteria'
 import { groupBySourceFile, groupLine } from './group'
+import { formatMsisdn, operatorOf } from './operator'
 import { HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap } from './heatmap'
 import { fmtDate, fmtDateTime, fmtDuration, fmtNumber } from './util'
 
@@ -102,7 +103,27 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const last = summary.last ? fmtDateTime(summary.last, tz) : '—'
 
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
-  const busiest = groups.map((group) => `${groupLine(group)} (${fmtNumber(group.records.length)} kayıt)`)
+
+  const fileRows = groups.map((group) => {
+    const counts = new Map<string, number>()
+    for (const record of group.records) {
+      if (record.msisdn) counts.set(record.msisdn, (counts.get(record.msisdn) || 0) + 1)
+    }
+    const [main] = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    const fileSummary = summarize(group.records)
+    const number = main ? `${formatMsisdn(main[0])}${counts.size > 1 ? ` (+${counts.size - 1} hat)` : ''}` : '—'
+    return [
+      group.name,
+      number,
+      main ? operatorOf(main[0]) : '—',
+      fmtNumber(group.records.length),
+      fileSummary.first ? fmtDate(fileSummary.first, tz) : '—',
+      fileSummary.last ? fmtDate(fileSummary.last, tz) : '—'
+    ]
+  })
+  for (const item of evidence) {
+    if (!groups.some((group) => group.name === item.name)) fileRows.push([item.name, '—', '—', '0', '—', '—'])
+  }
 
   const children: Array<Paragraph | Table> = [
     new Paragraph({
@@ -152,28 +173,18 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   if (caseInfo.material) children.push(p(caseInfo.material))
   children.push(
     p(
-      `İnceleme, dosyada yer alan ${fmtNumber(groups.length)} dosya ve toplam ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. ` +
+      `İnceleme, dosyada yer alan ${fmtNumber(fileRows.length)} dosya ve toplam ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. ` +
       `Kayıtların tarih aralığı ${first} – ${last} olarak tespit edilmiştir.`
+    ),
+    table(
+      ['Dosya adı', 'Numara', 'Operatör', 'Kayıt sayısı', 'İlk görüşme', 'Son görüşme'],
+      fileRows,
+      [26, 18, 14, 11, 15, 16],
+      17
     )
   )
-
   if (evidence.length) {
-    children.push(
-      table(
-        ['Dosya', 'Tür', 'Kayıt', 'SHA-256'],
-        evidence.map((item) => [
-          item.name,
-          item.kind,
-          fmtNumber(groups.find((group) => group.name === item.name)?.records.length || 0),
-          item.sha256
-        ]),
-        [30, 12, 10, 48],
-        16
-      ),
-      p('Dosyalar içe aktarma sırasında SHA-256 özeti ile mühürlenmiştir.', { italic: true })
-    )
-  } else if (busiest.length) {
-    children.push(table(['Hat', 'Kayıt'], groups.map((group) => [groupLine(group), fmtNumber(group.records.length)]), [75, 25], 18))
+    children.push(p(`SHA-256: ${evidence.map((item) => `${item.name} ${item.sha256}`).join(' · ')}`, { italic: true }))
   }
 
   children.push(
@@ -361,36 +372,19 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       'değerlendirme yapılmamıştır. Rapor bilirkişi tarafından gözden geçirilip imzalanmalıdır.'
     ),
     new Paragraph({
-      spacing: { before: 360, after: 40 },
       alignment: AlignmentType.RIGHT,
-      children: [new TextRun({ text: reportDate, size: 20 })]
+      spacing: { before: 360, after: 60 },
+      children: [new TextRun({ text: reportDate, size: 21 })]
     }),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
-      spacing: { after: 60 },
-      children: [new TextRun({ text: 'Bilirkişi', bold: true, size: 20 })]
-    }),
-    new Table({
-      width: { size: 55, type: WidthType.PERCENTAGE },
-      rows: [
-        ['Ad Soyad', profile.fullName || '—'],
-        ['Unvan', profile.title || '—'],
-        ['Sicil No', profile.sicilNo || '—'],
-        ['Ek', profile.field || '—']
-      ].map(
-        ([label, value]) =>
-          new TableRow({
-            children: [
-              cell(label, { bold: true, width: 40, size: 19, shade: 'F2F5FA' }),
-              cell(value, { width: 60, size: 19 })
-            ]
-          })
-      )
+      spacing: { after: 20 },
+      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: 21 })]
     }),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
-      spacing: { before: 240 },
-      children: [new TextRun({ text: 'İmza', size: 20 })]
+      spacing: { after: 20 },
+      children: [new TextRun({ text: profile.title || '—', size: 21 })]
     })
   )
 

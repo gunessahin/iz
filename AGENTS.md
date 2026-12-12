@@ -44,7 +44,8 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 ## Rapor düzeni
 - Üstte mahkeme adı, altında "BİLİRKİŞİ RAPORU"; ardından künye tablosu: DOSYA NO, DAVACI, DAVACI VEKİLİ, DAVALI, DAVALI VEKİLİ, DAVA TARİHİ, DAVA KONUSU, GÖREVLENDİRME TARİHİ, VERİLEN SÜRE, RAPOR TARİHİ.
 - Bölümler: 1. Görevlendirme Konusu, 2. İnceleme Materyali, 3. Bulgular, 4. Sonuç. Sınırlılık uyarısı Sonuç içinde kalır.
-- Sonda imza bloğu: Ad Soyad, Unvan, Sicil No, Ek, İmza.
+- İnceleme materyali tablosu: Dosya adı, Numara, Operatör, Kayıt sayısı, İlk görüşme, Son görüşme; altında SHA-256 satırı.
+- Sonda tablo yok; sağa dayalı üç satır: rapor tarihi, bilirkişi adı soyadı, unvanı.
 - Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.
 
 ## Sürümleme
