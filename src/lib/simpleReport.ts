@@ -54,10 +54,10 @@ function caseDate(value: string): string {
   return Number.isNaN(parsed.getTime()) ? value : fmtDate(parsed.toISOString(), 'Europe/Istanbul')
 }
 
-function h(text: string): Paragraph {
+function h(text: string, breakPage = false): Paragraph {
   return new Paragraph({
     heading: HeadingLevel.HEADING_1,
-    pageBreakBefore: true,
+    pageBreakBefore: breakPage,
     spacing: { before: 240, after: 100 },
     children: [new TextRun({ text, bold: true, size: 22, color: '000000' })]
   })
@@ -338,8 +338,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     )
   }
 
+  const multiFile = groups.length > 1
+
   children.push(
-    h('3. Bulgular'),
+    h('3. Bulgular', multiFile),
     p(
       'Kayıtlar tarih/saat, yön, tür ve süre alanlarına göre düzenlenmiştir. ' +
       'İnceleme yalnızca dosyadaki kayıtlara dayanır; konuşma veya mesaj içeriği incelenmemiştir.',
@@ -493,7 +495,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     return blocks
   }
 
-  const multiFile = groups.length > 1
   if (multiFile) {
     children.push(
       p(
@@ -508,6 +509,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     if (multiFile) {
       children.push(
         new Paragraph({
+          pageBreakBefore: index > 0,
           spacing: { before: 260, after: 40 },
           children: [new TextRun({ text: `3.${index + 1} ${groupLine(group)}`, bold: true, size: 24, color: HEAD_FILL })]
         }),
@@ -518,7 +520,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   })
 
   children.push(
-    h('4. Sonuç'),
+    h('4. Sonuç', true),
     p(
       `Kayıtlar, ${first} – ${last} aralığında toplam ${fmtNumber(summary.total)} kayıt içermektedir. ` +
       `Bu kayıtların ${fmtNumber(summary.voice)} adedi sesli görüşme, ${fmtNumber(summary.sms)} adedi SMS, ` +

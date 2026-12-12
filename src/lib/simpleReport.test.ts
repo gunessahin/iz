@@ -123,7 +123,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).not.toContain('TEKNİK İNCELEME RAPORU')
   })
 
-  it('rapor başlığını 12 punto yazar ve her numaralı bölümü yeni sayfada başlatır', async () => {
+  it('rapor başlığını 12 punto yazar, yalnızca sonuç bölümünü yeni sayfada başlatır', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       caseInfo,
@@ -133,10 +133,9 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     expect(xml).toMatch(/<w:sz w:val="24"\/><w:szCs w:val="24"\/><\/w:rPr><w:t xml:space="preserve">BİLİRKİŞİ RAPORU/)
-    expect(xml.match(/<w:pageBreakBefore\/>/g)?.length).toBe(4)
-    for (const heading of ['1. Görevlendirme Konusu', '2. İnceleme Materyali', '3. Bulgular', '4. Sonuç']) {
-      expect(xml).toMatch(new RegExp(`<w:pageBreakBefore/>[^]{0,200}${heading.replace('.', '\\.')}`))
-    }
+    expect(xml.match(/<w:pageBreakBefore\/>/g)?.length).toBe(1)
+    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}4\. Sonuç/)
+    expect(xml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}(1\. Görevlendirme|2\. İnceleme|3\. Bulgular)/)
   })
 
   it('künye tablosunda zemin yok, sütunlar 30/70, yazı siyah', async () => {
@@ -340,6 +339,10 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const styles = await JSZip.loadAsync(await readArrayBuffer(blob))
     const stylesXml = (await styles.file('word/document.xml')?.async('string')) || ''
     expect(stylesXml).toMatch(/<w:color w:val="1F4E78"\/>[\s\S]{0,80}3\.1 0500 000 00 01/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\. Bulgular/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\.2 /)
+    expect(stylesXml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\.1 0500/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}4\. Sonuç/)
     expect(stylesXml).not.toContain('w:fill="E8EEF6"')
     expect(stylesXml).toContain('<w:color w:val="666666"/>')
 
