@@ -118,28 +118,61 @@ function cell(
 
 const PAGE_TEXT_WIDTH = 9026
 
-function fitColumns(head: string[], body: string[][]): number[] {
-  const longest = head.map((header, column) =>
-    Math.max(header.length, ...body.map((row) => (row[column] || '').length), 4)
+const CELL_PADDING = 160
+
+function textTwips(text: string, size = TABLE_SIZE / 2): number {
+  let em = 0
+  for (const char of text) {
+    if (/[0-9]/.test(char)) em += 0.5
+    else if (char === ' ') em += 0.25
+    else if (/[.,;:'’!|]/.test(char)) em += 0.26
+    else if (char === '—' || char === '·') em += 0.35
+    else if (/[A-ZÇĞİÖŞÜ]/.test(char)) em += 0.68
+    else em += 0.49
+  }
+  return Math.ceil(em * size * 20)
+}
+
+function fitColumns(head: string[], body: string[][], flex?: number): number[] {
+  const needed = head.map(
+    (header, column) =>
+      Math.max(textTwips(header), ...body.map((row) => textTwips(row[column] || '')), 240) + CELL_PADDING
   )
-  const total = longest.reduce((sum, value) => sum + value, 0)
-  const widths = longest.map((value) => Math.round((value / total) * PAGE_TEXT_WIDTH))
-  const drift = PAGE_TEXT_WIDTH - widths.reduce((sum, value) => sum + value, 0)
-  widths[widths.length - 1] += drift
+
+  if (flex === undefined) {
+    const total = needed.reduce((sum, value) => sum + value, 0)
+    const widths =
+      total <= PAGE_TEXT_WIDTH
+        ? needed.map((value) => value + Math.round(((PAGE_TEXT_WIDTH - total) * value) / total))
+        : needed.map((value) => Math.max(320, Math.round((value * PAGE_TEXT_WIDTH) / total)))
+    widths[widths.length - 1] += PAGE_TEXT_WIDTH - widths.reduce((sum, value) => sum + value, 0)
+    return widths
+  }
+
+  const others = needed.filter((_, column) => column !== flex)
+  const othersTotal = others.reduce((sum, value) => sum + value, 0)
+  const budget = PAGE_TEXT_WIDTH - 1000
+  const widths = needed.map(() => 0)
+  needed.forEach((value, column) => {
+    if (column === flex) return
+    widths[column] =
+      othersTotal > budget ? Math.max(320, Math.round((value * budget) / othersTotal)) : Math.round(value * 1.2)
+  })
+  widths[flex] = PAGE_TEXT_WIDTH - widths.reduce((sum, value) => sum + value, 0)
   return widths
 }
 
 function table(
   headers: string[],
   rows: string[][],
-  opts: { header?: boolean; labelBold?: boolean; pad?: number; numbered?: boolean } = {}
+  opts: { header?: boolean; labelBold?: boolean; pad?: number; numbered?: boolean; flex?: number } = {}
 ): Table {
   const withHeader = opts.header !== false
   const height = { value: opts.pad ? 520 : 420, rule: HeightRule.ATLEAST }
   const head = opts.numbered ? ['#', ...headers] : headers
   const body = opts.numbered ? rows.map((row, index) => [String(index + 1), ...row]) : rows
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
-  const columnWidths = fitColumns(head, body)
+  const columnWidths = fitColumns(head, body, opts.flex)
 
   return new Table({
     layout: TableLayoutType.FIXED,
@@ -269,7 +302,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     table(
       ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'],
       fileRows,
-      { pad: 90, numbered: true }
+      { pad: 90, numbered: true, flex: 1 }
     )
   )
   if (evidence.length) {
