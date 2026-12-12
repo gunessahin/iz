@@ -206,10 +206,10 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       })
 
   const countsLine = (row: CounterpartRow): string =>
-    `(${fmtNumber(row.callCount)} arama, ${fmtNumber(row.smsCount)} SMS) · Toplam ${fmtNumber(row.totalDuration)} sn`
+    `(${fmtNumber(row.callCount)} Arama, ${fmtNumber(row.smsCount)} SMS) · Toplam ${fmtNumber(row.totalDuration)} sn`
 
   const topLine = (seq: number, row: CounterpartRow, total: number): string =>
-    `${seq} - Numara: ${formatMsisdn(row.number)} — kayıt sayısı ${fmtNumber(total)} ${countsLine(row)}`
+    `${seq} - Numara: ${formatMsisdn(row.number)} — ${fmtNumber(total)} Kayıt Sayısı ${countsLine(row)}`
 
   const nightLine = (seq: number, row: CounterpartRow): string =>
     `${seq} - Numara: ${formatMsisdn(row.number)} — ${fmtNumber(row.nightCount)} Gece Kaydı ${countsLine(row)}`

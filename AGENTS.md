@@ -55,7 +55,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Tablo içi yazılar siyah (11 punto gövde #666666'dır).
 - Bulgular ekranında her hat kartı, açıklama metninin altında raporla aynı sayı tablosunu (# · Toplam kayıt · Arama · SMS · Veri · Gece · Uzun) gösterir.
 - Her iki raporda da sayfa kenar boşlukları dar tutulur (üst/alt 900, sağ/sol 850 twips) ve tablolar kalan metin genişliğini (10206 twips) tam doldurur.
-- Ayrıntılı döküm ayrı DOCX'tir: künye + kriter satırı, hat başlığı (numara/operatör) ve dosya adı, sayı tablosu, en çok konuşulan 5 numara, numara bazında döküm (ilk 5), ilk 5 dışındaki numaralarla gece görüşmeleri. Her numara grubunun üstünde "S - Numara: …" satırı bulunur; S her bölümde 1'den başlayan sıradır. İlk 5 bölümünde "— kayıt sayısı N (A arama, S SMS) · Toplam D sn", gece bölümünde "— N Gece Kaydı (A arama, S SMS) · Toplam D sn" yazar.
+- Ayrıntılı döküm ayrı DOCX'tir: künye + kriter satırı, hat başlığı (numara/operatör) ve dosya adı, sayı tablosu, en çok konuşulan 5 numara, numara bazında döküm (ilk 5), ilk 5 dışındaki numaralarla gece görüşmeleri. Her numara grubunun üstünde "S - Numara: …" satırı bulunur; S her bölümde 1'den başlayan sıradır. İlk 5 bölümünde "— N Kayıt Sayısı (A Arama, S SMS) · Toplam D sn", gece bölümünde "— N Gece Kaydı (A Arama, S SMS) · Toplam D sn" yazar.
 - En Çok Konuşulan 5 Numara tablosu da 8 punto, sayfa genişliğinde ve ince satırlıdır; "#" sütunu 1'den başlayan sıradır.
 - Tablo başlık satırları açık mavi zeminlidir (`DEEBF7`); dökümdeki hat başlığı ("1 — Telefon: … Operatör: …") arka plansız, koyu mavi (`1F4E78`) yazıdır.
 - Bulgular (Toplam kayıt · Arama · SMS · Veri · Gece · Uzun) tablosu her iki raporda da ince satırlıdır.
