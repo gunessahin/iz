@@ -160,15 +160,21 @@ interface OperatorCode {
 const UNKNOWN: OperatorCode = { type: 'OTHER', direction: 'UNKNOWN' }
 
 /**
- * Operatör "Tip" kodları. 31/32 genel sözleşmede SMS yönünü belirtir; bazı
- * operatör PDF'lerinde aynı sayı başka bir hizmete karşılık gelebildiğinden
- * yalnızca belgelenmiş ortak kodlar çözümlenir.
+ * Operatör "Tip" kodları (bilirkişinin verdiği operatör sözlüğü).
+ * Yön bilgisi yalnızca sözlükte açıkça belirtilen kodlar için atanır.
  */
 const OPERATOR_CODES: Record<string, OperatorCode> = {
   '01': { type: 'VOICE', direction: 'MO' },
   '02': { type: 'VOICE', direction: 'MT' },
+  // Telefon
   '10': { type: 'VOICE', direction: 'UNKNOWN' },
   '30': { type: 'VOICE', direction: 'UNKNOWN' },
+  // Ödemeli arama
+  '11': { type: 'VOICE', direction: 'UNKNOWN' },
+  // Konuş gönder
+  '12': { type: 'VOICE', direction: 'UNKNOWN' },
+  '32': { type: 'SMS', direction: 'UNKNOWN' },
+  // 4.5G / VoWiFi ses ve video arama (MO) / aranma (MT)
   '14': { type: 'VOICE', direction: 'MO' },
   '16': { type: 'VOICE', direction: 'MO' },
   '17': { type: 'VOICE', direction: 'MO' },
@@ -176,29 +182,49 @@ const OPERATOR_CODES: Record<string, OperatorCode> = {
   '19': { type: 'VOICE', direction: 'MT' },
   '20': { type: 'VOICE', direction: 'MT' },
   '21': { type: 'VOICE', direction: 'MT' },
-  '12': { type: 'VOICE', direction: 'MO' },
-  '24': { type: 'VOICE', direction: 'MO' },
-  '34': { type: 'VOICE', direction: 'MO' },
-  '31': { type: 'SMS', direction: 'SMS-MO' },
-  '32': { type: 'SMS', direction: 'SMS-MT' },
+  // Video arama
+  '23': { type: 'VOICE', direction: 'UNKNOWN' },
+  '33': { type: 'VOICE', direction: 'UNKNOWN' },
+  // Video gönder
+  '24': { type: 'SMS', direction: 'UNKNOWN' },
+  '34': { type: 'SMS', direction: 'UNKNOWN' },
+  // Uluslararası dolaşım
+  '25': { type: 'VOICE', direction: 'UNKNOWN' },
+  '35': { type: 'VOICE', direction: 'UNKNOWN' },
+  // Yurt dışı SMS
   '26': { type: 'SMS', direction: 'SMS-MT' },
-  '36': { type: 'SMS', direction: 'SMS-MT' },
-  '120': { type: 'SMS', direction: 'SMS-MO' },
+  '36': { type: 'SMS', direction: 'SMS-MO' },
+  // Çağrı yönlendirme
+  '40': { type: 'VOICE', direction: 'UNKNOWN' },
+  '41': { type: 'VOICE', direction: 'UNKNOWN' },
+  '43': { type: 'VOICE', direction: 'UNKNOWN' },
+  // Rumara servisi
+  '46': { type: 'OTHER', direction: 'UNKNOWN' },
+  '56': { type: 'OTHER', direction: 'UNKNOWN' },
+  // MMS
+  '50': { type: 'SMS', direction: 'UNKNOWN' },
+  '51': { type: 'SMS', direction: 'UNKNOWN' },
+  '52': { type: 'SMS', direction: 'UNKNOWN' },
+  '53': { type: 'SMS', direction: 'UNKNOWN' },
+  '54': { type: 'SMS', direction: 'UNKNOWN' },
+  '55': { type: 'SMS', direction: 'UNKNOWN' },
+  // SMS ve uygulama mesajları
+  '31': { type: 'SMS', direction: 'SMS-MO' },
   '80': { type: 'SMS', direction: 'UNKNOWN' },
+  '90': { type: 'SMS', direction: 'UNKNOWN' },
   '81': { type: 'SMS', direction: 'UNKNOWN' },
   '86': { type: 'SMS', direction: 'UNKNOWN' },
-  '90': { type: 'SMS', direction: 'UNKNOWN' },
   '95': { type: 'SMS', direction: 'UNKNOWN' },
   '96': { type: 'SMS', direction: 'UNKNOWN' },
+  '120': { type: 'SMS', direction: 'UNKNOWN' },
   '136': { type: 'SMS', direction: 'UNKNOWN' },
   '138': { type: 'SMS', direction: 'UNKNOWN' },
+  // Uygulama hizmetleri
   '91': { type: 'OTHER', direction: 'UNKNOWN' },
-  '92': { type: 'OTHER', direction: 'UNKNOWN' },
+  '92': { type: 'VOICE', direction: 'UNKNOWN' },
   '100': { type: 'OTHER', direction: 'UNKNOWN' },
-  '110': { type: 'OTHER', direction: 'UNKNOWN' }
+  '110': { type: 'VOICE', direction: 'UNKNOWN' }
 }
-
-for (let code = 50; code <= 55; code++) OPERATOR_CODES[String(code)] = { type: 'SMS', direction: 'UNKNOWN' }
 
 const OPERATOR_TEXT: Record<string, OperatorCode> = {
   moc: { type: 'VOICE', direction: 'MO' },

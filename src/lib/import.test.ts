@@ -79,6 +79,25 @@ describe('normalizeTable', () => {
     expect(out.records.map((record) => record.durationSec)).toEqual([1717, 582])
   })
 
+  it('yönü bilinmeyen kodda karşı tarafı hat numarasından ayırır', () => {
+    const headers = ['TIP', 'ARAYAN', 'ARANAN', 'YÖNLENDIRME', 'TARIH/SAAT', 'SÜRE']
+    const rows = [
+      ['01', '5393836389', '5321111111', '1', '28/08/2025 09:00:00', '120'],
+      ['10', '5321111111', '5393836389', '1', '28/08/2025 10:00:00', '90'],
+      ['10', '5322222222', '5393836389', '1', '28/08/2025 11:00:00', '60']
+    ]
+    const out = normalizeTable(
+      { headers, rows, fileName: 'yon.xlsx', sheetName: 'Sayfa1' },
+      autoMap(headers),
+      { timezone: 'UTC+3', sourceLabel: 'test' }
+    )
+    expect(out.records.map((record) => [record.msisdn, record.counterpart])).toEqual([
+      ['05393836389', '05321111111'],
+      ['05393836389', '05321111111'],
+      ['05393836389', '05322222222']
+    ])
+  })
+
   it('gelen kayıtta karşı taraf arayan numaradır', () => {
     const headers = ['TIP', 'ARAYAN', 'ARANAN', 'YÖNLENDIRME', 'TARIH/SAAT', 'SÜRE']
     const rows = [

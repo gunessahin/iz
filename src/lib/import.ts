@@ -170,6 +170,24 @@ function valueOf(row: string[], headers: string[], column: string): string {
   return idx >= 0 ? (row[idx] || '').trim() : ''
 }
 
+/** Yönü bilinmeyen (10/30 gibi) kayıtlarda hattı, yönü bilinen kayıtlardan çıkarır. */
+function resolveUnknownDirections(records: CommunicationRecord[]): void {
+  const lineCounts = new Map<string, number>()
+  for (const record of records) {
+    if (record.direction === 'UNKNOWN' || !record.msisdn) continue
+    lineCounts.set(record.msisdn, (lineCounts.get(record.msisdn) || 0) + 1)
+  }
+  const [line] = [...lineCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? []
+  if (!line) return
+  for (const record of records) {
+    if (record.direction !== 'UNKNOWN') continue
+    if (record.counterpart === line && record.msisdn !== line) {
+      record.counterpart = record.msisdn
+      record.msisdn = line
+    }
+  }
+}
+
 export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts: ImportOptions): ImportResult {
   const records: CommunicationRecord[] = []
   const issues: string[] = []
@@ -228,6 +246,7 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
     })
   })
   if (skipped) issues.unshift(`${skipped} satır çözümlenemediği için atlandı.`)
+  resolveUnknownDirections(records)
   return { records, issues }
 }
 
