@@ -83,6 +83,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Ham delil değiştirilmez; SHA-256 ile mühürlenir.
 - Sır/anahtar/kişisel veri commit edilmez.
 - Yeni özellikte önce kıran test, sonra uygulama.
+- Bulgular ekranında “Genel özet” ve “Telefon bazında döküm” üstte ve açık gelir; “Kontrol” ve “Anonim örnek” varsayılan kapalı açılır kartlardır (`Card collapsible`).
 
 ## Bilinen sınırlar
 - PDF’ten kayıt çıkmazsa Excel/CSV önerilir; çok karmaşık düzenlerde metin elle düzeltilebilir.

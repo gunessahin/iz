@@ -310,8 +310,238 @@ export function Findings(props: Props) {
       </Notice>
 
       <Card
+        title="Genel özet"
+        hint={`${fmtNumber(groups.length)} dosya · ${fmtNumber(summary.total)} kayıt`}
+        collapsible
+        defaultOpen
+      >
+        <DataTable
+            headers={['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Toplam süre', 'Tarih aralığı']}
+            rows={[[
+              fmtNumber(summary.total),
+              fmtNumber(summary.voice),
+              fmtNumber(summary.sms),
+              fmtNumber(summary.data),
+              fmtDuration(summary.totalDuration),
+              `${summary.first ? fmtDateTime(summary.first, tz) : '—'} – ${summary.last ? fmtDateTime(summary.last, tz) : '—'}`
+            ]]}
+          />
+      </Card>
+
+      <Card
+        title="Telefon bazında döküm"
+        hint="Hat seçin; kayıtlar, ısı haritası ve numara listeleri burada."
+        collapsible
+        defaultOpen
+      >
+        {groups.length > 1 && (
+          <div className="tabs" role="tablist" aria-label="Dosyalar">
+            {groups.map((item, index) => (
+              <button
+                key={item.name}
+                role="tab"
+                aria-selected={index === fileIndex}
+                className={`tab${index === fileIndex ? ' active' : ''}`}
+                onClick={() => setFileIndex(index)}
+              >
+                {index + 1}. {groupLine(item, props.operators[item.name] || undefined)}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="row" style={{ marginBottom: 10 }}>
+          <div style={{ minWidth: 0 }}>
+            <h3>{groupLine(group, chosen || undefined)}</h3>
+            <p className="hint" style={{ margin: '4px 0 0' }}>Kaynak dosya: {group.name}</p>
+          </div>
+          <div className="spacer" />
+          <label className="row" style={{ gap: 8 }}>
+            <button className="btn" onClick={downloadRaw}>
+              Ham veriyi indir (XLSX)
+            </button>
+            <span className="small">Operatör</span>
+            <select
+              className="input"
+              style={{ width: 'auto' }}
+              value={chosen}
+              onChange={(event) => props.setOperator(group.name, event.target.value)}
+            >
+              <option value="">Otomatik ({autoOperator})</option>
+              {OPERATORS.map((operator) => (
+                <option key={operator} value={operator}>{operator}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="small" style={{ margin: '0 0 12px' }}>
+          Numara taşıma nedeniyle operatör değişebilir; listeden seçerek düzeltebilirsiniz.
+          Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)}, uzun görüşme eşiği{' '}
+          {fmtDuration(props.criteria.longCallSec)}.
+        </p>
+
+        <div style={{ marginBottom: 12 }}>
+          <DataTable
+            headers={[
+              '#',
+              'Toplam kayıt',
+              'Arama',
+              'SMS',
+              'Veri',
+              'Gece (Arama / SMS)',
+              `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`
+            ]}
+            rows={[[
+              fmtNumber(fileIndex + 1),
+              fmtNumber(data.counts.total),
+              fmtNumber(data.counts.voice),
+              fmtNumber(data.counts.sms),
+              fmtNumber(data.counts.data),
+              fmtNumber(data.counts.night),
+              fmtNumber(data.counts.long)
+            ]]}
+          />
+        </div>
+
+        <div className="tabs subtabs" role="tablist" aria-label="Analiz sekmeleri">
+          {TABS.map((item) => (
+            <button
+              key={item.key}
+              role="tab"
+              aria-selected={tab === item.key}
+              className={`tab${tab === item.key ? ' active' : ''}`}
+              onClick={() => setTab(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'records' && (
+          <>
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              Dosyadaki tüm kayıtlar (en eskiden yeniye). Tarih aralığı{' '}
+              {fileSummary.first ? fmtDateTime(fileSummary.first, tz) : '—'} –{' '}
+              {fileSummary.last ? fmtDateTime(fileSummary.last, tz) : '—'}.
+            </p>
+            <RecordList
+              rows={data.records}
+              timezone={props.timezone}
+              visible={visible}
+              onMore={() => setVisible((value) => value + ROW_PAGE)}
+              empty="Bu dosyada kayıt yok."
+            />
+          </>
+        )}
+
+        {tab === 'heat' && (
+          <>
+            <Heatmap records={group.records} timezone={props.timezone} />
+            <p className="small" style={{ marginTop: 10 }}>
+              Koyu hücre, o gün ve saatte daha çok arama yapıldığını gösterir. Gece{' '}
+              {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığındaki yoğunluk bu
+              tabloda da görünür.
+            </p>
+          </>
+        )}
+
+        {tab === 'top' && (
+          <>
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              En çok görüşülen {TOP_TAB_COUNT} numara (arama sayısına göre).
+            </p>
+            <DataTable
+              headers={[
+                'Numara',
+                'Arama',
+                'SMS',
+                'Toplam sn',
+                'Gece (Arama / SMS)',
+                `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`,
+                'İlk',
+                'Son'
+              ]}
+              rows={data.topNumbers.map((row) => [
+                formatMsisdn(row.number),
+                fmtNumber(row.callCount),
+                fmtNumber(row.smsCount),
+                fmtNumber(row.totalDuration),
+                `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}`,
+                fmtNumber(row.longCount),
+                fmtDateTime(row.first, tz).slice(0, 10),
+                fmtDateTime(row.last, tz).slice(0, 10)
+              ])}
+              empty="Numara bulunmuyor."
+            />
+          </>
+        )}
+
+        {tab === 'topRecords' && (
+          <>
+            <p className="small" style={{ margin: '0 0 6px' }}>
+              Yukarıdaki {TOP_TAB_COUNT} numarayla yapılan tüm görüşmeler, numaraya göre gruplandı.
+            </p>
+            <p className="legend">
+              <span className="cell-night">Gece = Evet</span> gece saatine düşen görüşme ·{' '}
+              <span className="cell-long">Uzun = Evet</span> {fmtNumber(props.criteria.longCallSec)} sn üzeri
+            </p>
+            <GroupedRecords
+              rows={data.topRecords}
+              numbers={data.topNumbers}
+              criteria={props.criteria}
+              tz={tz}
+              unit="görüşme"
+              visible={TOP_TAB_COUNT}
+              onMore={() => {}}
+              empty={`Bu ${TOP_TAB_COUNT} numarayla görüşme bulunmuyor.`}
+            />
+          </>
+        )}
+
+        {tab === 'night' && (
+          <>
+            <h3>
+              {data.nightTopNumbers.length
+                ? `Gece en çok iletişim kurulan ${Math.min(NIGHT_TOP_COUNT, data.nightTopNumbers.length)} numara`
+                : 'Gece iletişimi bulunmuyor'}
+            </h3>
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığında arama veya SMS
+              sayısına göre. En çok görüşülen {NIGHT_EXCLUDE_TOP} numara bu listeye dahil edilmedi;{' '}
+              {fmtNumber(data.nightNumbers.length)} numaradan ilk {fmtNumber(data.nightTopNumbers.length)} tanesi
+              gösteriliyor.
+            </p>
+            <DataTable
+              headers={['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn']}
+              rows={data.nightTopNumbers.map((row) => [
+                formatMsisdn(row.number),
+                `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}`,
+                fmtNumber(row.nightDuration)
+              ])}
+              empty="Gece iletişimi bulunmuyor."
+            />
+
+            <h3 style={{ marginTop: 22 }}>Bu numaraların gece iletişimi</h3>
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              Numaraya göre gruplandı; yalnızca gece saatine düşen kayıtlar.
+            </p>
+            <GroupedRecords
+              rows={data.nightRecords}
+              numbers={data.nightNumbers}
+              criteria={props.criteria}
+              tz={tz}
+              unit="gece görüşmesi"
+              visible={groupsVisible}
+              onMore={() => setGroupsVisible((value) => value + GROUP_PAGE)}
+              empty="Gece iletişimi bulunmuyor."
+            />
+          </>
+        )}
+      </Card>
+
+      <Card
         title="Kontrol: eksik ve tekrar eden satırlar"
         hint="Dosyada okunamayan ya da iki kez yazılmış satırlar"
+        collapsible
         actions={
           <button className="btn" onClick={downloadCheck}>
             Kontrol listesini indir (XLSX)
@@ -513,25 +743,10 @@ export function Findings(props: Props) {
         )}
       </Card>
 
-      {groups.length > 1 && (
-        <Card title="Genel özet" hint={`${fmtNumber(groups.length)} dosya · ${fmtNumber(summary.total)} kayıt`}>
-          <DataTable
-            headers={['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Toplam süre', 'Tarih aralığı']}
-            rows={[[
-              fmtNumber(summary.total),
-              fmtNumber(summary.voice),
-              fmtNumber(summary.sms),
-              fmtNumber(summary.data),
-              fmtDuration(summary.totalDuration),
-              `${summary.first ? fmtDateTime(summary.first, tz) : '—'} – ${summary.last ? fmtDateTime(summary.last, tz) : '—'}`
-            ]]}
-          />
-        </Card>
-      )}
-
       <Card
         title="Anonim örnek"
         hint="Paylaşmak için güvenli kopya"
+        collapsible
         actions={
           <button className="btn" onClick={() => void downloadAnonymized()}>
             Anonim dosyayı indir (XLSX)
@@ -559,209 +774,6 @@ export function Findings(props: Props) {
         </div>
       </Card>
 
-      <div className="tabs" role="tablist" aria-label="Dosyalar">
-        {groups.map((item, index) => (
-          <button
-            key={item.name}
-            role="tab"
-            aria-selected={index === fileIndex}
-            className={`tab${index === fileIndex ? ' active' : ''}`}
-            onClick={() => setFileIndex(index)}
-          >
-            {groups.length > 1 ? `${index + 1}. ` : ''}
-            {groupLine(item, props.operators[item.name] || undefined)}
-          </button>
-        ))}
-      </div>
-
-      <Card
-        title={groupLine(group, chosen || undefined)}
-        hint={`Kaynak dosya: ${group.name}`}
-        actions={
-          <label className="row" style={{ gap: 8 }}>
-            <button className="btn" onClick={downloadRaw}>
-              Ham veriyi indir (XLSX)
-            </button>
-            <span className="small">Operatör</span>
-            <select
-              className="input"
-              style={{ width: 'auto' }}
-              value={chosen}
-              onChange={(event) => props.setOperator(group.name, event.target.value)}
-            >
-              <option value="">Otomatik ({autoOperator})</option>
-              {OPERATORS.map((operator) => (
-                <option key={operator} value={operator}>{operator}</option>
-              ))}
-            </select>
-          </label>
-        }
-      >
-        <p className="small" style={{ margin: '0 0 12px' }}>
-          Numara taşıma nedeniyle operatör değişebilir; listeden seçerek düzeltebilirsiniz.
-          Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)}, uzun görüşme eşiği{' '}
-          {fmtDuration(props.criteria.longCallSec)}.
-        </p>
-
-        <div style={{ marginBottom: 12 }}>
-          <DataTable
-            headers={[
-              '#',
-              'Toplam kayıt',
-              'Arama',
-              'SMS',
-              'Veri',
-              'Gece (Arama / SMS)',
-              `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`
-            ]}
-            rows={[[
-              fmtNumber(fileIndex + 1),
-              fmtNumber(data.counts.total),
-              fmtNumber(data.counts.voice),
-              fmtNumber(data.counts.sms),
-              fmtNumber(data.counts.data),
-              fmtNumber(data.counts.night),
-              fmtNumber(data.counts.long)
-            ]]}
-          />
-        </div>
-
-        <div className="tabs subtabs" role="tablist" aria-label="Analiz sekmeleri">
-          {TABS.map((item) => (
-            <button
-              key={item.key}
-              role="tab"
-              aria-selected={tab === item.key}
-              className={`tab${tab === item.key ? ' active' : ''}`}
-              onClick={() => setTab(item.key)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        {tab === 'records' && (
-          <>
-            <p className="small" style={{ margin: '0 0 10px' }}>
-              Dosyadaki tüm kayıtlar (en eskiden yeniye). Tarih aralığı{' '}
-              {fileSummary.first ? fmtDateTime(fileSummary.first, tz) : '—'} –{' '}
-              {fileSummary.last ? fmtDateTime(fileSummary.last, tz) : '—'}.
-            </p>
-            <RecordList
-              rows={data.records}
-              timezone={props.timezone}
-              visible={visible}
-              onMore={() => setVisible((value) => value + ROW_PAGE)}
-              empty="Bu dosyada kayıt yok."
-            />
-          </>
-        )}
-
-        {tab === 'heat' && (
-          <>
-            <Heatmap records={group.records} timezone={props.timezone} />
-            <p className="small" style={{ marginTop: 10 }}>
-              Koyu hücre, o gün ve saatte daha çok arama yapıldığını gösterir. Gece{' '}
-              {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığındaki yoğunluk bu
-              tabloda da görünür.
-            </p>
-          </>
-        )}
-
-        {tab === 'top' && (
-          <>
-            <p className="small" style={{ margin: '0 0 10px' }}>
-              En çok görüşülen {TOP_TAB_COUNT} numara (arama sayısına göre).
-            </p>
-            <DataTable
-              headers={[
-                'Numara',
-                'Arama',
-                'SMS',
-                'Toplam sn',
-                'Gece (Arama / SMS)',
-                `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`,
-                'İlk',
-                'Son'
-              ]}
-              rows={data.topNumbers.map((row) => [
-                formatMsisdn(row.number),
-                fmtNumber(row.callCount),
-                fmtNumber(row.smsCount),
-                fmtNumber(row.totalDuration),
-                `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}`,
-                fmtNumber(row.longCount),
-                fmtDateTime(row.first, tz).slice(0, 10),
-                fmtDateTime(row.last, tz).slice(0, 10)
-              ])}
-              empty="Numara bulunmuyor."
-            />
-          </>
-        )}
-
-        {tab === 'topRecords' && (
-          <>
-            <p className="small" style={{ margin: '0 0 6px' }}>
-              Yukarıdaki {TOP_TAB_COUNT} numarayla yapılan tüm görüşmeler, numaraya göre gruplandı.
-            </p>
-            <p className="legend">
-              <span className="cell-night">Gece = Evet</span> gece saatine düşen görüşme ·{' '}
-              <span className="cell-long">Uzun = Evet</span> {fmtNumber(props.criteria.longCallSec)} sn üzeri
-            </p>
-            <GroupedRecords
-              rows={data.topRecords}
-              numbers={data.topNumbers}
-              criteria={props.criteria}
-              tz={tz}
-              unit="görüşme"
-              visible={TOP_TAB_COUNT}
-              onMore={() => {}}
-              empty={`Bu ${TOP_TAB_COUNT} numarayla görüşme bulunmuyor.`}
-            />
-          </>
-        )}
-
-        {tab === 'night' && (
-          <>
-            <h3>
-              {data.nightTopNumbers.length
-                ? `Gece en çok iletişim kurulan ${Math.min(NIGHT_TOP_COUNT, data.nightTopNumbers.length)} numara`
-                : 'Gece iletişimi bulunmuyor'}
-            </h3>
-            <p className="small" style={{ margin: '0 0 10px' }}>
-              Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığında arama veya SMS
-              sayısına göre. En çok görüşülen {NIGHT_EXCLUDE_TOP} numara bu listeye dahil edilmedi;{' '}
-              {fmtNumber(data.nightNumbers.length)} numaradan ilk {fmtNumber(data.nightTopNumbers.length)} tanesi
-              gösteriliyor.
-            </p>
-            <DataTable
-              headers={['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn']}
-              rows={data.nightTopNumbers.map((row) => [
-                formatMsisdn(row.number),
-                `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}`,
-                fmtNumber(row.nightDuration)
-              ])}
-              empty="Gece iletişimi bulunmuyor."
-            />
-
-            <h3 style={{ marginTop: 22 }}>Bu numaraların gece iletişimi</h3>
-            <p className="small" style={{ margin: '0 0 10px' }}>
-              Numaraya göre gruplandı; yalnızca gece saatine düşen kayıtlar.
-            </p>
-            <GroupedRecords
-              rows={data.nightRecords}
-              numbers={data.nightNumbers}
-              criteria={props.criteria}
-              tz={tz}
-              unit="gece görüşmesi"
-              visible={groupsVisible}
-              onMore={() => setGroupsVisible((value) => value + GROUP_PAGE)}
-              empty="Gece iletişimi bulunmuyor."
-            />
-          </>
-        )}
-
-      </Card>
     </div>
   )
 }

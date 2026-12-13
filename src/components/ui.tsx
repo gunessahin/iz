@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 export function Card(props: {
   title?: string
@@ -7,20 +7,34 @@ export function Card(props: {
   children: ReactNode
   className?: string
   tight?: boolean
+  collapsible?: boolean
+  defaultOpen?: boolean
 }) {
+  const [open, setOpen] = useState(!props.collapsible || Boolean(props.defaultOpen))
+  const heading = (
+    <>
+      {props.title && <span className="card-title">{props.title}</span>}
+      {props.hint && <span className="hint">{props.hint}</span>}
+    </>
+  )
+
   return (
     <section className={`card${props.tight ? ' tight' : ''}${props.className ? ' ' + props.className : ''}`}>
       {(props.title || props.actions) && (
         <div className="row" style={{ marginBottom: props.hint ? 2 : 12 }}>
-          <div style={{ minWidth: 0 }}>
-            {props.title && <h2>{props.title}</h2>}
-            {props.hint && <p className="hint" style={{ margin: '4px 0 0' }}>{props.hint}</p>}
-          </div>
+          {props.collapsible ? (
+            <button type="button" className="card-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+              <span className="chevron" aria-hidden="true">{open ? '▾' : '▸'}</span>
+              <span style={{ minWidth: 0 }}>{heading}</span>
+            </button>
+          ) : (
+            <div style={{ minWidth: 0 }}>{heading}</div>
+          )}
           <div className="spacer" />
           {props.actions}
         </div>
       )}
-      {props.children}
+      <div style={{ display: open ? undefined : 'none' }}>{props.children}</div>
     </section>
   )
 }
