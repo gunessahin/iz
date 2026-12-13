@@ -55,6 +55,9 @@ export interface DetailReportInput {
   operators?: Record<string, string>
 }
 
+/** Künye satırları 9 punto. */
+const META_SIZE = 18
+
 const PAGE_WIDTH = 11906
 const MARGIN_X = 850
 const MARGIN_Y = 900
@@ -248,13 +251,13 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         new TextRun({
           text: 'BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM',
           bold: true,
-          size: 24,
+          size: 22,
           color: '000000'
         })
       ]
     }),
-    para(`Mahkeme: ${caseInfo.court || '—'} — Dosya No: ${caseInfo.fileNo || '—'}`, { after: 40 }),
-    para(`Bilirkişi: ${profile.fullName || '—'} — Rapor tarihi: ${reportDate}`, { after: 40 }),
+    para(`Mahkeme: ${caseInfo.court || '—'} — Dosya No: ${caseInfo.fileNo || '—'}`, { size: META_SIZE, after: 40 }),
+    para(`Bilirkişi: ${profile.fullName || '—'} — Rapor tarihi: ${reportDate}`, { size: META_SIZE, after: 40 }),
     para(
       `Kriterler: Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} — ` +
         `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +

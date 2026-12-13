@@ -115,6 +115,11 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain(
       'Kriterler: Gece 22:00–07:00 — Uzun > 100 sn. Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.'
     )
+
+    const xml = await docXml(blob)
+    expect(xml).toMatch(/<w:sz w:val="22"\/>[^]{0,200}BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM/)
+    expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}Mahkeme:/)
+    expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}Bilirkişi:/)
   })
 
   it('her dosya için telefon, operatör, dosya adı ve kayıt tablosunu yazar', async () => {
