@@ -217,16 +217,14 @@ function counterpartParagraph(
   const allContacts = allRows.reduce((sum, row) => sum + row.callCount + row.smsCount, 0)
   const share = percent(firstContacts, allContacts)
   if (share < 5) return intro
-  const nbsp = '\u00A0'
-  const breakdown = [
-    first.callCount > 0 ? `${fmtNumber(first.callCount)}${nbsp}arama` : '',
-    first.smsCount > 0 ? `${fmtNumber(first.smsCount)}${nbsp}SMS` : ''
-  ]
-    .filter(Boolean)
-    .join(`,${nbsp}`)
+  const activity =
+    first.callCount > 0 && first.smsCount > 0
+      ? `${fmtNumber(first.callCount)} arama yapılmış, ${fmtNumber(first.smsCount)} SMS gönderilmiştir`
+      : first.callCount > 0
+        ? `${fmtNumber(first.callCount)} arama yapılmış, hiç SMS gönderilmemiştir`
+        : `${fmtNumber(first.smsCount)} SMS gönderilmiş, hiç arama yapılmamıştır`
   return (
-    `${intro} İlk sıradaki ${formatMsisdn(first.number)} numarasıyla ${fmtNumber(firstContacts)} görüşme` +
-    `${breakdown ? `${nbsp}(${breakdown})` : ''} yapılmıştır; ` +
+    `${intro} İlk sıradaki ${formatMsisdn(first.number)} numarasıyla ${activity}; ` +
     `bu, tüm numaralarla kurulan iletişimin %${share}${countSuffix(share, 'acc')} oluşturmaktadır.`
   )
 }

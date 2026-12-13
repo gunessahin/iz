@@ -539,8 +539,21 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
     const text = await docText(blob)
 
-    expect(text).toContain('5 görüşme (3 arama, 2 SMS) yapılmıştır')
+    expect(text).toContain('numarasıyla 3 arama yapılmış, 2 SMS gönderilmiştir')
     expect(text).not.toContain('görüşme (arama ve SMS)')
+  })
+
+  it('SMS yoksa hiç SMS gönderilmediğini yazar', async () => {
+    const records = [
+      rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 }),
+      rec({ start: '2026-12-01T10:00:00.000Z', durationSec: 60 }),
+      rec({ start: '2026-12-01T11:00:00.000Z', durationSec: 60 }),
+      rec({ start: '2026-12-02T09:00:00.000Z', counterpart: '05559998877', durationSec: 30 })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const text = await docText(blob)
+
+    expect(text).toContain('numarasıyla 3 arama yapılmış, hiç SMS gönderilmemiştir')
   })
 
   it('numara satırını arama, SMS, süre, gece ve uzun sayılarıyla doldurur', async () => {
