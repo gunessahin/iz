@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord } from '../types'
 import { DEFAULT_CRITERIA } from './criteria'
 import { generateDetailReportDocx } from './detailReport'
+import { textTwips } from './simpleReport'
 
 function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
   return {
@@ -133,10 +134,30 @@ describe('generateDetailReportDocx', () => {
     const header = (await zip.file('word/header1.xml')?.async('string')) || ''
     const footer = (await zip.file('word/footer1.xml')?.async('string')) || ''
 
-    expect(header).toContain('Dosya No: 2026/123')
-    expect(header).toContain('Bilirkişi Raporu')
+    expect(header).toContain('DOSYA NO: 2026/123')
+    expect(header).toContain('BİLİRKİŞİ RAPORU')
     expect(footer).toContain('PAGE')
     expect(footer).toContain('NUMPAGES')
+  })
+
+  it('en çok görüşülen numara tablosunda başlıkları tek satıra sığdırır', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const xml = await docXml(blob)
+    const table = [...xml.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>/g)]
+      .map((match) => match[0])
+      .find((item) => item.includes('Gece (Arama / SMS)') && item.includes('İlk'))
+
+    expect(table).toBeTruthy()
+    const widths = [...table!.matchAll(/<w:gridCol[^>]*w:w="(\d+)"/g)].map((match) => Number(match[1]))
+    const headerRow = [...table!.matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)][0][0]
+    const cells = [...headerRow.matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g)].map((match) =>
+      match[0].replace(/<[^>]+>/g, '').trim()
+    )
+
+    expect(cells).toHaveLength(widths.length)
+    cells.forEach((text, index) => {
+      expect({ text, fits: widths[index] >= textTwips(text, 8) + 160 }).toEqual({ text, fits: true })
+    })
   })
 
   it('en çok konuşulan 5 numarayı ve numara bazında dökümü sırayla verir', async () => {

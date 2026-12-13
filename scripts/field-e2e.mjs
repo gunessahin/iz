@@ -113,8 +113,8 @@ try {
     const footer = (await zip.file('word/footer1.xml')?.async('string')) || ''
     check(
       'Üst bilgi ve alt bilgi',
-      header.includes('Dosya No:') &&
-        header.includes('Bilirkişi Raporu') &&
+      header.includes('DOSYA NO:') &&
+        header.includes('BİLİRKİŞİ RAPORU') &&
         header.includes('<w:tab/>') &&
         footer.includes('PAGE') &&
         footer.includes('NUMPAGES')

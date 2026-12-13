@@ -124,8 +124,8 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const header = decode(await docPart(blob, 'word/header1.xml'))
     const footer = decode(await docPart(blob, 'word/footer1.xml'))
 
-    expect(header).toContain('Dosya No: 2026/123')
-    expect(header).toContain('Bilirkişi Raporu')
+    expect(header).toContain('DOSYA NO: 2026/123')
+    expect(header).toContain('BİLİRKİŞİ RAPORU')
     expect(footer).toContain('PAGE')
     expect(footer).toContain('NUMPAGES')
   })

@@ -263,8 +263,16 @@ export function reportHeader(fileNo: string): Header {
         tabStops: [{ type: TabStopType.RIGHT, position: 11906 - MARGIN_X * 2 }],
         border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR, space: 4 } },
         children: [
-          new TextRun({ text: `Dosya No: ${fileNo || '—'}`, size: NOTE_SIZE, color: TEXT_COLOR }),
-          new TextRun({ children: [new Tab(), 'Bilirkişi Raporu'], size: NOTE_SIZE, color: TEXT_COLOR })
+          new TextRun({
+            text: `DOSYA NO: ${fileNo || '—'}`.toLocaleUpperCase('tr'),
+            size: NOTE_SIZE,
+            color: TEXT_COLOR
+          }),
+          new TextRun({
+            children: [new Tab(), 'Bilirkişi Raporu'.toLocaleUpperCase('tr')],
+            size: NOTE_SIZE,
+            color: TEXT_COLOR
+          })
         ]
       })
     ]

@@ -60,7 +60,6 @@ const LONG_FILL = 'FFF2CC'
 const TOP_COUNT = 5
 const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
 const DETAIL_RATIOS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
-const TOP_RATIOS = [560, 1500, 800, 750, 1100, 750, 750, 1408, 1408]
 
 function fitToPage(ratios: number[]): number[] {
   const total = ratios.reduce((sum, value) => sum + value, 0)
@@ -70,7 +69,6 @@ function fitToPage(ratios: number[]): number[] {
 }
 
 const DETAIL_WIDTHS = fitToPage(DETAIL_RATIOS)
-const TOP_WIDTHS = fitToPage(TOP_RATIOS)
 
 interface GridCell {
   text: string
@@ -293,31 +291,33 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     )
 
     if (top.length) {
+      const topHeaders = [
+        '#',
+        'Numara',
+        'Arama',
+        'SMS',
+        'Toplam sn',
+        'Gece (Arama / SMS)',
+        `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`,
+        'İlk',
+        'Son'
+      ]
+      const topRows = top.map((row, rowIndex) => [
+        { text: fmtNumber(rowIndex + 1) },
+        { text: formatMsisdn(row.number) },
+        { text: fmtNumber(row.callCount) },
+        { text: fmtNumber(row.smsCount) },
+        { text: fmtNumber(row.totalDuration) },
+        { text: `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}` },
+        { text: fmtNumber(row.longCount) },
+        { text: fmtDate(row.first, tz) },
+        { text: fmtDate(row.last, tz) }
+      ])
       children.push(
         gridTable(
-          [
-            '#',
-            'Numara',
-            'Arama',
-            'SMS',
-            'Toplam sn',
-            'Gece (Arama / SMS)',
-            `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`,
-            'İlk',
-            'Son'
-          ],
-          top.map((row, rowIndex) => [
-            { text: fmtNumber(rowIndex + 1) },
-            { text: formatMsisdn(row.number) },
-            { text: fmtNumber(row.callCount) },
-            { text: fmtNumber(row.smsCount) },
-            { text: fmtNumber(row.totalDuration) },
-            { text: `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}` },
-            { text: fmtNumber(row.longCount) },
-            { text: fmtDate(row.first, tz) },
-            { text: fmtDate(row.last, tz) }
-          ]),
-          TOP_WIDTHS
+          topHeaders,
+          topRows,
+          fitColumns(topHeaders, topRows.map((row) => row.map((item) => item.text)), undefined, CONTENT_WIDTH)
         ),
         subTitle(`Numara Bazında Döküm — İlk ${top.length}`)
       )
