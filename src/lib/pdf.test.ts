@@ -96,3 +96,15 @@ describe('pageText — birleşik kayıtlar', () => {
     expect(lines[1]).toContain('055598765432')
   })
 })
+
+describe('pageText — aynı hizada tekrar eden kayıt', () => {
+  it('aynı y ve aynı içerikli iki satırı iki kayıt olarak verir', () => {
+    const text = pageText({
+      items: hatPdf([
+        { tip: '14', caller: '5001234567', callee: '055512345678', date: '07/10/2023 12:15:12', duration: '20', y: 600 },
+        { tip: '14', caller: '5001234567', callee: '055512345678', date: '07/10/2023 12:15:12', duration: '20', y: 600 }
+      ])
+    })
+    expect(text.split('\n').filter((line) => line.includes('5001234567'))).toHaveLength(2)
+  })
+})

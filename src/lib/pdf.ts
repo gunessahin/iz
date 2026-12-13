@@ -212,7 +212,10 @@ export function pageText(content: { items?: unknown[] }): string {
       headerIdx = i
     }
   })
-  if (headerIdx < 0 || bestScore <= 1) {
+  // Başlık güvenle bulunamadıysa (ör. sayfada başlık satırı yok) yedek satır
+  // "başlık" sayılır; o satırla aynı olan veri satırları silinmemeli.
+  const hasHeader = bestScore >= 10
+  if (headerIdx < 0 || !hasHeader) {
     headerIdx = rows.reduce((best, row, i) => (row.length > rows[best].length ? i : best), 0)
   }
 
@@ -220,8 +223,8 @@ export function pageText(content: { items?: unknown[] }): string {
   const headerKey = rowKey(rows[headerIdx])
   const lines: string[] = []
   rows.forEach((row, i) => {
-    if (i !== headerIdx && rowKey(row) === headerKey) return
-    const cells = new Array(centers.length).fill('') as string[]
+    if (hasHeader && i !== headerIdx && rowKey(row) === headerKey) return
+    const cells: PdfItem[][] = centers.map(() => [])
     for (const item of row) {
       let bestIdx = 0
       let bestDist = Number.POSITIVE_INFINITY
@@ -229,9 +232,22 @@ export function pageText(content: { items?: unknown[] }): string {
         const distance = Math.abs(item.x - center)
         if (distance < bestDist) { bestDist = distance; bestIdx = idx }
       })
-      cells[bestIdx] = (cells[bestIdx] ? cells[bestIdx] + ' ' : '') + item.str
+      cells[bestIdx].push(item)
     }
-    const line = cells.map((cell) => cell.trim()).join('\t').replace(/\t+$/, '')
+    const build = (pick: (items: PdfItem[], index: number) => string) =>
+      cells.map((items, index) => pick(items, index).trim()).join('\t').replace(/\t+$/, '')
+    // Aynı hizadaki kayıtlar y ile ayrılamaz; her hücredeki parça sayısına göre bölünür.
+    const parts = Math.max(1, ...cells.map((items) => items.filter((it) => DATE_ITEM.test(it.str)).length))
+    if (parts > 1) {
+      for (let k = 0; k < parts; k++) {
+        const line = build((items) => (items[k] ? items[k].str : ''))
+        if (!line.trim() || isFooterLine(line)) continue
+        if (!DATE_ITEM.test(line) || !LONG_NUMBER.test(line)) continue
+        lines.push(line)
+      }
+      return
+    }
+    const line = build((items) => items.map((it) => it.str).join(' '))
     if (!line.trim() || isFooterLine(line)) return
     lines.push(line)
   })
