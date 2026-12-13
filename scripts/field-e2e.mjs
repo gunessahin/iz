@@ -231,7 +231,7 @@ try {
     check('Döküm kriter satırı', text.includes('Gece 01:00–05:00') && text.includes('Uzun &gt; 180 sn'))
     check(
       'Döküm hat başlığı',
-      /1 — Telefon: 0500 000 20 01 Operatör: Türk Telekom/.test(text) && text.includes('Dosya: test-verisi.xlsx')
+      /1 — Telefon: 0500 000 20 01 — Operatör: Türk Telekom/.test(text) && text.includes('Dosya: test-verisi.xlsx')
     )
     check(
       'Döküm bölümleri',

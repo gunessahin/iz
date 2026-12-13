@@ -130,7 +130,7 @@ describe('generateDetailReportDocx', () => {
     const blob = await generateDetailReportDocx({ ...base, records })
     const text = await docText(blob)
 
-    expect(text).toMatch(/1 — Telefon: 0500 000 00 01 Operatör: \S+/)
+    expect(text).toMatch(/1 — Telefon: 0500 000 00 01 — Operatör: \S+/)
     expect(text).toContain('Dosya: a.xlsx')
 
     const xml = await docXml(blob)
@@ -258,6 +258,15 @@ describe('generateDetailReportDocx', () => {
 
     expect(text).toContain('Operatör: Vodafone')
     expect(text).not.toContain('Turkcell')
+  })
+
+  it('sonunda tarih, bilirkişi adı ve unvanını yazar', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const text = await docText(blob)
+    const xml = await docXml(blob)
+
+    expect(text.trimEnd().endsWith('12.12.2026 Örnek Bilirkişi Bilgisayar Mühendisi')).toBe(true)
+    expect(xml).toMatch(/<w:jc w:val="right"\/>[^]{0,400}Örnek Bilirkişi/)
   })
 
   it('döküm tablolarını 7 punto ve sıkı satır aralığıyla yazar', async () => {

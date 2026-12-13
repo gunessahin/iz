@@ -309,7 +309,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       )
 
     children.push(
-      sectionTitle(`${index + 1} — Telefon: ${hat?.number ?? '—'} Operatör: ${hat?.operator ?? '—'}`, index > 0),
+      sectionTitle(`${index + 1} — Telefon: ${hat?.number ?? '—'} — Operatör: ${hat?.operator ?? '—'}`, index > 0),
       para(`Dosya: ${group.name}`, { size: NOTE_SIZE, after: 60 }),
       gridTable(
         ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
@@ -393,6 +393,24 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       )
     }
   })
+
+  children.push(
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { before: 480, after: 60 },
+      children: [new TextRun({ text: reportDate, size: BODY_SIZE, color: TEXT_COLOR })]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { after: 20 },
+      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: BODY_SIZE, color: TEXT_COLOR })]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { after: 20 },
+      children: [new TextRun({ text: profile.title || '—', size: BODY_SIZE, color: TEXT_COLOR })]
+    })
+  )
 
   const doc = new Document({
     styles: {
