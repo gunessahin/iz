@@ -43,7 +43,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - `src/lib/exportRaw.ts` — okunan kayıtların ham Excel çıktısı
 - `src/lib/db.ts` — cihaz içi dosya arşivi
 - `src/App.tsx` — durum, gezinme, otomatik kayıt
-- `public/samples/` — kurgusal örnekler
+- `scripts/fixtures.mjs` — test verisini çalışma anında üretir (depoda veri dosyası yok)
 
 ## Rapor düzeni
 - Üstte mahkeme adı, altında "BİLİRKİŞİ RAPORU"; ardından künye tablosu: DOSYA NO, DAVACI, DAVACI VEKİLİ, DAVALI, DAVALI VEKİLİ, DAVA TARİHİ, DAVA KONUSU, GÖREVLENDİRME TARİHİ, VERİLEN SÜRE, RAPOR TARİHİ.

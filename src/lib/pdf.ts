@@ -14,7 +14,8 @@ export interface ExtractResult {
 const DATE_LINE = /\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}/
 const TIME_LINE = /\d{1,2}:\d{2}/
 const DATE_TIME_LINE = /\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s+\d{1,2}:\d{2}/
-const INFO_LINE = /ARALIĞI|ARAMA KRİTERİ|ARAMA DEĞERİ|TESPİT EDİLEN|Zaman Dilimi|ARAMA TİPİ|TESPİT ŞEKLİ/i
+const INFO_LINE =
+  /ARALI[ĞG]I|ARAMA KR[İI]TER[İI]|ARAMA DE[ĞG]ER[İI]|TESP[İI]T ED[İI]LEN|Zaman Dilimi|ARAMA T[İI]P[İI]|TESP[İI]T [ŞS]EKL[İI]/i
 const DATE_TIME_TEXT = /\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s+\d{1,2}:\d{2}(:\d{2})?/
 
 /** Tarih + saat içeren, dosya başlığı/lejant olmayan satır = veri satırı adayı. */

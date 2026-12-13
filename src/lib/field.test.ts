@@ -1,19 +1,26 @@
+// @vitest-environment node
 import fs from 'node:fs'
-import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { autoMap, normalizeTable } from './import'
 import { parseBuffer } from './parseTable'
+import { PASSWORD, ensureFixtures } from '../../scripts/fixtures.mjs'
 
 const opts = { timezone: 'UTC+3' as const, sourceLabel: 'test' }
 
-function sample(name: string): ArrayBuffer {
-  const buffer = fs.readFileSync(path.join(process.cwd(), 'public/samples', name))
-  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer
+let files: { xlsx: string; encrypted: string; pdf: string }
+
+beforeAll(async () => {
+  files = await ensureFixtures()
+})
+
+function buffer(file: string): ArrayBuffer {
+  const data = fs.readFileSync(file)
+  return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
 }
 
-describe('örnek veri', () => {
+describe('üretilen test verisi', () => {
   it('Excel dosyasını okur', async () => {
-    const table = await parseBuffer(sample('ornek-veri.xlsx'), 'ornek-veri.xlsx', '')
+    const table = await parseBuffer(buffer(files.xlsx), 'test-verisi.xlsx', '')
     const out = normalizeTable(table, autoMap(table.headers), opts)
     expect(out.records).toHaveLength(380)
     expect(out.records[0].msisdn).toBe('05000002001')
@@ -21,7 +28,7 @@ describe('örnek veri', () => {
   })
 
   it('şifreli Excel dosyasını parola ile okur', async () => {
-    const table = await parseBuffer(sample('ornek-veri-sifreli.xlsx'), 'ornek-veri-sifreli.xlsx', '', { password: '1234' })
+    const table = await parseBuffer(buffer(files.encrypted), 'test-verisi-sifreli.xlsx', '', { password: PASSWORD })
     const out = normalizeTable(table, autoMap(table.headers), opts)
     expect(out.records).toHaveLength(380)
   })

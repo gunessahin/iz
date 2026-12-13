@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
 import JSZip from 'jszip'
+import { ensureFixtures } from './fixtures.mjs'
 
 const url = process.argv[2] || 'http://127.0.0.1:4300/'
 const downloadDir = '/tmp/bilirkisi-rapor'
@@ -13,6 +14,8 @@ function check(name, ok, detail = '') {
   if (!ok) failures++
   console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`)
 }
+
+const files = await ensureFixtures()
 
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] })
 
@@ -80,7 +83,7 @@ try {
   await setField(page, 'Görevlendirme konusu', 'İletişim kayıtlarının incelenmesi talebi.')
   await setField(page, 'Unvan', 'Bilgisayar Mühendisi')
   await setField(page, 'Ek alan', 'Oda sicil 77')
-  await upload(page, 'public/samples/ornek-veri.xlsx')
+  await upload(page, files.xlsx)
   await page.waitForFunction(() => document.body.innerText.includes('380 kayıt alındı'), { timeout: 30000 })
   check('Excel otomatik alındı', true, '380 kayıt')
   check(
@@ -139,7 +142,7 @@ try {
     check(
       'Rapor inceleme materyali tablosu',
       ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'].every((s) => text.includes(s)) &&
-        text.includes('ornek-veri.xlsx') &&
+        text.includes('test-verisi.xlsx') &&
         text.includes('Türk Telekom') &&
         text.includes('SHA-256')
     )
@@ -207,7 +210,7 @@ try {
     check('Döküm kriter satırı', text.includes('Gece 01:00–05:00') && text.includes('Uzun &gt; 180 sn'))
     check(
       'Döküm hat başlığı',
-      /1 — Telefon: 0500 000 20 01 Operatör: Türk Telekom/.test(text) && text.includes('Dosya: ornek-veri.xlsx')
+      /1 — Telefon: 0500 000 20 01 Operatör: Türk Telekom/.test(text) && text.includes('Dosya: test-verisi.xlsx')
     )
     check(
       'Döküm bölümleri',
@@ -242,7 +245,7 @@ try {
   await page.browserContext().close()
 
   const enc = await newPage()
-  await upload(enc, 'public/samples/ornek-veri-sifreli.xlsx')
+  await upload(enc, files.encrypted)
   await enc.waitForFunction(() => document.body.innerText.includes('Dosya parolası'), { timeout: 30000 })
   await enc.type('input[aria-label="Dosya parolası"]', '1234')
   await clickText(enc, 'Dosyayı aç')
@@ -253,15 +256,15 @@ try {
   const multi = await newPage()
   await multi.type('input[placeholder="Ad Soyad"]', 'Örnek Bilirkişi')
   await multi.type('input[placeholder="Bilirkişi sicil numarası"]', 'TEST-1234')
-  const secondCopy = '/tmp/ornek-veri-kopya.xlsx'
-  fs.copyFileSync('public/samples/ornek-veri.xlsx', secondCopy)
-  await upload(multi, 'public/samples/ornek-veri.xlsx')
+  const secondCopy = '/tmp/test-verisi-kopya.xlsx'
+  fs.copyFileSync(files.xlsx, secondCopy)
+  await upload(multi, files.xlsx)
   await multi.waitForFunction(() => document.body.innerText.includes('380 kayıt alındı'), { timeout: 60000 })
   await upload(multi, secondCopy)
   await multi.waitForFunction(() => document.body.innerText.includes('760 kayıt'), { timeout: 60000 })
   check(
     'İki dosya adı Başla ekranında',
-    await multi.evaluate(() => document.body.innerText.includes('ornek-veri-kopya.xlsx'))
+    await multi.evaluate(() => document.body.innerText.includes('test-verisi-kopya.xlsx'))
   )
   const started = Date.now()
   await clickText(multi, 'Raporu indir')
@@ -281,9 +284,9 @@ try {
     const xml = await zip.file('word/document.xml')?.async('string')
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     const first = text.indexOf('3.1 0500 000 20 01 · Türk Telekom')
-    const second = text.indexOf('Kaynak dosya: ornek-veri-kopya.xlsx')
+    const second = text.indexOf('Kaynak dosya: test-verisi-kopya.xlsx')
     check('İki hat ayrı bölüm', first > -1 && second > first)
-    check('Bölümlerde numara ve operatör', text.includes('Kaynak dosya: ornek-veri.xlsx') && text.includes('· Türk Telekom'))
+    check('Bölümlerde numara ve operatör', text.includes('Kaynak dosya: test-verisi.xlsx') && text.includes('· Türk Telekom'))
     const section = text.slice(first, second)
     check(
       'Her dosya bölümünde dört analiz',
@@ -377,7 +380,7 @@ try {
   await multi.browserContext().close()
 
   const pdf = await newPage()
-  await upload(pdf, 'public/samples/ornek-veri.pdf')
+  await upload(pdf, files.pdf)
   await pdf.waitForFunction(() => document.body.innerText.includes('3 kayıt alındı'), { timeout: 60000 })
   check('PDF otomatik alındı', true, '3 kayıt')
   await pdf.browserContext().close()

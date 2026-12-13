@@ -6,8 +6,6 @@ const required = [
   'dist/manifest.webmanifest',
   'dist/icon-192.png',
   'dist/icon-512.png',
-  'dist/samples/ornek-veri.xlsx',
-  'dist/samples/ornek-veri.pdf',
   'dist/tesseract/worker.min.js',
   'dist/tesseract/lang/tur.traineddata.gz',
   'dist/tesseract/tesseract-core-simd-lstm.wasm.js'
@@ -27,4 +25,4 @@ if (!fail) {
   if (manifest.start_url !== './' || manifest.scope !== './') { console.error('manifest start_url/scope göreli değil.'); fail = true }
 }
 if (fail) process.exit(1)
-console.log('dist kontrolü: OK (PWA, manifest, örnek veri, göreli yollar)')
+console.log('dist kontrolü: OK (PWA, manifest, göreli yollar)')

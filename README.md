@@ -29,13 +29,11 @@ npm run preview    # derlemeyi önizleme
 npm run test:field # uçtan uca akış testi (yerel Chromium gerekir)
 ```
 
-## Örnek dosyalar
+## Test verisi
 
-`public/samples/` altındadır; kurgusaldır:
-
-- `ornek-veri.xlsx` — 380 kayıtlık örnek
-- `ornek-veri-sifreli.xlsx` — aynı dosyanın parola korumalı sürümü (parola `1234`)
-- `ornek-veri.pdf` — 3 kayıtlık PDF örneği
+Depoda hazır veri dosyası tutulmaz. Testler ve uçtan uca akış, ihtiyaç duyduğu
+dosyaları `scripts/fixtures.mjs` ile çalışma anında üretir (kurgusal numaralar,
+`/tmp/iz-test-verisi` altında).
 
 ## Yayın
 
