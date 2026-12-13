@@ -715,7 +715,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     )
   }
   groups.forEach((group, index) => {
-    const title = multiFile ? `3.${index + 1} ${groupLine(group)}` : groupLine(group)
+    const seq = multiFile ? `3.${index + 1}` : `${index + 1}.`
+    const title = `${seq} ${groupLine(group)}`
     children.push(
       new Paragraph({
         pageBreakBefore: index > 0,
