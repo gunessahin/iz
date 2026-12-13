@@ -212,7 +212,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     `${seq} - Numara: ${formatMsisdn(row.number)} — ${fmtNumber(total)} Kayıt Sayısı ${countsLine(row)}`
 
   const nightLine = (seq: number, row: CounterpartRow): string =>
-    `${seq} - Numara: ${formatMsisdn(row.number)} — ${fmtNumber(row.nightCount)} Gece Kaydı ${countsLine(row)}`
+    `${seq} - Numara: ${formatMsisdn(row.number)} — ${fmtNumber(row.nightCallCount)} Gece Araması, ` +
+    `${fmtNumber(row.nightSmsCount)} Gece SMS'i ${countsLine(row)}`
 
   const children: Array<Paragraph | Table> = [
     new Paragraph({
@@ -254,7 +255,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       sectionTitle(`${index + 1} — Telefon: ${hat?.number ?? '—'} Operatör: ${hat?.operator ?? '—'}`, index > 0),
       para(`Dosya: ${group.name}`, { size: NOTE_SIZE, after: 120 }),
       gridTable(
-        ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
+        ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [
           [
             { text: fmtNumber(firstDataRow(group.records)) },
@@ -262,7 +263,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
             { text: fmtNumber(counts.voice) },
             { text: fmtNumber(counts.sms) },
             { text: fmtNumber(counts.data) },
-            { text: fmtNumber(counts.night) },
+            { text: `${fmtNumber(counts.nightVoice)} / ${fmtNumber(counts.nightSms)}` },
             { text: fmtNumber(counts.long) }
           ]
         ],
@@ -275,14 +276,14 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     if (top.length) {
       children.push(
         gridTable(
-          ['#', 'Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son'],
+          ['#', 'Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (arama / SMS)', 'Uzun', 'İlk', 'Son'],
           top.map((row, rowIndex) => [
             { text: fmtNumber(rowIndex + 1) },
             { text: formatMsisdn(row.number) },
             { text: fmtNumber(row.callCount) },
             { text: fmtNumber(row.smsCount) },
             { text: fmtNumber(row.totalDuration) },
-            { text: fmtNumber(row.nightCount) },
+            { text: `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}` },
             { text: fmtNumber(row.longCount) },
             { text: fmtDate(row.first, tz) },
             { text: fmtDate(row.last, tz) }

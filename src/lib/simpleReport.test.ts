@@ -323,7 +323,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text).toContain('en sık görüşülen 10 numara (hat numarası hariç)')
     expect(text).toContain('gece 22:00–07:00')
     expect(text).toContain('uzun görüşme eşiği 100 sn üzeri')
-    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son']) {
+    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (arama / SMS)', 'Uzun', 'İlk', 'Son']) {
       expect(text).toContain(header)
     }
   })
@@ -343,7 +343,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       '2',
       '1',
       '210',
-      '2',
+      '1 / 1',
       '1',
       '01.12.2026',
       '02.12.2026'
@@ -363,8 +363,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const header = rows[headerIndex]
     const row = rows[headerIndex + 1]
 
-    expect(header).toEqual(['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', 'Uzun (> 100 sn)'])
-    expect(row).toEqual(['1', '4', '2', '1', '1', '1', '1'])
+    expect(header).toEqual(['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (arama / SMS)', 'Uzun (> 100 sn)'])
+    expect(row).toEqual(['1', '4', '2', '1', '1', '1 / 0', '1'])
   })
 
   it('her dosya için ayrı bölüm ve ayrı ısı haritası üretir', async () => {
@@ -407,8 +407,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const rows = await docRows(blob)
     const counts = rows.filter((cells) => cells[1] === 'Toplam kayıt').map((cells) => rows[rows.indexOf(cells) + 1])
     expect(counts).toEqual([
-      ['1', '2', '2', '0', '0', '0', '1'],
-      ['1', '2', '1', '1', '0', '2', '1']
+      ['1', '2', '2', '0', '0', '0 / 0', '1'],
+      ['1', '2', '1', '1', '0', '1 / 1', '1']
     ])
 
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
@@ -625,9 +625,10 @@ describe('özet tablosu altı', () => {
   it('lejantta eşiği saniye olarak yazar', async () => {
     const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
     const text = await docText(blob)
-    expect(text).toContain('Tablo, dosyadaki kayıtların tür ve ölçütlere göre dağılımını gösterir')
-    expect(text).toContain('süresi 100 saniyeyi aşan sesli arama sayısı')
+    expect(text).toContain('Gece: 22:00–07:00 arası arama / SMS adedi')
+    expect(text).toContain('Uzun: süre > 100 sn (yalnızca aramalar)')
     expect(text).not.toContain('1 dk 40 sn')
+    expect(text).not.toContain('İnceleme aralığı')
   })
 
   it('sayıları cümle içinde, ek uyumuyla yazar', async () => {
@@ -650,7 +651,7 @@ describe('özet tablosu altı', () => {
       criteria: DEFAULT_CRITERIA
     })
     const text = await docText(blob)
-    expect(text).toContain('(yönü belirlenemeyen 1)')
+    expect(text).toContain('yönü belirlenemeyen 1 kayıt bulunmaktadır')
   })
 
   it('SMS yoksa cümleye SMS eklemez', async () => {

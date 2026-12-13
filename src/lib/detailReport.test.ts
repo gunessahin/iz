@@ -62,6 +62,7 @@ function decode(xml: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')
+    .replace(/&apos;/g, "'")
 }
 
 async function docXml(blob: Blob): Promise<string> {
@@ -146,7 +147,7 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
     const night = text.slice(text.indexOf('İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'))
 
-    expect(night).toContain('1 - Numara: 0555 999 88 77 — 2 Gece Kaydı (1 Arama, 1 SMS) · Toplam 200 sn')
+    expect(night).toContain("1 - Numara: 0555 999 88 77 — 1 Gece Araması, 1 Gece SMS'i (1 Arama, 1 SMS) · Toplam 200 sn")
     expect(night).toContain('Yalnızca gece saatlerine denk gelen kayıtlar')
     expect(night).not.toContain('0555 111 00 00')
   })

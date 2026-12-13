@@ -51,6 +51,8 @@ function summaryParagraph(
     : summary.uniqueHats > 1
       ? `${fmtNumber(summary.uniqueHats)} ayrı hat`
       : ''
+  const night = `${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}`
+
   const main: string[] = []
   if (counts.voice > 0) {
     main.push(`toplam ${fmtNumber(counts.voice)} arama kaydı bulunduğu`)
@@ -61,19 +63,29 @@ function summaryParagraph(
       )
     }
     if (counts.nightVoice > 0) {
-      main.push(
-        `${fmtNumber(counts.nightVoice)}${possessiveSuffix(counts.nightVoice)} gece saatlerinde ` +
-        `(${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}) yapıldığı`
-      )
+      main.push(`${fmtNumber(counts.nightVoice)}${possessiveSuffix(counts.nightVoice)} gece saatlerinde (${night}) yapıldığı`)
     }
   }
-  const smsClause = counts.sms > 0
-    ? `${main.length ? (summary.uniqueHats > 1 ? 'ayrıca aynı hatlar üzerinden ' : 'ayrıca aynı hat üzerinden ') : ''}` +
-      `${fmtNumber(counts.sms)} adet SMS kaydı bulunduğu`
-    : ''
-  const body = [main.length ? joinWithVe(main) : '', smsClause].filter(Boolean).join('; ')
+
+  const sms: string[] = []
+  if (counts.sms > 0) {
+    sms.push(`${fmtNumber(counts.sms)} adet SMS kaydı bulunduğu`)
+    if (counts.nightSms > 0) {
+      sms.push(`bunların ${fmtNumber(counts.nightSms)}${possessiveSuffix(counts.nightSms)} gece saatlerinde olduğu`)
+    }
+  }
+  const smsPrefix = main.length ? (summary.uniqueHats > 1 ? 'ayrıca aynı hatlar üzerinden ' : 'ayrıca aynı hat üzerinden ') : ''
+  const body = [main.length ? joinWithVe(main) : '', sms.length ? smsPrefix + joinWithVe(sms) : ''].filter(Boolean).join('; ')
   if (!body) return ''
-  return `${hatPhrase ? `${hatPhrase} üzerinden ` : 'İncelenen kayıtlarda '}${body} görülmektedir.`
+
+  const undirected = Math.max(0, summary.total - summary.mo - summary.mt)
+  const direction = [`Giden ${fmtNumber(summary.mo)}`, `gelen ${fmtNumber(summary.mt)}`]
+  if (undirected > 0) direction.push(`yönü belirlenemeyen ${fmtNumber(undirected)}`)
+  const second =
+    `${direction.join(', ')} kayıt bulunmaktadır; inceleme ${fmtNumber(summary.uniqueHats)} hat ve ` +
+    `${fmtNumber(summary.uniqueCounterparts)} farklı karşı taraf numarasını kapsamaktadır.`
+
+  return `${hatPhrase ? `${hatPhrase} üzerinden ` : 'İncelenen kayıtlarda '}${body} görülmektedir. ${second}`
 }
 
 export interface SimpleReportInput {
@@ -415,13 +427,13 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
   const counterpartTable = (rows: CounterpartRow[]) =>
     table(
-      ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son'],
+      ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (arama / SMS)', 'Uzun', 'İlk', 'Son'],
       rows.map((item) => [
         item.number,
         fmtNumber(item.callCount),
         fmtNumber(item.smsCount),
         fmtNumber(item.totalDuration),
-        fmtNumber(item.nightCount),
+        `${fmtNumber(item.nightCallCount)} / ${fmtNumber(item.nightSmsCount)}`,
         fmtNumber(item.longCount),
         fmtDate(item.first, tz),
         fmtDate(item.last, tz)
@@ -450,27 +462,21 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
     blocks.push(
       table(
-        ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
+        ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [[
           fmtNumber(counts.total),
           fmtNumber(counts.voice),
           fmtNumber(counts.sms),
           fmtNumber(counts.data),
-          fmtNumber(counts.night),
+          `${fmtNumber(counts.nightVoice)} / ${fmtNumber(counts.nightSms)}`,
           fmtNumber(counts.long)
         ]],
         { numbered: true }
       ),
       p(
-        'Tablo, dosyadaki kayıtların tür ve ölçütlere göre dağılımını gösterir. ' +
-        `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS sayısı. ` +
-        `Uzun: süresi ${fmtNumber(criteria.longCallSec)} saniyeyi aşan sesli arama sayısı. ` +
-        `İnceleme aralığı ${fileFirst} – ${fileLast}; toplam görüşme süresi ${fmtDuration(fileSummary.totalDuration)}; ` +
-        `giden/gelen ${fmtNumber(fileSummary.mo)}/${fmtNumber(fileSummary.mt)}` +
-        (fileSummary.total - fileSummary.mo - fileSummary.mt > 0
-          ? ` (yönü belirlenemeyen ${fmtNumber(fileSummary.total - fileSummary.mo - fileSummary.mt)})`
-          : '') +
-        `; hat sayısı ${fmtNumber(fileSummary.uniqueHats)}, karşı taraf sayısı ${fmtNumber(fileSummary.uniqueCounterparts)}.`,
+        `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} arası arama / SMS adedi · ` +
+        `Uzun: süre > ${fmtNumber(criteria.longCallSec)} sn (yalnızca aramalar) · ` +
+        `Veri: veri oturumu sayısı.`,
         { italic: true }
       )
     )

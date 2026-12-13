@@ -665,13 +665,13 @@ export function Findings(props: Props) {
               En çok görüşülen {TOP_TAB_COUNT} numara (arama sayısına göre).
             </p>
             <DataTable
-              headers={['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son']}
+              headers={['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (arama / SMS)', 'Uzun', 'İlk', 'Son']}
               rows={data.topNumbers.map((row) => [
                 row.number,
                 fmtNumber(row.callCount),
                 fmtNumber(row.smsCount),
                 fmtNumber(row.totalDuration),
-                fmtNumber(row.nightCount),
+                `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}`,
                 fmtNumber(row.longCount),
                 fmtDateTime(row.first, tz).slice(0, 10),
                 fmtDateTime(row.last, tz).slice(0, 10)
