@@ -74,6 +74,25 @@ function hatLabel(summary: Summary): string {
   return ''
 }
 
+/** "X (Operatör), Y (Operatör) numaralı hatlara ait" / "Dosyada yer alan N hatta ait" ifadesi. */
+function hatListPhrase(summary: Summary): string {
+  const hats = summary.byMsisdn.map((item) => item.msisdn).filter(Boolean)
+  if (!hats.length) return ''
+  const label = (hat: string) => {
+    const operator = operatorOf(hat)
+    return operator && operator !== '—' ? `${formatMsisdn(hat)} (${operator})` : formatMsisdn(hat)
+  }
+  if (hats.length > 3) return `Dosyada yer alan ${fmtNumber(hats.length)} hatta ait`
+  return hats.length === 1
+    ? `${label(hats[0])} numaralı hatta ait`
+    : `${joinWithVe(hats.map(label))} numaralı hatlara ait`
+}
+
+/** Maddelerin sonuna sırasıyla virgül ve nokta koyar. */
+function bulletList(items: string[]): Paragraph[] {
+  return items.map((item, index) => bullet(item + (index === items.length - 1 ? '.' : ',')))
+}
+
 /** Tablonun altındaki, sayıları cümle içinde açıklayan paragraf. */
 function summaryParagraph(
   counts: ReturnType<typeof bulguCounts>,
@@ -809,8 +828,43 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     )
   }
 
+  const nightHours = `${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}`
+  const nightExtraHats = groups.filter(
+    (group) => nightRowsExcludingBusiest(group.records, criteria, tz).length > 0
+  ).length
+  const topCount = fmtNumber(NIGHT_EXCLUDE_TOP)
+  const hatPhrase = hatListPhrase(summary)
+  const steps: string[] = []
+  if (heatmapImages?.some(Boolean)) {
+    steps.push('Her bir hat için gün ve saat bazında görüşme yoğunluğunu gösteren ısı haritaları hazırlanmıştır')
+  }
+  if (summary.total > 0) {
+    const longClause =
+      criteria.longCallSec > 0 ? ` ile ${fmtNumber(criteria.longCallSec)} saniyeyi aşan görüşmeler` : ''
+    steps.push(
+      `Her hattın en çok görüşülen ilk ${topCount} numarası belirlenerek bu numaralarla yapılan arama ve SMS ` +
+        `sayıları incelenmiş; gece saatlerindeki (${nightHours}) görüşmeler${longClause} tespit edilmiştir`
+    )
+  }
+  if (nightExtraHats > 0) {
+    steps.push(
+      `En çok görüşülen ilk ${topCount} numara dışında gece saatlerinde görüşülen numaralar incelenerek en fazla ` +
+        `gece görüşmesi yapılan ilk ${fmtNumber(NIGHT_TOP_COUNT)} numara belirlenmiştir`
+    )
+  }
+  const annexItems = ['Her hat için en çok görüşülen ilk 5 numaraya ait ayrıntılı görüşme dökümleri']
+  if (nightExtraHats > 0) {
+    annexItems.push(
+      `En çok görüşülen ilk ${topCount} numara dışında gece saatlerinde görüşülen numaralara ait ayrıntılı görüşme dökümleri`
+    )
+  }
+
   children.push(
     h(showDuplicates ? '5. Sonuç' : '4. Sonuç', true),
+    ...(hatPhrase
+      ? [p(`${hatPhrase} kullanım detay raporlarında yer alan bilgiler incelenerek aşağıdaki incelemeler yapılmıştır:`)]
+      : []),
+    ...bulletList(steps),
     p(
       `Kayıtlar, ${first} – ${last} aralığında toplam ${fmtNumber(summary.total)} kayıt içermektedir. ` +
       (duplicates.length
@@ -822,6 +876,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       `(${fmtDuration(summary.totalDuration)}) olarak hesaplanmıştır.`,
       { bold: true }
     ),
+    p('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:'),
+    ...bulletList(annexItems),
     p('Bu bulgular yalnızca dosyadaki kayıtlara dayanmaktadır; içerik, kimlik veya hukuki nitelendirme hakkında sonuç içermez.'),
     p(
       'Sınırlılık: Kayıtların içeriği incelenmemiştir; yalnızca dosyadaki teknik alanlar değerlendirilmiştir. ' +
@@ -830,6 +886,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         : '') +
       'Kayıtların doğruluğu dosyaya ve seçilen saat dilimine bağlıdır. Konum veya cihaz bilgisi dosyada yoksa bu yönde ' +
       'değerlendirme yapılmamıştır. Rapor bilirkişi tarafından gözden geçirilip imzalanmalıdır.'
+    ),
+    p(
+      'İşbu rapor ve eki, yukarıda belirtilen inceleme ve değerlendirmeler neticesinde hazırlanmış olup Sayın ' +
+        'Mahkemenizin takdir ve değerlendirmelerine saygıyla arz olunur.'
     ),
     new Paragraph({
       alignment: AlignmentType.RIGHT,

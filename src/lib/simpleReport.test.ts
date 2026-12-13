@@ -289,6 +289,51 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).toContain('Sınırlılık:')
   })
 
+  it('sonuç bölümünde hatları, inceleme maddelerini ve kapanış cümlesini yazar', async () => {
+    const nightExtra = [
+      ...Array.from({ length: 5 }, (_, index) => [
+        rec({ start: '2026-12-01T09:00:00.000Z', counterpart: `0555111000${index}`, durationSec: 60, id: `a${index}` }),
+        rec({ start: '2026-12-01T10:00:00.000Z', counterpart: `0555111000${index}`, durationSec: 60, id: `b${index}` })
+      ]).flat(),
+      rec({ start: '2026-12-02T00:30:00.000Z', counterpart: '05559998877', durationSec: 200, id: 'gece' })
+    ]
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: nightExtra,
+      criteria: DEFAULT_CRITERIA,
+      heatmapImages: [Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))]
+    })
+    const text = await docText(blob)
+
+    expect(text).toContain(
+      '0500 000 00 01 (Türk Telekom) numaralı hatta ait kullanım detay raporlarında yer alan bilgiler ' +
+        'incelenerek aşağıdaki incelemeler yapılmıştır:'
+    )
+    expect(text).toContain('görüşme yoğunluğunu gösteren ısı haritaları hazırlanmıştır')
+    expect(text).toContain('gece saatlerindeki (22:00–07:00) görüşmeler ile 100 saniyeyi aşan görüşmeler tespit edilmiştir')
+    expect(text).toContain('en fazla gece görüşmesi yapılan ilk 10 numara belirlenmiştir')
+    expect(text).toContain('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:')
+    expect(text).toContain(
+      'İşbu rapor ve eki, yukarıda belirtilen inceleme ve değerlendirmeler neticesinde hazırlanmış olup Sayın ' +
+        'Mahkemenizin takdir ve değerlendirmelerine saygıyla arz olunur.'
+    )
+  })
+
+  it('gece dışı numara yoksa gece maddesini ve ek maddesini yazmaz', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+
+    expect(text).not.toContain('en fazla gece görüşmesi yapılan')
+    expect(text).not.toContain('gece saatlerinde görüşülen numaralara ait ayrıntılı görüşme dökümleri')
+    expect(text).toContain('Her hat için en çok görüşülen ilk 5 numaraya ait ayrıntılı görüşme dökümleri.')
+  })
+
   it('sonunda tarih, bilirkişi adı ve unvanını alt alta yazar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,

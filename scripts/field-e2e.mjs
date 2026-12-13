@@ -157,6 +157,13 @@ try {
         text.includes('SHA-256')
     )
     check('Rapor sınırlılık uyarısı', text.includes('Sınırlılık:'))
+    check(
+      'Sonuç bölümü',
+      text.includes('numaralı hatta ait kullanım detay raporlarında yer alan bilgiler incelenerek') &&
+        text.includes('görüşme yoğunluğunu gösteren ısı haritaları hazırlanmıştır') &&
+        text.includes('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:') &&
+        text.includes('takdir ve değerlendirmelerine saygıyla arz olunur.')
+    )
     check('Rapor 380 kayıt', text.includes('380'))
     check('Rapor yazarı bilirkişi', text.includes('Örnek Bilirkişi') && text.includes('Bilgisayar Mühendisi'))
     check('Raporda HTS/56.13 yok', !/HTS|56\.13/.test(text))
