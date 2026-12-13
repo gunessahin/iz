@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fmtDuration, fmtRange, fmtTime, normalizeHeader, parseDateTime, parseDirection, parseDuration, parseRecordType, possessiveSuffix, sha256Hex } from './util'
+import { countSuffix, fmtDuration, fmtRange, fmtTime, normalizeHeader, parseDateTime, parseDirection, parseDuration, parseRecordType, possessiveSuffix, sha256Hex } from './util'
 
 describe('fmtRange', () => {
   it('aynı gün içindeki görüşme aralığını yazar', () => {
@@ -107,5 +107,17 @@ describe('possessiveSuffix', () => {
     expect(possessiveSuffix(10)).toBe("'unun")
     expect(possessiveSuffix(90)).toBe("'ının")
     expect(possessiveSuffix(1000)).toBe("'inin")
+  })
+})
+
+describe('countSuffix', () => {
+  it('yüzde ve adet eklerini sayının okunuşuna göre verir', () => {
+    expect(countSuffix(18, 'poss')).toBe("'i")
+    expect(countSuffix(16, 'poss')).toBe("'sı")
+    expect(countSuffix(54, 'poss')).toBe("'ü")
+    expect(countSuffix(50, 'poss')).toBe("'si")
+    expect(countSuffix(9, 'acc')).toBe("'unu")
+    expect(countSuffix(50, 'acc')).toBe("'sini")
+    expect(countSuffix(100, 'acc')).toBe("'ünü")
   })
 })

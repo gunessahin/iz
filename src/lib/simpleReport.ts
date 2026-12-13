@@ -30,8 +30,8 @@ import {
 import { groupBySourceFile, groupLine } from './group'
 import { formatMsisdn, operatorOf } from './operator'
 import { dedupeRecords, duplicateGroups } from './importCheck'
-import { HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap } from './heatmap'
-import { fmtDate, fmtDateTime, fmtDuration, fmtNumber, possessiveSuffix } from './util'
+import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapData } from './heatmap'
+import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, possessiveSuffix } from './util'
 
 
 function joinWithVe(items: string[]): string {
@@ -83,6 +83,70 @@ function summaryParagraph(
     `${fmtNumber(summary.uniqueCounterparts)} farklı karşı taraf numarasını kapsamaktadır.`
 
   return `${hatPhrase ? `${hatPhrase} üzerinden ` : 'İncelenen kayıtlarda '}${body} görülmektedir. ${second}`
+}
+
+
+const percent = (part: number, total: number): number =>
+  total > 0 && part > 0 ? Math.max(1, Math.round((part / total) * 100)) : 0
+
+const hourRange = (hour: number): string => `${fmtHour(hour)}–${fmtHour((hour + 1) % 24)}`
+
+/** Isı haritasının ne gösterdiğini sayılardan yola çıkarak anlatan paragraf. */
+function heatmapParagraph(heat: HeatmapData, criteria: ReportCriteria): string {
+  if (heat.total === 0) return ''
+  const peak = heat.hourTotals.reduce((best, count, hour) => (count > heat.hourTotals[best] ? hour : best), 0)
+  const top = heat.hourTotals
+    .map((count, hour) => ({ count, hour }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3)
+  const topShare = percent(top.reduce((sum, item) => sum + item.count, 0), heat.total)
+  const busiestDay = heat.dayTotals.reduce((best, count, day) => (count > heat.dayTotals[best] ? day : best), 0)
+
+  let cellDay = 0
+  let cellHour = 0
+  heat.counts.forEach((row, day) =>
+    row.forEach((count, hour) => {
+      if (count > heat.counts[cellDay][cellHour]) {
+        cellDay = day
+        cellHour = hour
+      }
+    })
+  )
+
+  const nightTotal = heat.hourTotals.reduce((sum, count, hour) => {
+    const night = criteria.nightStart <= criteria.nightEnd
+      ? hour >= criteria.nightStart && hour < criteria.nightEnd
+      : hour >= criteria.nightStart || hour < criteria.nightEnd
+    return sum + (night ? count : 0)
+  }, 0)
+
+  const activeHours = heat.hourTotals.filter((count) => count > 0).length
+  const spread = activeHours >= 8
+    ? 'Aramalar gün içine yayılmış görünmekle birlikte'
+    : 'Aramalar günün belirli saatlerinde toplanmıştır;'
+  const sentences = [
+    `${spread} en yoğun saat ${hourRange(peak)} aralığıdır (${fmtNumber(heat.hourTotals[peak])} arama).`
+  ]
+  const hours = top.map((item) => fmtHour(item.hour)).join(', ')
+  if (topShare === 100) {
+    sentences.push(`Tüm aramalar ${hours} saatlerinde toplanmıştır.`)
+  } else if (topShare >= 90) {
+    sentences.push(`Aramaların tamamına yakını (%${topShare}) ${hours} saatlerinde toplanmıştır.`)
+  } else if (topShare >= 40) {
+    sentences.push(`Aramaların %${topShare}${countSuffix(topShare, 'poss')} ${hours} saatlerinde toplanmıştır.`)
+  }
+  sentences.push(
+    `En çok arama ${DAY_LABELS[busiestDay]} günü (${fmtNumber(heat.dayTotals[busiestDay])} arama), ` +
+    `en yoğun tek hücre ${DAY_LABELS[cellDay]} ${hourRange(cellHour)} aralığıdır (${fmtNumber(heat.counts[cellDay][cellHour])} arama).`
+  )
+  const nightShare = percent(nightTotal, heat.total)
+  if (nightShare > 0) {
+    sentences.push(
+      `Gece saatlerine (${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}) düşen aramalar ` +
+      `toplamın %${nightShare}${countSuffix(nightShare, 'acc')} oluşturmaktadır.`
+    )
+  }
+  return sentences.join(' ')
 }
 
 export interface SimpleReportInput {
@@ -497,6 +561,12 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true, size: 20, color: '000000' })]
         }),
         new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          indent: { firstLine: 709 },
+          spacing: { after: 120 },
+          children: [new TextRun({ text: heatmapParagraph(heat, criteria), size: 22, color: '666666' })]
+        }),
+        new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { after: 140 },
           children: [
@@ -514,10 +584,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
             })
           ]
         }),
-        note(
-          `Sesli aramaların gün ve saate göre dağılımı (toplam ${fmtNumber(heat.total)} arama; en yoğun hücrede ${fmtNumber(heat.max)} arama). ` +
-          'Koyu renkler yoğunluğun yüksek olduğu gün ve saatleri gösterir.'
-        )
+        note('Hücre içindeki sayı o gün ve saatteki arama adedidir; koyu renk yoğunluğu gösterir.')
       )
     }
 

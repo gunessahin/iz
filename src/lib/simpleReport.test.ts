@@ -444,10 +444,12 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(order.every((index) => index > -1)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
 
-    const heatNote = text.indexOf('Sesli aramaların gün ve saate göre dağılımı')
+    const heatNote = text.indexOf('Hücre içindeki sayı o gün ve saatteki arama adedidir')
     const counterpartNote = text.indexOf('Ölçütler: en sık görüşülen')
     const nightNote = text.indexOf('aralığındaki arama ve SMS toplamına göre')
     expect(heatNote).toBeGreaterThan(text.indexOf('Arama yoğunluğu (gün × saat)'))
+    expect(text.indexOf('en yoğun saat')).toBeGreaterThan(text.indexOf('Arama yoğunluğu (gün × saat)'))
+    expect(text.indexOf('en yoğun saat')).toBeLessThan(heatNote)
     expect(counterpartNote).toBeGreaterThan(text.indexOf('Toplam sn'))
     expect(nightNote).toBeGreaterThan(text.indexOf('Toplam sn'))
     expect([heatNote, counterpartNote, nightNote].sort((a, b) => a - b)).toEqual([
@@ -678,5 +680,31 @@ describe('özet tablosu altı', () => {
     const text = await docText(blob)
     expect(text).toContain('toplam 1 arama kaydı bulunduğu görülmektedir.')
     expect(text).not.toContain('adet SMS')
+  })
+})
+
+describe('ısı haritası yorumu', () => {
+  it('yoğun saati, günü ve gece oranını sayılardan yazar', async () => {
+    const records = [
+      ...Array.from({ length: 6 }, (_, i) =>
+        rec({ id: `p${i}`, start: '2026-12-01T17:00:00.000Z', durationSec: 30 + i, counterpart: `0555111000${i}` })
+      ),
+      ...Array.from({ length: 2 }, (_, i) =>
+        rec({ id: `g${i}`, start: '2026-12-01T06:00:00.000Z', durationSec: 20 + i, counterpart: `0555222000${i}` })
+      ),
+      rec({ id: 'n', start: '2026-12-01T20:30:00.000Z', durationSec: 30 })
+    ]
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records,
+      criteria: DEFAULT_CRITERIA,
+      heatmapImages: [Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))]
+    })
+    const text = await docText(blob)
+    expect(text).toContain('en yoğun saat 20:00–21:00 aralığıdır (6 arama)')
+    expect(text).toContain('Tüm aramalar 20:00, 09:00, 23:00 saatlerinde toplanmıştır.')
+    expect(text).toContain('En çok arama Salı günü (9 arama), en yoğun tek hücre Salı 20:00–21:00 aralığıdır (6 arama).')
+    expect(text).toContain("Gece saatlerine (22:00–07:00) düşen aramalar toplamın %11'ini oluşturmaktadır.")
+    expect(text).toContain('Hücre içindeki sayı o gün ve saatteki arama adedidir; koyu renk yoğunluğu gösterir.')
   })
 })

@@ -384,6 +384,21 @@ function lastNumberWord(value: number): string {
  * Sayıdan sonra gelen iyelik eki: "517'sinin", "201'inin", "1.866'sının".
  * Ek, sayının okunuşundaki son sözcüğün ünlüsüne göre seçilir.
  */
+export type SuffixKind = 'poss' | 'acc'
+
+const SUFFIX_FORMS: Record<SuffixKind, Record<string, string>> = {
+  poss: { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' },
+  acc: { a: 'ını', ı: 'ını', e: 'ini', i: 'ini', o: 'unu', u: 'unu', ö: 'ünü', ü: 'ünü' }
+}
+
+/** Sayıdan sonra gelen iyelik ("%18'i") veya belirtme ("%9'unu") eki. */
+export function countSuffix(value: number, kind: SuffixKind): string {
+  const word = lastNumberWord(Math.abs(Math.trunc(value)))
+  const vowel = [...word].reverse().find((char) => VOWELS.includes(char)) || 'i'
+  const buffer = VOWELS.includes(word[word.length - 1]) ? 's' : ''
+  return `'${buffer}${SUFFIX_FORMS[kind][vowel]}`
+}
+
 export function possessiveSuffix(value: number): string {
   const word = lastNumberWord(Math.abs(Math.trunc(value)))
   const vowel = [...word].reverse().find((char) => VOWELS.includes(char)) || 'i'
