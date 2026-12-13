@@ -226,7 +226,7 @@ try {
     check('Döküm başlığı', text.includes('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM'))
     check(
       'Döküm künyesi',
-      text.includes('Mahkeme: Ankara 5. Asliye Hukuk Mahkemesi — Dosya No:') && text.includes('Rapor tarihi:')
+      text.includes('MAHKEME: Ankara 5. Asliye Hukuk Mahkemesi — DOSYA NO:') && text.includes('RAPOR TARİHİ:')
     )
     check('Döküm kriter satırı', text.includes('Gece 01:00–05:00') && text.includes('Uzun &gt; 180 sn'))
     check(

@@ -107,7 +107,7 @@ function sectionTitle(text: string, breakPage = false): Paragraph {
   return new Paragraph({
     heading: HeadingLevel.HEADING_1,
     pageBreakBefore: breakPage,
-    spacing: { before: 260, after: 100 },
+    spacing: { before: 140, after: 60 },
     children: [new TextRun({ text, bold: true, size: 20, color: HEAD_FILL })]
   })
 }
@@ -246,7 +246,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const children: Array<Paragraph | Table> = [
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { after: 180 },
+      spacing: { after: 100 },
       children: [
         new TextRun({
           text: 'BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM',
@@ -256,19 +256,25 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         })
       ]
     }),
-    para(`Mahkeme: ${caseInfo.court || '—'} — Dosya No: ${caseInfo.fileNo || '—'}`, { size: META_SIZE, after: 40 }),
-    para(`Bilirkişi: ${profile.fullName || '—'} — Rapor tarihi: ${reportDate}`, { size: META_SIZE, after: 40 }),
+    para(`MAHKEME: ${caseInfo.court || '—'} — DOSYA NO: ${caseInfo.fileNo || '—'}`, {
+      size: META_SIZE,
+      after: 20
+    }),
+    para(`BİLİRKİŞİ: ${profile.fullName || '—'} — RAPOR TARİHİ: ${reportDate}`, {
+      size: META_SIZE,
+      after: 20
+    }),
     para(
       `Kriterler: Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} — ` +
         `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +
         'Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.',
-      { size: NOTE_SIZE, after: 160 }
+      { size: NOTE_SIZE, after: 80 }
     ),
     ...(criteria.listDuplicates && analysis !== records
       ? [
           para(
             `Dosyada tüm alanları birebir aynı olan ${fmtNumber(extraDuplicates)} satır tek kayıt sayılmıştır.`,
-            { size: NOTE_SIZE, after: 160 }
+            { size: NOTE_SIZE, after: 80 }
           )
         ]
       : [])
@@ -289,7 +295,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
 
     children.push(
       sectionTitle(`${index + 1} — Telefon: ${hat?.number ?? '—'} Operatör: ${hat?.operator ?? '—'}`, index > 0),
-      para(`Dosya: ${group.name}`, { size: NOTE_SIZE, after: 120 }),
+      para(`Dosya: ${group.name}`, { size: NOTE_SIZE, after: 60 }),
       gridTable(
         ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [

@@ -110,16 +110,16 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
 
     expect(text).toContain('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM')
-    expect(text).toContain('Mahkeme: Ankara 5. Asliye Hukuk Mahkemesi — Dosya No: 2026/123')
-    expect(text).toContain('Bilirkişi: Örnek Bilirkişi — Rapor tarihi: 12.12.2026')
+    expect(text).toContain('MAHKEME: Ankara 5. Asliye Hukuk Mahkemesi — DOSYA NO: 2026/123')
+    expect(text).toContain('BİLİRKİŞİ: Örnek Bilirkişi — RAPOR TARİHİ: 12.12.2026')
     expect(text).toContain(
       'Kriterler: Gece 22:00–07:00 — Uzun > 100 sn. Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.'
     )
 
     const xml = await docXml(blob)
     expect(xml).toMatch(/<w:sz w:val="22"\/>[^]{0,200}BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM/)
-    expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}Mahkeme:/)
-    expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}Bilirkişi:/)
+    expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}MAHKEME:/)
+    expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}BİLİRKİŞİ:/)
   })
 
   it('her dosya için telefon, operatör, dosya adı ve kayıt tablosunu yazar', async () => {
