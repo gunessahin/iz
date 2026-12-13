@@ -321,7 +321,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const text = await docText(blob)
 
     expect(text).toContain('En çok görüşülen numaralar')
-    expect(text).toContain('en sık görüşme gerçekleştirilen 1 numaraya ait bilgiler aşağıda belirtilmiştir.')
+    expect(text).toContain('en sık görüşme gerçekleştirilen numaraya ait bilgiler aşağıda belirtilmiştir.')
     expect(text).toContain('En çok konuşulan 1 numara gösterilmiştir')
     for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son']) {
       expect(text).toContain(header)
@@ -494,9 +494,11 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(night).not.toContain('05550000000')
     expect(night).not.toContain('05550000010')
     expect(night).not.toContain('05550000004')
-    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn']) {
+    for (const header of ['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn']) {
       expect(night).toContain(header)
     }
+    expect(night).toContain('gece saatlerinde (22:00–07:00) toplam 1 farklı numara ile iletişim kurulduğu')
+    expect(night).toContain('Tamamı ekte yer almaktadır.')
     expect(night).not.toContain('İlk')
 
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))

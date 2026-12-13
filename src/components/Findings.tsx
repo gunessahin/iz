@@ -604,7 +604,15 @@ export function Findings(props: Props) {
 
         <div style={{ marginBottom: 12 }}>
           <DataTable
-            headers={['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`]}
+            headers={[
+              '#',
+              'Toplam kayıt',
+              'Arama',
+              'SMS',
+              'Veri',
+              'Gece (Arama / SMS)',
+              `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`
+            ]}
             rows={[[
               fmtNumber(fileIndex + 1),
               fmtNumber(data.counts.total),
@@ -712,14 +720,15 @@ export function Findings(props: Props) {
             </h3>
             <p className="small" style={{ margin: '0 0 10px' }}>
               Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığında arama veya SMS
-              sayısına göre. En çok görüşülen {NIGHT_EXCLUDE_TOP} numara bu listeye dahil edilmedi.
+              sayısına göre. En çok görüşülen {NIGHT_EXCLUDE_TOP} numara bu listeye dahil edilmedi;{' '}
+              {fmtNumber(data.nightNumbers.length)} numaradan ilk {fmtNumber(data.nightTopNumbers.length)} tanesi
+              gösteriliyor.
             </p>
             <DataTable
-              headers={['Numara', 'Gece arama', 'Gece SMS', 'Gece toplam sn']}
+              headers={['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn']}
               rows={data.nightTopNumbers.map((row) => [
                 row.number,
-                fmtNumber(row.callCount),
-                fmtNumber(row.smsCount),
+                `${fmtNumber(row.callCount)} / ${fmtNumber(row.smsCount)}`,
                 fmtNumber(row.totalDuration)
               ])}
               empty="Gece görüşmesi bulunmuyor."

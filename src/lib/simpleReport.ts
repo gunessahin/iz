@@ -22,6 +22,7 @@ import {
   NIGHT_TOP_COUNT,
   allCounterpartRows,
   bulguCounts,
+  nightRowsExcludingBusiest,
   fmtHour,
   topCounterpartRows,
   topNightRows,
@@ -40,6 +41,12 @@ function joinWithVe(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`
 }
 
+
+
+/** "ilk N numaraya" / tek numara için "numaraya" ifadesi. */
+function firstNPhrase(count: number): string {
+  return count > 1 ? `ilk ${fmtNumber(count)} numaraya` : 'numaraya'
+}
 
 /** Hat sayısına göre "X numaralı hat" / "X, Y ve Z numaralı hatlar" / "N hat" ifadesi. */
 function hatLabel(summary: Summary): string {
@@ -171,7 +178,7 @@ function counterpartParagraph(
   const subject = label ? `${label} üzerinden` : 'İncelenen kayıtlar üzerinden'
   const intro =
     `${subject} toplam ${fmtNumber(summary.uniqueCounterparts)} farklı numara ile iletişim kurulduğu tespit edilmiş olup, ` +
-    `en sık görüşme gerçekleştirilen ${fmtNumber(rows.length)} numaraya ait bilgiler aşağıda belirtilmiştir.`
+    `en sık görüşme gerçekleştirilen ${firstNPhrase(rows.length)} ait bilgiler aşağıda belirtilmiştir.`
 
   const first = rows[0]
   const firstContacts = first.callCount + first.smsCount
@@ -181,6 +188,25 @@ function counterpartParagraph(
   return (
     `${intro} İlk sıradaki ${formatMsisdn(first.number)} numarasıyla ${fmtNumber(firstContacts)} görüşme yapılmıştır; ` +
     `bu, karşı taraflarla kurulan iletişimin %${share}${countSuffix(share, 'acc')} oluşturmaktadır.`
+  )
+}
+
+
+/** "Gece görüşmeleri" tablosunun üstündeki giriş paragrafı. */
+function nightParagraph(
+  rows: CounterpartRow[],
+  total: number,
+  summary: Summary,
+  criteria: ReportCriteria
+): string {
+  const label = hatLabel(summary)
+  const subject = label ? `${label} üzerinden,` : 'İncelenen kayıtlar üzerinden,'
+  const night = `${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}`
+  return (
+    `${subject} en sık görüşme gerçekleştirilen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara dışında ` +
+    `gece saatlerinde (${night}) toplam ${fmtNumber(total)} farklı numara ile iletişim kurulduğu tespit edilmiş olup, ` +
+    `gece saatlerinde en çok görüşme gerçekleştirilen ${firstNPhrase(rows.length)} ait bilgiler ` +
+    'aşağıda listelenmiştir.'
   )
 }
 
@@ -550,11 +576,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
   const nightTable = (rows: CounterpartRow[]) =>
     table(
-      ['Numara', 'Arama', 'SMS', 'Toplam sn'],
+      ['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn'],
       rows.map((item) => [
         item.number,
-        fmtNumber(item.callCount),
-        fmtNumber(item.smsCount),
+        `${fmtNumber(item.callCount)} / ${fmtNumber(item.smsCount)}`,
         fmtNumber(item.totalDuration)
       ]),
       { numbered: true }
@@ -642,15 +667,25 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
     const nightRows = topNightRows(fileRecords, criteria, tz)
     if (nightRows.length) {
+      const nightTotal = nightRowsExcludingBusiest(fileRecords, criteria, tz).length
       blocks.push(
         new Paragraph({
           spacing: { before: 200, after: 60 },
-          children: [new TextRun({ text: 'Gece görüşmeleri (ilk 5 numara hariç)', bold: true, size: 20, color: '000000' })]
+          children: [
+            new TextRun({
+              text: `Gece görüşmeleri (ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç)`,
+              bold: true,
+              size: 20,
+              color: '000000'
+            })
+          ]
         }),
+        proseParagraph(nightParagraph(nightRows, nightTotal, fileSummary, criteria)),
         nightTable(nightRows),
         note(
           `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
-          `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç).`
+          `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç). ` +
+          'Tamamı ekte yer almaktadır.'
         )
       )
     }

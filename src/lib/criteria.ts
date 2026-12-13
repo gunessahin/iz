@@ -198,7 +198,8 @@ export function topCounterpartRows(
   return sortedCounterparts(records, criteria, timeZone).slice(0, Math.max(1, criteria.topCount))
 }
 
-export function topNightRows(
+/** En çok görüşülen ilk N numara dışındaki tüm gece numaraları. */
+export function nightRowsExcludingBusiest(
   records: CommunicationRecord[],
   criteria: ReportCriteria,
   timeZone: string
@@ -208,7 +209,13 @@ export function topNightRows(
       .slice(0, NIGHT_EXCLUDE_TOP)
       .map((row) => row.number)
   )
-  return nightCounterpartRows(records, criteria, timeZone)
-    .filter((row) => !listed.has(row.number))
-    .slice(0, NIGHT_TOP_COUNT)
+  return nightCounterpartRows(records, criteria, timeZone).filter((row) => !listed.has(row.number))
+}
+
+export function topNightRows(
+  records: CommunicationRecord[],
+  criteria: ReportCriteria,
+  timeZone: string
+): CounterpartRow[] {
+  return nightRowsExcludingBusiest(records, criteria, timeZone).slice(0, NIGHT_TOP_COUNT)
 }
