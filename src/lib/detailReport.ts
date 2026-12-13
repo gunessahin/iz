@@ -245,14 +245,14 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         'Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.',
       { size: NOTE_SIZE, after: 160 }
     ),
-    ...(analysis === records
-      ? []
-      : [
+    ...(criteria.listDuplicates && analysis !== records
+      ? [
           para(
             `Dosyada tüm alanları birebir aynı olan ${fmtNumber(extraDuplicates)} satır tek kayıt sayılmıştır.`,
             { size: NOTE_SIZE, after: 160 }
           )
-        ])
+        ]
+      : [])
   ]
 
   groups.forEach((group, index) => {
