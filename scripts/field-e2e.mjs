@@ -154,7 +154,7 @@ try {
       ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'].every((s) => text.includes(s)) &&
         text.includes('test-verisi.xlsx') &&
         text.includes('Türk Telekom') &&
-        text.includes('SHA-256')
+        !text.includes('SHA-256')
     )
     check('Rapor sınırlılık uyarısı', text.includes('Sınırlılık:'))
     check(
