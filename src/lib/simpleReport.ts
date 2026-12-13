@@ -40,18 +40,25 @@ function joinWithVe(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`
 }
 
+
+/** Hat sayısına göre "X numaralı hat" / "X, Y ve Z numaralı hatlar" / "N hat" ifadesi. */
+function hatLabel(summary: Summary): string {
+  const hats = summary.byMsisdn.map((item) => item.msisdn).filter(Boolean)
+  if (hats.length === 1) return `${formatMsisdn(hats[0])} numaralı hat`
+  if (hats.length > 1 && hats.length <= 3) {
+    return `${joinWithVe(hats.map((hat) => formatMsisdn(hat)))} numaralı hatlar`
+  }
+  if (hats.length > 3) return `${fmtNumber(hats.length)} hat`
+  return ''
+}
+
 /** Tablonun altındaki, sayıları cümle içinde açıklayan paragraf. */
 function summaryParagraph(
   counts: ReturnType<typeof bulguCounts>,
   summary: Summary,
   criteria: ReportCriteria
 ): string {
-  const hat = summary.uniqueHats === 1 ? summary.byMsisdn[0]?.msisdn || '' : ''
-  const hatPhrase = hat
-    ? `${formatMsisdn(hat)} numaralı hat`
-    : summary.uniqueHats > 1
-      ? `${fmtNumber(summary.uniqueHats)} ayrı hat`
-      : ''
+  const hatPhrase = hatLabel(summary)
   const night = `${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}`
 
   const main: string[] = []
@@ -121,12 +128,8 @@ function heatmapParagraph(heat: HeatmapData, criteria: ReportCriteria, summary: 
     return sum + (night ? count : 0)
   }, 0)
 
-  const hat = summary.uniqueHats === 1 ? summary.byMsisdn[0]?.msisdn || '' : ''
-  const subject = hat
-    ? `${formatMsisdn(hat)} numaralı hat üzerinden gerçekleşen aramalar`
-    : summary.uniqueHats > 1
-      ? 'Dosyadaki aramalar'
-      : 'Aramalar'
+  const label = hatLabel(summary)
+  const subject = label ? `${label} üzerinden gerçekleşen aramalar` : 'Aramalar'
   const activeHours = heat.hourTotals.filter((count) => count > 0).length
   const spread = activeHours >= 8
     ? `${subject} gün içine yayılmış görünmekle birlikte`
@@ -164,10 +167,8 @@ function counterpartParagraph(
   summary: Summary,
   criteria: ReportCriteria
 ): string {
-  const hat = summary.uniqueHats === 1 ? summary.byMsisdn[0]?.msisdn || '' : ''
-  const subject = hat
-    ? `${formatMsisdn(hat)} numaralı hat üzerinden`
-    : `${fmtNumber(summary.uniqueHats)} hat üzerinden`
+  const label = hatLabel(summary)
+  const subject = label ? `${label} üzerinden` : 'İncelenen kayıtlar üzerinden'
   const intro =
     `${subject} toplam ${fmtNumber(summary.uniqueCounterparts)} farklı numara ile iletişim kurulduğu tespit edilmiş olup, ` +
     `en sık görüşme gerçekleştirilen ${fmtNumber(rows.length)} numaraya ait bilgiler aşağıda belirtilmiştir.`

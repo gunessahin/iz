@@ -711,3 +711,23 @@ describe('ısı haritası yorumu', () => {
     expect(text).toContain('Hücre içindeki sayı o gün ve saatteki arama adedidir; koyu renk yoğunluğu gösterir.')
   })
 })
+
+describe('hat ifadesi', () => {
+  it('birden çok hattı numaralarıyla yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: [
+        rec({ id: 'a', msisdn: '05000000001', counterpart: '05551112233', start: '2026-12-01T09:00:00.000Z' }),
+        rec({ id: 'b', msisdn: '05000000002', counterpart: '05551114455', start: '2026-12-01T10:00:00.000Z' }),
+        rec({ id: 'c', msisdn: '05000000003', counterpart: '05551116677', start: '2026-12-01T11:00:00.000Z' })
+      ],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+    expect(text).toContain(
+      '0500 000 00 01, 0500 000 00 02 ve 0500 000 00 03 numaralı hatlar üzerinden toplam 3 farklı numara'
+    )
+    expect(text).not.toContain('3 hat üzerinden')
+    expect(text).not.toContain('Dosyadaki aramalar')
+  })
+})
