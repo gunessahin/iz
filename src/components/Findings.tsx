@@ -673,7 +673,16 @@ export function Findings(props: Props) {
               En çok görüşülen {TOP_TAB_COUNT} numara (arama sayısına göre).
             </p>
             <DataTable
-              headers={['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son']}
+              headers={[
+                'Numara',
+                'Arama',
+                'SMS',
+                'Toplam sn',
+                'Gece (Arama / SMS)',
+                `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`,
+                'İlk',
+                'Son'
+              ]}
               rows={data.topNumbers.map((row) => [
                 formatMsisdn(row.number),
                 fmtNumber(row.callCount),

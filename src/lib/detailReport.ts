@@ -276,7 +276,17 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     if (top.length) {
       children.push(
         gridTable(
-          ['#', 'Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son'],
+          [
+            '#',
+            'Numara',
+            'Arama',
+            'SMS',
+            'Toplam sn',
+            'Gece (Arama / SMS)',
+            `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`,
+            'İlk',
+            'Son'
+          ],
           top.map((row, rowIndex) => [
             { text: fmtNumber(rowIndex + 1) },
             { text: formatMsisdn(row.number) },

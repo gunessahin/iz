@@ -560,7 +560,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
   const counterpartTable = (rows: CounterpartRow[]) =>
     table(
-      ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son'],
+      ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`, 'İlk', 'Son'],
       rows.map((item) => [
         formatMsisdn(item.number),
         fmtNumber(item.callCount),
