@@ -904,7 +904,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       spacing: { before: 240, after: 20 },
       children: [
         new TextRun({ text: 'EK: ', bold: true, size: BODY_SIZE, color: TEXT_COLOR }),
-        new TextRun({ text: 'Ayrıntılı Liste', size: BODY_SIZE, color: TEXT_COLOR })
+        new TextRun({ text: 'Ayrıntılı Görüşme Listesi', size: BODY_SIZE, color: TEXT_COLOR })
       ]
     })
   )

@@ -474,7 +474,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const text = await docText(blob)
     const rows = await docRows(blob)
     expect(rows.some((cells) => ['Ad Soyad', 'Unvan', 'Sicil No', 'Ek'].includes(cells[0]))).toBe(false)
-    expect(text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi EK: Ayrıntılı Liste')).toBe(true)
+    expect(text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi EK: Ayrıntılı Görüşme Listesi')).toBe(true)
     expect(text).not.toContain('İmza')
 
     const xml = await docPart(blob, 'word/document.xml')
