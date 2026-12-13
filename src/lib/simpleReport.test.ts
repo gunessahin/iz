@@ -479,6 +479,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
 
     const xml = await docPart(blob, 'word/document.xml')
     expect(xml).toMatch(/<w:b\/>[^]{0,120}EK: /)
+    expect(xml).toMatch(/<w:jc w:val="left"\/>[^]{0,160}EK: /)
   })
 
   it('inceleme materyalinde dosya, numara, operatör, kayıt ve tarih aralığını listeler', async () => {

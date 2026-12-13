@@ -900,8 +900,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       children: [new TextRun({ text: profile.title || '—', size: BODY_SIZE, color: TEXT_COLOR })]
     }),
     new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { before: 240, after: 20 },
+      alignment: AlignmentType.LEFT,
+      spacing: { before: 360, after: 20 },
       children: [
         new TextRun({ text: 'EK: ', bold: true, size: BODY_SIZE, color: TEXT_COLOR }),
         new TextRun({ text: 'Ayrıntılı Görüşme Listesi', size: BODY_SIZE, color: TEXT_COLOR })

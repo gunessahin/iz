@@ -215,7 +215,7 @@ try {
   let detail = ''
   for (let i = 0; i < 60 && !detail; i++) {
     await new Promise((r) => setTimeout(r, 250))
-    const found = fs.readdirSync(downloadDir).find((f) => f.startsWith('Ayrintili-Dokum-') && f.endsWith('.docx'))
+    const found = fs.readdirSync(downloadDir).find((f) => f.startsWith('Ayrintili-Gorusme-Listesi-') && f.endsWith('.docx'))
     if (found) detail = path.join(downloadDir, found)
   }
   check('Ayrıntılı döküm indirildi', Boolean(detail), detail ? path.basename(detail) : 'yok')
@@ -223,7 +223,7 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(detail))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    check('Döküm başlığı', text.includes('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM'))
+    check('Döküm başlığı', text.includes('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI GÖRÜŞME LİSTESİ'))
     check(
       'Döküm künyesi',
       text.includes('MAHKEME: Ankara 5. Asliye Hukuk Mahkemesi — DOSYA NO:') && text.includes('RAPOR TARİHİ:')

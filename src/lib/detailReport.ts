@@ -260,7 +260,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       spacing: { after: 100 },
       children: [
         new TextRun({
-          text: 'BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM',
+          text: 'BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI GÖRÜŞME LİSTESİ',
           bold: true,
           size: 22,
           color: '000000'
@@ -413,7 +413,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     },
     creator: profile.fullName || 'Bilirkişi',
     title: 'Ayrıntılı Döküm',
-    description: 'Bilirkişi raporuna ilişkin ayrıntılı döküm',
+    description: 'Bilirkişi raporuna ilişkin ayrıntılı görüşme listesi',
     sections: [
       {
         properties: {
