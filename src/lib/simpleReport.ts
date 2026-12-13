@@ -247,6 +247,7 @@ export function cell(
 }
 
 export const PAGE_TEXT_WIDTH = 10206
+const HEATMAP_DISPLAY_WIDTH = Math.round(PAGE_TEXT_WIDTH / 15)
 const MARGIN_X = 850
 const MARGIN_Y = 900
 
@@ -478,7 +479,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const multiFile = groups.length > 1
 
   children.push(
-    h('3. Bulgular', multiFile),
+    h('3. Bulgular', true),
     p(
       'Kayıtlar tarih/saat, yön, tür ve süre alanlarına göre düzenlenmiştir. ' +
       'İnceleme yalnızca dosyadaki kayıtlara dayanır; konuşma veya mesaj içeriği incelenmemiştir.',
@@ -573,8 +574,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
             new ImageRun({
               data: heatmapImage,
               transformation: {
-                width: 600,
-                height: Math.round((600 * HEATMAP_HEIGHT) / HEATMAP_WIDTH)
+                width: HEATMAP_DISPLAY_WIDTH,
+                height: Math.round((HEATMAP_DISPLAY_WIDTH * HEATMAP_HEIGHT) / HEATMAP_WIDTH)
               },
               altText: {
                 name: 'Arama yoğunluğu',

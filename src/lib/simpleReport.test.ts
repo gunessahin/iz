@@ -124,7 +124,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).not.toContain('TEKNİK İNCELEME RAPORU')
   })
 
-  it('rapor başlığını 12 punto yazar, yalnızca sonuç bölümünü yeni sayfada başlatır', async () => {
+  it('rapor başlığını 12 punto yazar, bulgular ve sonuç bölümünü yeni sayfada başlatır', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       caseInfo,
@@ -134,9 +134,10 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     expect(xml).toMatch(/<w:sz w:val="24"\/><w:szCs w:val="24"\/><\/w:rPr><w:t xml:space="preserve">BİLİRKİŞİ RAPORU/)
-    expect(xml.match(/<w:pageBreakBefore\/>/g)?.length).toBe(1)
+    expect(xml.match(/<w:pageBreakBefore\/>/g)?.length).toBe(2)
+    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\. BULGULAR/)
     expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}4\. SONUÇ/)
-    expect(xml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}(1\. GÖREVLENDİRME|2\. İNCELEME|3\. BULGULAR)/)
+    expect(xml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}(1\. GÖREVLENDİRME|2\. İNCELEME)/)
   })
 
   it('tek dosyada da bulgularda hat ve operatör başlığını yazar', async () => {
