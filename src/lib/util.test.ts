@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  fmtDuration, fmtRange, fmtTime, normalizeHeader, parseDateTime, parseDirection, parseDuration, parseRecordType, sha256Hex
-} from './util'
+import { fmtDuration, fmtRange, fmtTime, normalizeHeader, parseDateTime, parseDirection, parseDuration, parseRecordType, possessiveSuffix, sha256Hex } from './util'
 
 describe('fmtRange', () => {
   it('aynı gün içindeki görüşme aralığını yazar', () => {
@@ -93,5 +91,21 @@ describe('fmtDuration', () => {
   it('biçimlendirir', () => {
     expect(fmtDuration(0)).toBe('0 sn')
     expect(fmtDuration(65)).toBe('1 dk 5 sn')
+  })
+})
+
+describe('possessiveSuffix', () => {
+  it('sayının okunuşuna göre ek verir', () => {
+    expect(possessiveSuffix(517)).toBe("'sinin")
+    expect(possessiveSuffix(201)).toBe("'inin")
+    expect(possessiveSuffix(1866)).toBe("'sının")
+    expect(possessiveSuffix(50)).toBe("'sinin")
+    expect(possessiveSuffix(100)).toBe("'ünün")
+    expect(possessiveSuffix(1)).toBe("'inin")
+    expect(possessiveSuffix(2)).toBe("'sinin")
+    expect(possessiveSuffix(3)).toBe("'ünün")
+    expect(possessiveSuffix(10)).toBe("'unun")
+    expect(possessiveSuffix(90)).toBe("'ının")
+    expect(possessiveSuffix(1000)).toBe("'inin")
   })
 })

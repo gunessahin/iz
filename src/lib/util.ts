@@ -364,3 +364,30 @@ export function newId(): string {
   if (c && typeof c.randomUUID === "function") return c.randomUUID()
   return "id-" + Math.random().toString(36).slice(2) + "-" + Date.now().toString(36)
 }
+
+const ONES = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz']
+const TENS = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan']
+const VOWELS = 'aeıioöuü'
+
+/** Sayının okunuşundaki son sözcük ("517" → "yedi", "1000" → "bin"). */
+function lastNumberWord(value: number): string {
+  const ones = value % 10
+  if (ones) return ONES[ones]
+  const tens = value % 100
+  if (tens) return TENS[tens / 10]
+  if (value % 1000 >= 100) return 'yüz'
+  if (value > 0 && value % 1000 === 0) return value % 1_000_000 === 0 ? 'milyon' : 'bin'
+  return 'sıfır'
+}
+
+/**
+ * Sayıdan sonra gelen iyelik eki: "517'sinin", "201'inin", "1.866'sının".
+ * Ek, sayının okunuşundaki son sözcüğün ünlüsüne göre seçilir.
+ */
+export function possessiveSuffix(value: number): string {
+  const word = lastNumberWord(Math.abs(Math.trunc(value)))
+  const vowel = [...word].reverse().find((char) => VOWELS.includes(char)) || 'i'
+  const harmony = vowel === 'a' || vowel === 'ı' ? 'ının' : vowel === 'e' || vowel === 'i' ? 'inin' : vowel === 'o' || vowel === 'u' ? 'unun' : 'ünün'
+  const buffer = VOWELS.includes(word[word.length - 1]) ? 's' : ''
+  return `'${buffer}${harmony}`
+}

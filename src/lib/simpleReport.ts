@@ -16,7 +16,7 @@ import {
   WidthType
 } from 'docx'
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
-import { summarize } from './analyze'
+import { summarize, type Summary } from './analyze'
 import {
   NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
@@ -31,7 +31,50 @@ import { groupBySourceFile, groupLine } from './group'
 import { formatMsisdn, operatorOf } from './operator'
 import { dedupeRecords, duplicateGroups } from './importCheck'
 import { HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap } from './heatmap'
-import { fmtDate, fmtDateTime, fmtDuration, fmtNumber } from './util'
+import { fmtDate, fmtDateTime, fmtDuration, fmtNumber, possessiveSuffix } from './util'
+
+
+function joinWithVe(items: string[]): string {
+  if (items.length <= 1) return items[0] || ''
+  return `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`
+}
+
+/** Tablonun altındaki, sayıları cümle içinde açıklayan paragraf. */
+function summaryParagraph(
+  counts: ReturnType<typeof bulguCounts>,
+  summary: Summary,
+  criteria: ReportCriteria
+): string {
+  const hat = summary.uniqueHats === 1 ? summary.byMsisdn[0]?.msisdn || '' : ''
+  const hatPhrase = hat
+    ? `${formatMsisdn(hat)} numaralı hat`
+    : summary.uniqueHats > 1
+      ? `${fmtNumber(summary.uniqueHats)} ayrı hat`
+      : ''
+  const main: string[] = []
+  if (counts.voice > 0) {
+    main.push(`toplam ${fmtNumber(counts.voice)} arama kaydı bulunduğu`)
+    if (counts.long > 0) {
+      main.push(
+        `bu aramaların ${fmtNumber(counts.long)}${possessiveSuffix(counts.long)} ` +
+        `${fmtNumber(criteria.longCallSec)} saniyeyi aştığı`
+      )
+    }
+    if (counts.nightVoice > 0) {
+      main.push(
+        `${fmtNumber(counts.nightVoice)}${possessiveSuffix(counts.nightVoice)} gece saatlerinde ` +
+        `(${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}) yapıldığı`
+      )
+    }
+  }
+  const smsClause = counts.sms > 0
+    ? `${main.length ? (summary.uniqueHats > 1 ? 'ayrıca aynı hatlar üzerinden ' : 'ayrıca aynı hat üzerinden ') : ''}` +
+      `${fmtNumber(counts.sms)} adet SMS kaydı bulunduğu`
+    : ''
+  const body = [main.length ? joinWithVe(main) : '', smsClause].filter(Boolean).join('; ')
+  if (!body) return ''
+  return `${hatPhrase ? `${hatPhrase} üzerinden ` : 'İncelenen kayıtlarda '}${body} görülmektedir.`
+}
 
 export interface SimpleReportInput {
   profile: ExpertProfile
@@ -419,14 +462,27 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         { numbered: true }
       ),
       p(
+        'Tablo, dosyadaki kayıtların tür ve ölçütlere göre dağılımını gösterir. ' +
         `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS sayısı. ` +
-        `Uzun: süresi ${fmtDuration(criteria.longCallSec)} değerini aşan sesli arama sayısı. ` +
+        `Uzun: süresi ${fmtNumber(criteria.longCallSec)} saniyeyi aşan sesli arama sayısı. ` +
         `İnceleme aralığı ${fileFirst} – ${fileLast}; toplam görüşme süresi ${fmtDuration(fileSummary.totalDuration)}; ` +
-        `giden/gelen ${fmtNumber(fileSummary.mo)}/${fmtNumber(fileSummary.mt)}; hat sayısı ${fmtNumber(fileSummary.uniqueHats)}, ` +
-        `karşı taraf sayısı ${fmtNumber(fileSummary.uniqueCounterparts)}.`,
+        `giden/gelen ${fmtNumber(fileSummary.mo)}/${fmtNumber(fileSummary.mt)}` +
+        (fileSummary.total - fileSummary.mo - fileSummary.mt > 0
+          ? ` (yönü belirlenemeyen ${fmtNumber(fileSummary.total - fileSummary.mo - fileSummary.mt)})`
+          : '') +
+        `; hat sayısı ${fmtNumber(fileSummary.uniqueHats)}, karşı taraf sayısı ${fmtNumber(fileSummary.uniqueCounterparts)}.`,
         { italic: true }
       )
     )
+    const prose = summaryParagraph(counts, fileSummary, criteria)
+    if (prose) {
+      blocks.push(
+        new Paragraph({
+          spacing: { before: 140, after: 80 },
+          children: [new TextRun({ text: prose, size: 22, color: '666666' })]
+        })
+      )
+    }
 
     const heat = buildHeatmap(fileRecords, tz)
     if (heat.total > 0 && heatmapImage) {
@@ -470,7 +526,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         counterpartTable(counterpartRows),
         note(
           `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara (hat numarası hariç) · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
-          `uzun görüşme eşiği ${fmtDuration(criteria.longCallSec)} üzeri.`
+          `uzun görüşme eşiği ${fmtNumber(criteria.longCallSec)} sn üzeri.`
         )
       )
     }

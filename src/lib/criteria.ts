@@ -41,6 +41,8 @@ export interface BulguCounts {
   sms: number
   data: number
   night: number
+  nightVoice: number
+  nightSms: number
   long: number
 }
 
@@ -53,6 +55,8 @@ export function bulguCounts(
   let sms = 0
   let data = 0
   let night = 0
+  let nightVoice = 0
+  let nightSms = 0
   let long = 0
 
   for (const record of records) {
@@ -69,10 +73,12 @@ export function bulguCounts(
       isNight(hourInZone(record.start, timeZone), criteria.nightStart, criteria.nightEnd)
     ) {
       night++
+      if (record.type === 'VOICE') nightVoice++
+      else nightSms++
     }
   }
 
-  return { total: records.length, voice, sms, data, night, long }
+  return { total: records.length, voice, sms, data, night, nightVoice, nightSms, long }
 }
 
 export function fmtHour(hour: number): string {

@@ -180,7 +180,7 @@ try {
         ].join(' < ')
       )
     )
-    check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('3 dk'))
+    check('Rapor ölçüt satırı', text.includes('gece 01:00–05:00') && text.includes('uzun görüşme eşiği 180 sn üzeri'))
     check('Rapor gece tablosu (tek numara ilk 5 içinde)', !text.includes('Gece görüşmeleri (ilk 5 numara hariç)'))
     check(
       'Rapor ısı haritası (resim)',

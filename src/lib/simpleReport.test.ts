@@ -41,6 +41,7 @@ function decode(xml: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')
+    .replace(/&apos;/g, "'")
 }
 
 async function docText(blob: Blob): Promise<string> {
@@ -321,7 +322,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text).toContain('En çok görüşülen numaralar')
     expect(text).toContain('en sık görüşülen 10 numara (hat numarası hariç)')
     expect(text).toContain('gece 22:00–07:00')
-    expect(text).toContain('1 dk 40 sn')
+    expect(text).toContain('uzun görüşme eşiği 100 sn üzeri')
     for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece', 'Uzun', 'İlk', 'Son']) {
       expect(text).toContain(header)
     }
@@ -607,5 +608,59 @@ describe('mükerrer kayıtlar', () => {
     const text = await docText(blob)
     expect(text).toContain('tüm satırlar üzerinden yapılmıştır')
     expect(text).toContain('toplam 3 kayıt')
+  })
+})
+
+describe('özet tablosu altı', () => {
+  const records = [
+    rec({ id: '1', start: '2026-12-01T20:30:00.000Z', durationSec: 200 }),
+    rec({ id: '2', start: '2026-12-01T21:00:00.000Z', durationSec: 150 }),
+    rec({ id: '3', start: '2026-12-01T09:00:00.000Z', durationSec: 30 }),
+    rec({ id: '4', start: '2026-12-01T10:00:00.000Z', durationSec: 10 }),
+    rec({ id: '5', start: '2026-12-01T11:00:00.000Z', durationSec: 5 }),
+    rec({ id: '6', start: '2026-12-01T12:00:00.000Z', type: 'SMS' }),
+    rec({ id: '7', start: '2026-12-01T13:00:00.000Z', type: 'SMS' })
+  ]
+
+  it('lejantta eşiği saniye olarak yazar', async () => {
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const text = await docText(blob)
+    expect(text).toContain('Tablo, dosyadaki kayıtların tür ve ölçütlere göre dağılımını gösterir')
+    expect(text).toContain('süresi 100 saniyeyi aşan sesli arama sayısı')
+    expect(text).not.toContain('1 dk 40 sn')
+  })
+
+  it('sayıları cümle içinde, ek uyumuyla yazar', async () => {
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const text = await docText(blob)
+    expect(text).toContain(
+      '0500 000 00 01 numaralı hat üzerinden toplam 5 arama kaydı bulunduğu, ' +
+      "bu aramaların 2'sinin 100 saniyeyi aştığı ve 2'sinin gece saatlerinde (22:00–07:00) yapıldığı; " +
+      'ayrıca aynı hat üzerinden 2 adet SMS kaydı bulunduğu görülmektedir.'
+    )
+  })
+
+  it('yönü belirlenemeyen kayıt varsa lejantta yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: [
+        rec({ id: 'x', start: '2026-12-01T09:00:00.000Z', durationSec: 30 }),
+        rec({ id: 'y', start: '2026-12-01T10:00:00.000Z', durationSec: 30, direction: 'UNKNOWN' })
+      ],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+    expect(text).toContain('(yönü belirlenemeyen 1)')
+  })
+
+  it('SMS yoksa cümleye SMS eklemez', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: [rec({ id: 'a', start: '2026-12-01T09:00:00.000Z', durationSec: 30 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+    expect(text).toContain('toplam 1 arama kaydı bulunduğu görülmektedir.')
+    expect(text).not.toContain('adet SMS')
   })
 })
