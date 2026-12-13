@@ -551,7 +551,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     })
     const text = await docText(blob)
 
-    expect(text).toContain('En çok konuşulan 2 numara gösterilmiştir')
+    expect(text).toContain('En çok konuşulan 2 numara gösterilmiştir; ayrıntılar ekte yer almaktadır.')
     expect(text).toContain('Gece: 00:00–06:00 arası arama / SMS adedi')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
     const nextHeading = Math.min(
@@ -701,7 +701,10 @@ describe('ısı haritası yorumu', () => {
       heatmapImages: [Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))]
     })
     const text = await docText(blob)
-    expect(text).toContain('en yoğun saat 20:00–21:00 aralığıdır (6 arama)')
+    expect(text).toContain(
+      '0500 000 00 01 numaralı hat üzerinden gerçekleşen aramalar günün belirli saatlerinde toplanmıştır; ' +
+      'en yoğun saat 20:00–21:00 aralığıdır (6 arama)'
+    )
     expect(text).toContain('Tüm aramalar 20:00, 09:00, 23:00 saatlerinde toplanmıştır.')
     expect(text).toContain('En çok arama Salı günü (9 arama), en yoğun tek hücre Salı 20:00–21:00 aralığıdır (6 arama).')
     expect(text).toContain("Gece saatlerine (22:00–07:00) düşen aramalar toplamın %11'ini oluşturmaktadır.")

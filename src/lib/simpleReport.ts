@@ -93,7 +93,7 @@ const percent = (part: number, total: number): number =>
 const hourRange = (hour: number): string => `${fmtHour(hour)}–${fmtHour((hour + 1) % 24)}`
 
 /** Isı haritasının ne gösterdiğini sayılardan yola çıkarak anlatan paragraf. */
-function heatmapParagraph(heat: HeatmapData, criteria: ReportCriteria): string {
+function heatmapParagraph(heat: HeatmapData, criteria: ReportCriteria, summary: Summary): string {
   if (heat.total === 0) return ''
   const peak = heat.hourTotals.reduce((best, count, hour) => (count > heat.hourTotals[best] ? hour : best), 0)
   const top = heat.hourTotals
@@ -121,10 +121,16 @@ function heatmapParagraph(heat: HeatmapData, criteria: ReportCriteria): string {
     return sum + (night ? count : 0)
   }, 0)
 
+  const hat = summary.uniqueHats === 1 ? summary.byMsisdn[0]?.msisdn || '' : ''
+  const subject = hat
+    ? `${formatMsisdn(hat)} numaralı hat üzerinden gerçekleşen aramalar`
+    : summary.uniqueHats > 1
+      ? 'Dosyadaki aramalar'
+      : 'Aramalar'
   const activeHours = heat.hourTotals.filter((count) => count > 0).length
   const spread = activeHours >= 8
-    ? 'Aramalar gün içine yayılmış görünmekle birlikte'
-    : 'Aramalar günün belirli saatlerinde toplanmıştır;'
+    ? `${subject} gün içine yayılmış görünmekle birlikte`
+    : `${subject} günün belirli saatlerinde toplanmıştır;`
   const sentences = [
     `${spread} en yoğun saat ${hourRange(peak)} aralığıdır (${fmtNumber(heat.hourTotals[peak])} arama).`
   ]
@@ -594,7 +600,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true, size: 20, color: '000000' })]
         }),
-        proseParagraph(heatmapParagraph(heat, criteria)),
+        proseParagraph(heatmapParagraph(heat, criteria, fileSummary)),
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { after: 140 },
@@ -628,7 +634,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         counterpartTable(counterpartRows),
         note(
           `En çok konuşulan ${fmtNumber(counterpartRows.length)} numara gösterilmiştir; ` +
-          'diğer numaralara ait bilgiler tabloya dahil edilmemiştir.'
+          'ayrıntılar ekte yer almaktadır.'
         )
       )
     }
