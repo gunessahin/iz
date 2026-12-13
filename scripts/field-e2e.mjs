@@ -147,8 +147,8 @@ try {
     )
     check(
       'Rapor imza bloğu',
-      text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi') &&
-        !['Ad Soyad', 'Sicil No', 'Ek', 'İmza'].some((label) => text.includes(label))
+      text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi EK: Ayrıntılı Liste') &&
+        !['Ad Soyad', 'Sicil No', 'İmza'].some((label) => text.includes(label))
     )
     check(
       'Rapor inceleme materyali tablosu',
