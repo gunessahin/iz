@@ -1,0 +1,37 @@
+import type { CaseInfo, CommunicationRecord, EvidenceMeta, ExpertProfile } from '../types'
+import type { ReportCriteria } from './criteria'
+import { generateDetailReportDocx } from './detailReport'
+import { groupBySourceFile } from './group'
+import { buildHeatmap } from './heatmap'
+import { heatmapPng } from './heatmapImage'
+import { generateSimpleReportDocx } from './simpleReport'
+import { downloadBlob } from './util'
+
+export interface ReportInput {
+  profile: ExpertProfile
+  caseInfo: CaseInfo
+  records: CommunicationRecord[]
+  evidence: EvidenceMeta[]
+  timezone: 'UTC' | 'UTC+3'
+  criteria: ReportCriteria
+}
+
+function fileName(prefix: string, fileNo: string): string {
+  return `${prefix}-${(fileNo || 'rapor').replace(/[^\w.-]+/g, '_')}.docx`
+}
+
+export async function downloadSimpleReport(input: ReportInput): Promise<void> {
+  const tz = input.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
+  const heatmapImages: Array<Uint8Array | undefined> = []
+  for (const group of groupBySourceFile(input.records)) {
+    const heatmap = buildHeatmap(group.records, tz)
+    heatmapImages.push(heatmap.total > 0 ? await heatmapPng(heatmap) : undefined)
+  }
+  const blob = await generateSimpleReportDocx({ ...input, heatmapImages })
+  downloadBlob(blob, fileName('Bilirkisi-Raporu', input.caseInfo.fileNo))
+}
+
+export async function downloadDetailReport(input: Omit<ReportInput, 'evidence'>): Promise<void> {
+  const blob = await generateDetailReportDocx(input)
+  downloadBlob(blob, fileName('Ayrintili-Dokum', input.caseInfo.fileNo))
+}

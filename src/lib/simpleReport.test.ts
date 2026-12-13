@@ -176,6 +176,21 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).not.toContain('Kaynak dosya')
   })
 
+  it('hat ve operatör başlığının altına çizgi koymaz', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const xml = await docPart(blob, 'word/document.xml')
+    const paragraph = [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)]
+      .map((match) => match[0])
+      .find((item) => item.includes('0500 000 00 01'))
+    expect(paragraph).toBeTruthy()
+    expect(paragraph).not.toContain('w:pBdr')
+  })
+
   it('dar sayfa kenar boşluğu ve sayfa genişliğinde tablolar kullanır', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,

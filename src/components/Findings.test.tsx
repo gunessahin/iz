@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { CommunicationRecord } from '../types'
+import type { CaseInfo, CommunicationRecord, ExpertProfile } from '../types'
 import { DEFAULT_CRITERIA } from '../lib/criteria'
 import { Findings } from './Findings'
+
+const PROFILE: ExpertProfile = { fullName: 'A', sicilNo: '', title: '', field: '', institution: '' }
+const CASE_INFO = { court: '', fileNo: '', plaintiff: '', plaintiffRep: '', defendant: '', defendantRep: '', caseDate: '', caseSubject: '', assignmentDate: '', deadline: '', reportDate: '', assignmentSubject: '', material: '' } as CaseInfo
 
 function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
   return {
@@ -37,6 +40,8 @@ function renderFindings(overrides: { operators?: Record<string, string> } = {}) 
   const setOperator = vi.fn()
   render(
     <Findings
+      profile={PROFILE}
+      caseInfo={CASE_INFO}
       records={records}
       evidence={[]}
       criteria={DEFAULT_CRITERIA}
@@ -48,6 +53,15 @@ function renderFindings(overrides: { operators?: Record<string, string> } = {}) 
   )
   return { setOperator }
 }
+
+describe('Findings rapor indirme alanı', () => {
+  it('üstte rapor ve ayrıntılı döküm indirme düğmelerini sunar', () => {
+    renderFindings()
+    expect(screen.getByText('Rapor indir')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Raporu indir (DOCX)' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ayrıntılı döküm indir (DOCX)' })).toBeTruthy()
+  })
+})
 
 describe('Findings', () => {
   it('her dosya için sekme ve tüm kayıt listesini gösterir', () => {
@@ -99,6 +113,8 @@ describe('Findings', () => {
   it('5 numara listesinde tarih, saat, aralık, gece ve uzun sütunlarını gösterir', () => {
     const { container } = render(
       <Findings
+        profile={PROFILE}
+        caseInfo={CASE_INFO}
         records={records}
       evidence={[]}
         criteria={DEFAULT_CRITERIA}
@@ -137,6 +153,8 @@ describe('Findings', () => {
     })
     const { container } = render(
       <Findings
+        profile={PROFILE}
+        caseInfo={CASE_INFO}
         records={many}
       evidence={[]}
         criteria={DEFAULT_CRITERIA}
@@ -174,6 +192,8 @@ describe('Findings', () => {
   it('dosya yokken yönlendirme gösterir', () => {
     render(
       <Findings
+        profile={PROFILE}
+        caseInfo={CASE_INFO}
         records={[]}
       evidence={[]}
         criteria={DEFAULT_CRITERIA}

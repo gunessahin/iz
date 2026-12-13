@@ -346,6 +346,8 @@ export function App() {
           )}
           {nav === 'bulgular' && (
             <Findings
+              profile={profile}
+              caseInfo={caseInfo}
               records={records}
               evidence={evidence}
               criteria={criteria}

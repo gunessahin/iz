@@ -785,7 +785,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       new Paragraph({
         pageBreakBefore: index > 0,
         spacing: { before: 260, after: 140, line: 276 },
-        border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'BFC8D2', space: 4 } },
         children: [new TextRun({ text: title, bold: true, size: 24, color: HEAD_FILL })]
       })
     )

@@ -4,12 +4,9 @@ import { autoMap, normalizeTable, parseFile } from '../lib/import'
 import { extractPdf, ocrImage } from '../lib/pdf'
 import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
-import { generateSimpleReportDocx } from '../lib/simpleReport'
-import { generateDetailReportDocx } from '../lib/detailReport'
+import { downloadDetailReport, downloadSimpleReport } from '../lib/reportFiles'
 import { MAX_TOP_COUNT, dedupeActive, fmtHour, type ReportCriteria } from '../lib/criteria'
-import { duplicateRecordCount, groupBySourceFile } from '../lib/group'
-import { buildHeatmap } from '../lib/heatmap'
-import { heatmapPng } from '../lib/heatmapImage'
+import { duplicateRecordCount } from '../lib/group'
 import { downloadBlob, fmtDateTime, fmtNumber, newId, sha256Hex } from '../lib/util'
 import { Badge, Card, Field, Notice } from './ui'
 
@@ -225,23 +222,14 @@ export function SimpleFlow(props: Props) {
     setReportError('')
     setReportDone('')
     try {
-      const tz = props.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
-      const heatmapImages: Array<Uint8Array | undefined> = []
-      for (const group of groupBySourceFile(props.records)) {
-        const heatmap = buildHeatmap(group.records, tz)
-        heatmapImages.push(heatmap.total > 0 ? await heatmapPng(heatmap) : undefined)
-      }
-      const blob = await generateSimpleReportDocx({
+      await downloadSimpleReport({
         profile: props.profile,
         caseInfo: props.caseInfo,
         records: props.records,
         evidence: props.evidence,
         timezone: props.timezone,
-        criteria: props.criteria,
-        heatmapImages
+        criteria: props.criteria
       })
-      const safe = (props.caseInfo.fileNo || 'rapor').replace(/[^\w.-]+/g, '_')
-      downloadBlob(blob, `Bilirkisi-Raporu-${safe}.docx`)
       setReportDone('Rapor indirildi. Açıp gözden geçirin ve imzalayın.')
     } catch (e) {
       setReportError(e instanceof Error ? e.message : 'Rapor üretilemedi.')
@@ -255,15 +243,13 @@ export function SimpleFlow(props: Props) {
     setDetailError('')
     setDetailDone('')
     try {
-      const blob = await generateDetailReportDocx({
+      await downloadDetailReport({
         profile: props.profile,
         caseInfo: props.caseInfo,
         records: props.records,
         timezone: props.timezone,
         criteria: props.criteria
       })
-      const safe = (props.caseInfo.fileNo || 'rapor').replace(/[^\w.-]+/g, '_')
-      downloadBlob(blob, `Ayrintili-Dokum-${safe}.docx`)
       setDetailDone('Ayrıntılı döküm indirildi. Ana raporun eki olarak kullanabilirsiniz.')
     } catch (e) {
       setDetailError(e instanceof Error ? e.message : 'Ayrıntılı döküm üretilemedi.')

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { CommunicationRecord, EvidenceMeta } from '../types'
+import type { CaseInfo, CommunicationRecord, EvidenceMeta, ExpertProfile } from '../types'
 import { summarize } from '../lib/analyze'
 import {
   NIGHT_EXCLUDE_TOP,
@@ -20,6 +20,7 @@ import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, f
 import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
 import { rawWorkbook } from '../lib/exportRaw'
 import { checkWorkbook, dedupeRecords, duplicateGroups } from '../lib/importCheck'
+import { downloadDetailReport, downloadSimpleReport } from '../lib/reportFiles'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
 
@@ -39,6 +40,8 @@ const TABS: Array<{ key: TabKey; label: string }> = [
 ]
 
 interface Props {
+  profile: ExpertProfile
+  caseInfo: CaseInfo
   records: CommunicationRecord[]
   evidence: EvidenceMeta[]
   criteria: ReportCriteria
@@ -188,6 +191,8 @@ export function Findings(props: Props) {
   const groups = groupBySourceFile(analysisRecords)
   const [fileIndex, setFileIndex] = useState(0)
   const [tab, setTab] = useState<TabKey>('records')
+  const [reportBusy, setReportBusy] = useState<'report' | 'detail' | null>(null)
+  const [reportMessage, setReportMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [visible, setVisible] = useState(ROW_PAGE)
   const [groupsVisible, setGroupsVisible] = useState(GROUP_PAGE)
 
@@ -279,6 +284,31 @@ export function Findings(props: Props) {
     )
   }
 
+  async function downloadReport(kind: 'report' | 'detail') {
+    setReportBusy(kind)
+    setReportMessage(null)
+    try {
+      const input = {
+        profile: props.profile,
+        caseInfo: props.caseInfo,
+        records: props.records,
+        timezone: props.timezone,
+        criteria: props.criteria
+      }
+      if (kind === 'report') {
+        await downloadSimpleReport({ ...input, evidence: props.evidence })
+        setReportMessage({ kind: 'ok', text: 'Rapor indirildi. Açıp gözden geçirin ve imzalayın.' })
+      } else {
+        await downloadDetailReport(input)
+        setReportMessage({ kind: 'ok', text: 'Ayrıntılı döküm indirildi. Ana raporun eki olarak kullanabilirsiniz.' })
+      }
+    } catch (e) {
+      setReportMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Rapor üretilemedi.' })
+    } finally {
+      setReportBusy(null)
+    }
+  }
+
   async function downloadAnonymized() {
     const blob = await anonymizedWorkbook(props.records, { timeZone: tz })
     const stamp = new Date().toISOString().slice(0, 10)
@@ -308,6 +338,29 @@ export function Findings(props: Props) {
         <button className="link" onClick={props.onBack}>Başla</button> ekranını kullanın. Saatler{' '}
         {props.timezone === 'UTC+3' ? 'Türkiye saatine' : 'UTC saatine'} göredir.
       </Notice>
+
+      <Card
+        title="Rapor indir"
+        hint="Başla ekranındaki bilirkişi, dosya ve ölçüt bilgileriyle aynı rapor üretilir."
+        actions={
+          <>
+            <button className="btn" disabled={reportBusy !== null} onClick={() => void downloadReport('report')}>
+              {reportBusy === 'report' ? 'Hazırlanıyor…' : 'Raporu indir (DOCX)'}
+            </button>
+            <button className="btn" disabled={reportBusy !== null} onClick={() => void downloadReport('detail')}>
+              {reportBusy === 'detail' ? 'Hazırlanıyor…' : 'Ayrıntılı döküm indir (DOCX)'}
+            </button>
+          </>
+        }
+      >
+        {reportMessage ? (
+          <Notice kind={reportMessage.kind === 'ok' ? 'info' : 'danger'}>{reportMessage.text}</Notice>
+        ) : (
+          <p className="small" style={{ margin: 0 }}>
+            Rapor, ölçütleri değiştirmek için Başla ekranındaki “4. Rapor ölçütleri” kartını kullanın.
+          </p>
+        )}
+      </Card>
 
       <Card
         title="Genel özet"
