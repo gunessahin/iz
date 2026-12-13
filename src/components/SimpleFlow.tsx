@@ -482,7 +482,7 @@ export function SimpleFlow(props: Props) {
         {error && <div style={{ marginTop: 12 }}><Notice kind="danger">{error}</Notice></div>}
       </Card>
 
-      <Card title="4. Rapor ölçütleri" hint="Raporda listelenecek numaralar ve sınır değerler. İstediğiniz gibi değiştirebilirsiniz.">
+      <Card title="4. Rapor ölçütleri" hint="Raporda listelenecek numara sayısı ve sınır değerler.">
         <div className="grid cols-2">
           <Field label="En sık görüşülen numara sayısı">
             <input
@@ -513,34 +513,7 @@ export function SimpleFlow(props: Props) {
               }}
             />
           </Field>
-          <Field
-            label="Mükerrer satırlar"
-            help="Tüm alanları birebir aynı olan satırlar, ayrı bölüm işaretlendiğinde tek kayıt sayılabilir. Bölüm işaretsizken dosyadaki tüm satırlar sayılır."
-          >
-            <label className="row" style={{ gap: 8, alignItems: 'center' }}>
-              <input
-                type="checkbox"
-                checked={dedupeActive(props.criteria)}
-                disabled={!props.criteria.listDuplicates}
-                onChange={(e) => props.setCriteria({ ...props.criteria, dedupeDuplicates: e.target.checked })}
-              />
-              <span className="small">Birebir aynı satırları tek kayıt say</span>
-            </label>
-            {!props.criteria.listDuplicates && (
-              <span className="small" style={{ display: 'block', marginTop: 4 }}>
-                Ayrı bölüm işaretlenmeden tek sayma yapılmaz.
-              </span>
-            )}
-            <label className="row" style={{ gap: 8, alignItems: 'center', marginTop: 6 }}>
-              <input
-                type="checkbox"
-                checked={props.criteria.listDuplicates}
-                onChange={(e) => props.setCriteria({ ...props.criteria, listDuplicates: e.target.checked })}
-              />
-              <span className="small">Mükerrer kayıtları raporda ayrı bölümde göster</span>
-            </label>
-          </Field>
-          <Field label="Gece görüşmesi başlangıcı">
+          <Field label="Gece başlangıcı" help="Bu saat dahil.">
             <select
               className="select"
               value={props.criteria.nightStart}
@@ -551,7 +524,7 @@ export function SimpleFlow(props: Props) {
               ))}
             </select>
           </Field>
-          <Field label="Gece görüşmesi bitişi">
+          <Field label="Gece bitişi" help="Bu saat hariç; örn. 22:00–07:00 → 06:59’a kadar.">
             <select
               className="select"
               value={props.criteria.nightEnd}
@@ -563,11 +536,36 @@ export function SimpleFlow(props: Props) {
             </select>
           </Field>
         </div>
-        <p className="small" style={{ margin: '10px 0 0' }}>
-          Gece aralığında başlangıç saati dahil, bitiş saati hariçtir (ör. 22:00–07:00 → 22:00 ile 06:59 arası).
+        <div className="field">
+          <span className="field-label">Mükerrer satırlar</span>
+          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 400 }}>
+              <input
+                type="checkbox"
+                checked={dedupeActive(props.criteria)}
+                disabled={!props.criteria.listDuplicates}
+                onChange={(e) => props.setCriteria({ ...props.criteria, dedupeDuplicates: e.target.checked })}
+              />
+              <span className="small">Birebir aynı satırları tek kayıt say</span>
+            </label>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 400 }}>
+              <input
+                type="checkbox"
+                checked={props.criteria.listDuplicates}
+                onChange={(e) => props.setCriteria({ ...props.criteria, listDuplicates: e.target.checked })}
+              />
+              <span className="small">Mükerrer bölümünü raporda göster</span>
+            </label>
+          </div>
+          <span className="help">
+            {props.criteria.listDuplicates
+              ? 'Tek sayma yalnızca bu bölüm açıkken yapılır; sayım farkı raporda açıklanır.'
+              : 'Bölüm işaretsizken dosyadaki tüm satırlar sayılır, mükerrer bilgisi yazılmaz.'}
+          </span>
+        </div>
+        <p className="small" style={{ margin: 0 }}>
           Gece sayımına sesli aramalar ve SMS’ler girer; uzun görüşme sayısı yalnızca sesli aramaları sayar.
-          Başlangıç ve bitiş aynı seçilirse gece sayımı yapılmaz. Rapor sırası: bulgular tablosu, ısı haritası,
-          en çok görüşülen numaralar, ilk 5 numara dışındaki gece görüşmeleri ve en çok konuşma süresi olan 10 kayıt.
+          Başlangıç ve bitiş aynı seçilirse gece sayımı yapılmaz.
         </p>
       </Card>
 
