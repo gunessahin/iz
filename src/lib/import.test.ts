@@ -185,3 +185,30 @@ describe('normalizeTable — atlanan satırlar', () => {
     expect(out.skippedRows[0].preview).toContain('05000000003')
   })
 })
+
+describe('normalizeTable — kayan sütunlar (PDF)', () => {
+  const headers = ['TİP', 'ARAYAN', 'ARANAN', 'YÖNLENDİRME', 'TARİH/SAAT', 'SÜRE']
+  const opts = { timezone: 'UTC+3' as const, sourceLabel: 'test' }
+  const table = (rows: string[][]) => ({ headers, rows, fileName: 't', sheetName: 'S' })
+
+  it('süre tarih sütununa kaymışsa süreyi satırdan kurtarır', () => {
+    const out = normalizeTable(
+      table([['14', '5393836389', '905303129244', '27/09/2023 11:50:46', '16', '']]),
+      autoMap(headers),
+      opts
+    )
+    expect(out.records).toHaveLength(1)
+    expect(out.records[0].durationSec).toBe(16)
+    expect(out.records[0].start.startsWith('2023-09-27')).toBe(true)
+  })
+
+  it('SMS kaydında TİP kodunu süre sanmaz', () => {
+    const out = normalizeTable(
+      table([['90', '5393836389', '905303129244', '27/09/2023 11:50:46', '', '']]),
+      autoMap(headers),
+      opts
+    )
+    expect(out.records).toHaveLength(1)
+    expect(out.records[0].durationSec).toBe(0)
+  })
+})

@@ -43,22 +43,25 @@ function scoreAlignment(row: string[], headers: string[]): number {
   return score
 }
 
+/**
+ * Eksik hücreli satırı başlığa hizalar. Boşluk satır sonunda olabileceği gibi
+ * ortada da olabilir (ör. YÖNLENDİRME hücresi hiç yazılmamış); her konum denenir
+ * ve tarih/süre/numara sütunlarına en iyi oturan yerleşim seçilir.
+ */
 function alignRow(row: string[], headers: string[], width: number): string[] {
   const padEnd = [...row, ...Array(Math.max(0, width - row.length)).fill('')]
   if (row.length >= width) return padEnd
   let best = padEnd
   let bestScore = scoreAlignment(padEnd, headers)
-  headers.forEach((header, index) => {
-    if (header) return
-    const candidate = [...row]
-    candidate.splice(index, 0, '')
+  for (let index = 0; index < row.length; index++) {
+    const candidate = [...row.slice(0, index), '', ...row.slice(index)]
     while (candidate.length < width) candidate.push('')
     const score = scoreAlignment(candidate, headers)
     if (score > bestScore) {
       best = candidate
       bestScore = score
     }
-  })
+  }
   return best
 }
 

@@ -88,3 +88,17 @@ describe('parseTextTable — bölünmüş kayıtlar', () => {
     expect(table.rows[1].join(' ')).toContain('05551234567')
   })
 })
+
+describe('parseTextTable — eksik hücre', () => {
+  it('ortadaki boş sütunu doğru yere koyar, süre sütununu korur', () => {
+    const text = [
+      'TİP\tARAYAN\tARANAN\tYÖNLENDİRME\tTARİH/SAAT\tSÜRE',
+      '14\t5393836389\t905303129244\t27/09/2023 11:50:46\t16',
+      '14\t5393836389\t905303129244\t27/09/2023 17:35:33\t61'
+    ].join('\n')
+    const table = parseTextTable(text, 'tab')
+    expect(table.rows[0][3]).toBe('')
+    expect(table.rows[0][4]).toBe('27/09/2023 11:50:46')
+    expect(table.rows[0][5]).toBe('16')
+  })
+})

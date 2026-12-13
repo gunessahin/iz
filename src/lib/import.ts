@@ -122,9 +122,13 @@ function repairFields(
   const cells = headers
     .map((header, i) => ({ header, value: (row[i] || '').trim() }))
     .filter((cell) => cell.value)
-  const phones = cells
-    .filter((cell) => isPhoneValue(cell.value))
-    .map((cell) => normalizeMsisdn(cell.value))
+  // Bir hücreye iki değer birden düşebilir (ör. "14 5393836389"); numaralar
+  // ayrı ayrı değerlendirilir.
+  const phones = cells.flatMap((cell) => {
+    const tokens = cell.value.split(/\s+/).filter((token) => token && isPhoneValue(token) && !isDateOrTime(token))
+    if (tokens.length) return tokens.map((token) => normalizeMsisdn(token))
+    return isPhoneValue(cell.value) && !isDateOrTime(cell.value) ? [normalizeMsisdn(cell.value)] : []
+  })
   let { typeRaw, durationRaw } = values
   let msisdn = normalizeMsisdn(values.msisdn)
   let counterpart = normalizeMsisdn(values.counterpart)
@@ -147,9 +151,11 @@ function repairFields(
     if (code) typeRaw = code
   }
   if (guessDuration && !isDurationValue(durationRaw)) {
+    // Sütun kayması olduğunda süre, tarih ya da yönlendirme hücresine düşebilir;
+    // satırdaki son kısa sayı süredir. TİP kodu (ör. 14/90) aday sayılmaz.
     const numeric = cells
       .map((cell) => cell.value)
-      .filter((value) => normalizeMsisdn(value) !== msisdn && normalizeMsisdn(value) !== counterpart && !isDateOrTime(value) && /^\d{1,5}$/.test(value) && Number(value) <= 86400)
+      .filter((value) => value !== typeRaw && normalizeMsisdn(value) !== msisdn && normalizeMsisdn(value) !== counterpart && !isDateOrTime(value) && /^\d{1,5}$/.test(value) && Number(value) <= 86400)
     const candidate = numeric[numeric.length - 1]
     if (candidate) durationRaw = candidate
   }
@@ -221,15 +227,20 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
       return
     }
     const directionRaw = valueOf(row, table.headers, mapping.direction)
+    // Tarih/süre sütunları kaymışsa (tarih hücresinde tarih yok) süre de yanlış
+    // sütundadır; SMS dışı kayıtlarda süreyi satırın içinden kurtarırız.
+    const shiftedColumns =
+      !isDateOrTime(dateRaw) && !isDateOrTime(timeRaw) && parseRecordType(directionRaw, valueOf(row, table.headers, mapping.type)) !== 'SMS'
     const counterpartRaw = valueOf(row, table.headers, mapping.counterpart)
     const durationCell = valueOf(row, table.headers, mapping.duration)
     const durationRaw = isNumberEcho(durationCell, counterpartRaw, msisdn) ? '' : durationCell
+    const typeCellRaw = valueOf(row, table.headers, mapping.type)
     const repaired = repairFields(row, table.headers, {
       msisdn,
       counterpart: counterpartRaw,
-      typeRaw: valueOf(row, table.headers, mapping.type),
+      typeRaw: typeCellRaw,
       durationRaw
-    }, !mapping.duration)
+    }, !mapping.duration || shiftedColumns)
     const typeRaw = repaired.typeRaw
     const direction = parseDirection(directionRaw || typeRaw)
     const lineNumber = normalizeMsisdn(repaired.msisdn)
