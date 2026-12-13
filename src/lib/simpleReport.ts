@@ -42,15 +42,6 @@ import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, possessiveSu
 
 
 
-/** Kayıt türlerini, sıfır olanları atlayarak tek cümlede yazar. */
-function kindSentence(summary: Summary): string {
-  const parts: string[] = []
-  if (summary.voice > 0) parts.push(`${fmtNumber(summary.voice)} adedi sesli görüşme`)
-  if (summary.sms > 0) parts.push(`${fmtNumber(summary.sms)} adedi SMS`)
-  if (summary.data > 0) parts.push(`${fmtNumber(summary.data)} adedi veri oturumu`)
-  return parts.length ? `Bu kayıtların ${joinWithVe(parts)} kaydıdır.` : ''
-}
-
 function joinWithVe(items: string[]): string {
   if (items.length <= 1) return items[0] || ''
   return `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`
@@ -534,8 +525,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const groups = groupBySourceFile(analysis)
   const singleLine = groups.length === 1 ? groupLine(groups[0]) : ''
   const lineLabel = singleLine && singleLine !== '—' ? singleLine : ''
-  const first = summary.first ? fmtDateTime(summary.first, tz) : '—'
-  const last = summary.last ? fmtDateTime(summary.last, tz) : '—'
 
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
@@ -874,27 +863,11 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       ? [p(`${hatPhrase} kullanım detay raporlarında yer alan bilgiler incelenerek aşağıdaki incelemeler yapılmıştır:`)]
       : []),
     ...bulletList(steps),
-    p(
-      `Kayıtlar, ${first} – ${last} aralığında toplam ${fmtNumber(summary.total)} kayıt içermektedir. ` +
-      (duplicates.length
-        ? `(Dosyadaki satır sayısı ${fmtNumber(records.length)}; birebir aynı ${fmtNumber(
-            extraDuplicates
-          )} satır tek kayıt sayılmıştır.) `
-        : '') +
-      `${kindSentence(summary)} Toplam görüşme süresi ${fmtNumber(summary.totalDuration)} sn ` +
-      `(${fmtDuration(summary.totalDuration)}) olarak hesaplanmıştır.`,
-      { bold: true }
-    ),
     p('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:'),
     ...bulletList(annexItems),
-    p('Bu bulgular yalnızca dosyadaki kayıtlara dayanmaktadır; içerik, kimlik veya hukuki nitelendirme hakkında sonuç içermez.'),
     p(
-      'Sınırlılık: Kayıtların içeriği incelenmemiştir; yalnızca dosyadaki teknik alanlar değerlendirilmiştir. ' +
-      (duplicates.length
-        ? 'Dosyada birebir aynı alanlara sahip satırlar bulunmaktadır; sayımlarda bu satırlar tek kayıt sayılmıştır. '
-        : '') +
-      'Kayıtların doğruluğu dosyaya ve seçilen saat dilimine bağlıdır. Konum veya cihaz bilgisi dosyada yoksa bu yönde ' +
-      'değerlendirme yapılmamıştır. Rapor bilirkişi tarafından gözden geçirilip imzalanmalıdır.'
+      'Sınırlılık: Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır; kayıt içeriği, kimlik veya hukuki ' +
+        'nitelendirme değerlendirilmemiştir. Rapor, bilirkişi tarafından gözden geçirilip imzalanmalıdır.'
     ),
     p(
       'İşbu rapor ve eki, yukarıda belirtilen inceleme ve değerlendirmeler neticesinde hazırlanmış olup ' +

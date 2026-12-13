@@ -320,6 +320,21 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     )
   })
 
+  it('sonuç bölümünde kayıt toplamlarını tekrarlamaz, kısa sınırlılık uyarısı verir', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+
+    expect(text).not.toContain('Toplam görüşme süresi')
+    expect(text).not.toContain('aralığında toplam')
+    expect(text).toContain('Sınırlılık: Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır')
+    expect(text).toContain('Rapor, bilirkişi tarafından gözden geçirilip imzalanmalıdır.')
+  })
+
   it('kapanış cümlesini sunulan makama göre yazar', async () => {
     const cases: Array<[string, string]> = [
       ['Ankara 5. Asliye Hukuk Mahkemesi', 'Sayın Mahkemenizin takdir ve değerlendirmelerine saygıyla arz olunur.'],
@@ -684,8 +699,7 @@ describe('mükerrer kayıtlar', () => {
     })
     const text = await docText(blob)
     expect(text).not.toContain('MÜKERRER KAYITLAR')
-    expect(text).toContain('toplam 2 kayıt')
-    expect(text).toContain('birebir aynı 1 satır tek kayıt sayılmıştır')
+    expect(text).toContain('2 kayıt üzerinden yapılmıştır')
     expect(text).toContain('4. SONUÇ')
   })
 
@@ -697,7 +711,7 @@ describe('mükerrer kayıtlar', () => {
     })
     const text = await docText(blob)
     expect(text).toContain('tüm satırlar üzerinden yapılmıştır')
-    expect(text).toContain('toplam 3 kayıt')
+    expect(text).toContain('3 kayıt üzerinden yapılmıştır')
   })
 })
 
