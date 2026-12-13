@@ -20,7 +20,7 @@ import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, f
 import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
 import { rawWorkbook } from '../lib/exportRaw'
 import { checkWorkbook, dedupeRecords, duplicateGroups } from '../lib/importCheck'
-import { downloadDetailReport, downloadSimpleReport } from '../lib/reportFiles'
+import { downloadCoverLetter, downloadDetailReport, downloadSimpleReport } from '../lib/reportFiles'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
 
@@ -191,7 +191,7 @@ export function Findings(props: Props) {
   const groups = groupBySourceFile(analysisRecords)
   const [fileIndex, setFileIndex] = useState(0)
   const [tab, setTab] = useState<TabKey>('records')
-  const [reportBusy, setReportBusy] = useState<'report' | 'detail' | null>(null)
+  const [reportBusy, setReportBusy] = useState<'report' | 'detail' | 'cover' | null>(null)
   const [reportMessage, setReportMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [visible, setVisible] = useState(ROW_PAGE)
   const [groupsVisible, setGroupsVisible] = useState(GROUP_PAGE)
@@ -284,7 +284,7 @@ export function Findings(props: Props) {
     )
   }
 
-  async function downloadReport(kind: 'report' | 'detail') {
+  async function downloadReport(kind: 'report' | 'detail' | 'cover') {
     setReportBusy(kind)
     setReportMessage(null)
     try {
@@ -299,6 +299,9 @@ export function Findings(props: Props) {
       if (kind === 'report') {
         await downloadSimpleReport({ ...input, evidence: props.evidence })
         setReportMessage({ kind: 'ok', text: 'Rapor indirildi. Açıp gözden geçirin ve imzalayın.' })
+      } else if (kind === 'cover') {
+        await downloadCoverLetter({ profile: props.profile, caseInfo: props.caseInfo })
+        setReportMessage({ kind: 'ok', text: 'Üstyazı indirildi. Mahkemeye sunacağınız yazıya ekleyebilirsiniz.' })
       } else {
         await downloadDetailReport(input)
         setReportMessage({ kind: 'ok', text: 'Ayrıntılı döküm indirildi. Ana raporun eki olarak kullanabilirsiniz.' })
@@ -350,6 +353,9 @@ export function Findings(props: Props) {
             </button>
             <button className="btn" disabled={reportBusy !== null} onClick={() => void downloadReport('detail')}>
               {reportBusy === 'detail' ? 'Hazırlanıyor…' : 'Ayrıntılı döküm indir (DOCX)'}
+            </button>
+            <button className="btn" disabled={reportBusy !== null} onClick={() => void downloadReport('cover')}>
+              {reportBusy === 'cover' ? 'Hazırlanıyor…' : 'Üstyazı indir (DOCX)'}
             </button>
           </>
         }

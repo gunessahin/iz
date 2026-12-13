@@ -256,6 +256,27 @@ try {
     )
   }
 
+  await clickText(page, 'Üstyazı indir')
+  let cover = ''
+  for (let i = 0; i < 60 && !cover; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const found = fs.readdirSync(downloadDir).find((f) => f.startsWith('Ustyazi-') && f.endsWith('.docx'))
+    if (found) cover = path.join(downloadDir, found)
+  }
+  check('Üstyazı indirildi', Boolean(cover), cover ? path.basename(cover) : 'yok')
+  if (cover) {
+    const zip = await JSZip.loadAsync(fs.readFileSync(cover))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    check('Üstyazı başlığı', text.includes("ANKARA 5. ASLİYE HUKUK MAHKEMESİ'NE") || text.includes('MAHKEMESİ'))
+    check(
+      'Üstyazı gövdesi',
+      text.includes('bilirkişi raporu ile raporun eki ayrıntılı görüşme listesi ekte sunulmuştur') &&
+        text.includes('Bilgilerinize arz ederim.')
+    )
+    check('Üstyazı imza bloğu', text.includes('Örnek Bilirkişi') && text.includes('Bilgisayar Mühendisi'))
+  }
+
   await page.reload({ waitUntil: 'networkidle2' })
   const kept = await page.evaluate(() => {
     const field = [...document.querySelectorAll('label.field')]

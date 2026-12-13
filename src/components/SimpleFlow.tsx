@@ -4,7 +4,7 @@ import { autoMap, normalizeTable, parseFile } from '../lib/import'
 import { extractPdf, ocrImage } from '../lib/pdf'
 import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
-import { downloadDetailReport, downloadSimpleReport } from '../lib/reportFiles'
+import { downloadCoverLetter, downloadDetailReport, downloadSimpleReport } from '../lib/reportFiles'
 import { MAX_TOP_COUNT, dedupeActive, fmtHour, type ReportCriteria } from '../lib/criteria'
 import { duplicateRecordCount } from '../lib/group'
 import { downloadBlob, fmtDateTime, fmtNumber, newId, sha256Hex } from '../lib/util'
@@ -54,6 +54,9 @@ export function SimpleFlow(props: Props) {
   const [detailBusy, setDetailBusy] = useState(false)
   const [detailDone, setDetailDone] = useState('')
   const [detailError, setDetailError] = useState('')
+  const [coverBusy, setCoverBusy] = useState(false)
+  const [coverDone, setCoverDone] = useState('')
+  const [coverError, setCoverError] = useState('')
 
   const countByFile = props.records.reduce<Record<string, number>>((totals, record) => {
     const name = record.sourceFile || 'Dosya'
@@ -237,6 +240,20 @@ export function SimpleFlow(props: Props) {
       setReportError(e instanceof Error ? e.message : 'Rapor üretilemedi.')
     } finally {
       setReportBusy(false)
+    }
+  }
+
+  async function downloadCover() {
+    setCoverBusy(true)
+    setCoverError('')
+    setCoverDone('')
+    try {
+      await downloadCoverLetter({ profile: props.profile, caseInfo: props.caseInfo })
+      setCoverDone('Üstyazı indirildi. Mahkemeye sunacağınız yazıya ekleyebilirsiniz.')
+    } catch (e) {
+      setCoverError(e instanceof Error ? e.message : 'Üstyazı üretilemedi.')
+    } finally {
+      setCoverBusy(false)
     }
   }
 
@@ -574,13 +591,16 @@ export function SimpleFlow(props: Props) {
         </Card>
       )}
 
-      <Card title="5. Raporu indir" hint="Bilirkişi raporu ve ek ayrıntılı döküm.">
+      <Card title="5. Raporu indir" hint="Bilirkişi raporu, ek ayrıntılı görüşme listesi ve üstyazı.">
         <div className="row">
           <button className="btn btn-accent btn-lg" onClick={() => void downloadReport()} disabled={!ready || reportBusy}>
             {reportBusy ? 'Rapor hazırlanıyor…' : 'Raporu indir (DOCX)'}
           </button>
           <button className="btn" onClick={() => void downloadDetail()} disabled={!ready || detailBusy}>
             {detailBusy ? 'Döküm hazırlanıyor…' : 'Ayrıntılı döküm indir (DOCX)'}
+          </button>
+          <button className="btn" onClick={() => void downloadCover()} disabled={!ready || coverBusy}>
+            {coverBusy ? 'Üstyazı hazırlanıyor…' : 'Üstyazı indir (DOCX)'}
           </button>
           <button className="btn" onClick={props.onOpenFindings} disabled={!props.records.length}>
             Bulguları gör
@@ -593,6 +613,8 @@ export function SimpleFlow(props: Props) {
         {reportDone && <div style={{ marginTop: 10 }}><Notice kind="info">{reportDone}</Notice></div>}
         {detailError && <div style={{ marginTop: 10 }}><Notice kind="danger">{detailError}</Notice></div>}
         {detailDone && <div style={{ marginTop: 10 }}><Notice kind="info">{detailDone}</Notice></div>}
+        {coverError && <div style={{ marginTop: 10 }}><Notice kind="danger">{coverError}</Notice></div>}
+        {coverDone && <div style={{ marginTop: 10 }}><Notice kind="info">{coverDone}</Notice></div>}
       </Card>
 
       {props.evidence.length > 0 && (
