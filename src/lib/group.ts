@@ -25,7 +25,7 @@ export function groupHat(group: FileGroup, operator?: string): GroupHat | null {
 export function groupLine(group: FileGroup, operator?: string): string {
   const hat = groupHat(group, operator)
   if (!hat) return '—'
-  const label = `${hat.number} · ${hat.operator}`
+  const label = `${hat.number} — ${hat.operator}`
   return hat.extra > 0 ? `${label} (+${hat.extra} hat)` : label
 }
 

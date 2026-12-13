@@ -270,7 +270,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         undefined,
         true
       ),
-      subTitle(`En Çok Konuşulan ${Math.min(TOP_COUNT, counterparts.length)} Numara`)
+      subTitle(`En Çok Görüşülen ${Math.min(TOP_COUNT, counterparts.length)} Numara`)
     )
 
     if (top.length) {

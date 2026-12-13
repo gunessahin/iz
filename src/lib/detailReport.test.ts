@@ -132,7 +132,7 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
     const order = [
       'Toplam kayıt',
-      'En Çok Konuşulan 5 Numara',
+      'En Çok Görüşülen 5 Numara',
       'Numara Bazında Döküm — İlk 5',
       'İlk 5 Numara Dışındaki Gece İletişimi'
     ].map((item) => text.indexOf(item))

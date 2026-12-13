@@ -41,7 +41,7 @@ describe('groupBySourceFile', () => {
       rec({ start: '2026-12-01T09:00:00.000Z', msisdn: '05321234567', sourceFile: 'a.xlsx' }),
       rec({ start: '2026-12-01T10:00:00.000Z', msisdn: '05321234567', sourceFile: 'a.xlsx' })
     ])
-    expect(groupLine(group)).toBe('0532 123 45 67 · Turkcell')
+    expect(groupLine(group)).toBe('0532 123 45 67 — Turkcell')
   })
 
   it('birden fazla hatta ana hattı ve ek hat sayısını yazar', () => {
@@ -50,7 +50,7 @@ describe('groupBySourceFile', () => {
       rec({ start: '2026-12-01T10:00:00.000Z', msisdn: '05421234567', sourceFile: 'a.xlsx' }),
       rec({ start: '2026-12-01T11:00:00.000Z', msisdn: '05321234567', sourceFile: 'a.xlsx' })
     ])
-    expect(groupLine(group)).toBe('0542 123 45 67 · Vodafone (+1 hat)')
+    expect(groupLine(group)).toBe('0542 123 45 67 — Vodafone (+1 hat)')
   })
 
   it('dosya bilgisi olmayan kayıtları tek grupta toplar', () => {

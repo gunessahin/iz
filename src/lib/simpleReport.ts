@@ -36,6 +36,16 @@ import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapDa
 import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, possessiveSuffix } from './util'
 
 
+
+/** Kayıt türlerini, sıfır olanları atlayarak tek cümlede yazar. */
+function kindSentence(summary: Summary): string {
+  const parts: string[] = []
+  if (summary.voice > 0) parts.push(`${fmtNumber(summary.voice)} adedi sesli görüşme`)
+  if (summary.sms > 0) parts.push(`${fmtNumber(summary.sms)} adedi SMS`)
+  if (summary.data > 0) parts.push(`${fmtNumber(summary.data)} adedi veri oturumu`)
+  return parts.length ? `Bu kayıtların ${joinWithVe(parts)} kaydıdır.` : ''
+}
+
 function joinWithVe(items: string[]): string {
   if (items.length <= 1) return items[0] || ''
   return `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`
@@ -97,7 +107,7 @@ function summaryParagraph(
     `İnceleme ${fmtNumber(summary.uniqueHats)} hat ve ` +
     `${fmtNumber(summary.uniqueCounterparts)} farklı karşı taraf numarasını kapsamaktadır.`
 
-  return `${hatPhrase ? `${hatPhrase} üzerinden ` : 'İncelenen kayıtlarda '}${body} görülmektedir. ${second}`
+  return `${hatPhrase ? `${hatPhrase} üzerinden ` : 'İncelenen kayıtlarda '}${body} tespit edilmiştir. ${second}`
 }
 
 
@@ -177,8 +187,8 @@ function counterpartParagraph(
   const label = hatLabel(summary)
   const subject = label ? `${label} üzerinden` : 'İncelenen kayıtlar üzerinden'
   const intro =
-    `${subject} toplam ${fmtNumber(summary.uniqueCounterparts)} farklı numara ile iletişim kurulduğu tespit edilmiş olup, ` +
-    `en sık görüşme gerçekleştirilen ${firstNPhrase(rows.length)} ait bilgiler aşağıda belirtilmiştir.`
+    `${subject} toplam ${fmtNumber(summary.uniqueCounterparts)} farklı karşı taraf numara ile iletişim kurulduğu tespit edilmiş olup, ` +
+    `en çok görüşülen ${firstNPhrase(rows.length)} ait bilgiler aşağıda listelenmiştir.`
 
   const first = rows[0]
   const firstContacts = first.callCount + first.smsCount
@@ -186,13 +196,13 @@ function counterpartParagraph(
   const share = percent(firstContacts, allContacts)
   if (share < 5) return intro
   return (
-    `${intro} İlk sıradaki ${formatMsisdn(first.number)} numarasıyla ${fmtNumber(firstContacts)} görüşme yapılmıştır; ` +
+    `${intro} İlk sıradaki ${formatMsisdn(first.number)} numarasıyla ${fmtNumber(firstContacts)} görüşme (arama ve SMS) yapılmıştır; ` +
     `bu, karşı taraflarla kurulan iletişimin %${share}${countSuffix(share, 'acc')} oluşturmaktadır.`
   )
 }
 
 
-/** "Gece görüşmeleri" tablosunun üstündeki giriş paragrafı. */
+/** "Gece iletişimi" tablosunun üstündeki giriş paragrafı. */
 function nightParagraph(
   rows: CounterpartRow[],
   total: number,
@@ -200,12 +210,12 @@ function nightParagraph(
   criteria: ReportCriteria
 ): string {
   const label = hatLabel(summary)
-  const subject = label ? `${label} üzerinden,` : 'İncelenen kayıtlar üzerinden,'
+  const subject = label ? `${label} üzerinden` : 'İncelenen kayıtlar üzerinden'
   const night = `${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}`
   return (
-    `${subject} en sık görüşme gerçekleştirilen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara dışında ` +
-    `gece saatlerinde (${night}) toplam ${fmtNumber(total)} farklı numara ile iletişim kurulduğu tespit edilmiş olup, ` +
-    `gece saatlerinde en çok görüşme gerçekleştirilen ${firstNPhrase(rows.length)} ait bilgiler ` +
+    `${subject} en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara dışında, gece saatlerinde (${night}) ` +
+    `toplam ${fmtNumber(total)} farklı karşı taraf numara ile iletişim kurulduğu tespit edilmiş olup, ` +
+    `bu numaralardan en çok görüşülen ${firstNPhrase(rows.length)} ait bilgiler ` +
     'aşağıda listelenmiştir.'
   )
 }
@@ -267,7 +277,7 @@ function proseParagraph(text: string): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.JUSTIFIED,
     indent: { firstLine: 709 },
-    spacing: { before: 60, after: 120 },
+    spacing: { before: 60, after: 120, line: 276 },
     children: [new TextRun({ text, size: 22, color: '666666' })]
   })
 }
@@ -553,7 +563,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     h('3. Bulgular', true),
     p(
       'Kayıtlar tarih/saat, yön, tür ve süre alanlarına göre düzenlenmiştir. ' +
-      'İnceleme yalnızca dosyadaki kayıtlara dayanır; konuşma veya mesaj içeriği incelenmemiştir.',
+      'İnceleme yalnızca dosyadaki kayıtlara dayanmaktadır; konuşma veya mesaj içeriği incelenmemiştir.',
       { italic: true }
     )
   )
@@ -659,7 +669,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         proseParagraph(counterpartParagraph(counterpartRows, allCounterpartRows(fileRecords, criteria, tz), fileSummary, criteria)),
         counterpartTable(counterpartRows),
         note(
-          `En çok konuşulan ${fmtNumber(counterpartRows.length)} numara gösterilmiştir. ` +
+          `En çok görüşülen ${fmtNumber(counterpartRows.length)} numara gösterilmiştir. ` +
           'Ayrıntılar ekte yer almaktadır.'
         )
       )
@@ -709,7 +719,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     children.push(
       new Paragraph({
         pageBreakBefore: index > 0,
-        spacing: { before: 260, after: 40 },
+        spacing: { before: 260, after: 140, line: 276 },
+        border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'BFC8D2', space: 4 } },
         children: [new TextRun({ text: title, bold: true, size: 24, color: HEAD_FILL })]
       })
     )
@@ -760,11 +771,11 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
             extraDuplicates
           )} satır tek kayıt sayılmıştır.) `
         : '') +
-      `Bu kayıtların ${fmtNumber(summary.voice)} adedi sesli görüşme, ${fmtNumber(summary.sms)} adedi SMS, ` +
-      `${fmtNumber(summary.data)} adedi veri oturumudur. Toplam görüşme süresi ${fmtDuration(summary.totalDuration)} olarak hesaplanmıştır.`,
+      `${kindSentence(summary)} Toplam görüşme süresi ${fmtNumber(summary.totalDuration)} sn ` +
+      `(${fmtDuration(summary.totalDuration)}) olarak hesaplanmıştır.`,
       { bold: true }
     ),
-    p('Bu bulgular yalnızca dosyadaki kayıtlara dayanır; içerik, kimlik veya hukuki nitelendirme hakkında sonuç içermez.'),
+    p('Bu bulgular yalnızca dosyadaki kayıtlara dayanmaktadır; içerik, kimlik veya hukuki nitelendirme hakkında sonuç içermez.'),
     p(
       'Sınırlılık: Kayıtların içeriği incelenmemiştir; yalnızca dosyadaki teknik alanlar değerlendirilmiştir. ' +
       (duplicates.length

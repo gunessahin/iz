@@ -53,8 +53,8 @@ describe('Findings', () => {
   it('her dosya için sekme ve tüm kayıt listesini gösterir', () => {
     renderFindings()
 
-    expect(screen.getByRole('tab', { name: '1. 0532 123 45 67 · Turkcell' })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: '2. 0542 123 45 67 · Vodafone' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: '1. 0532 123 45 67 — Turkcell' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: '2. 0542 123 45 67 — Vodafone' })).toBeTruthy()
     expect(screen.getByText('Kaynak dosya: a.xlsx')).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Tüm kayıtlar' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByText(/3 \/ 3 kayıt gösteriliyor/)).toBeTruthy()
@@ -75,7 +75,7 @@ describe('Findings', () => {
 
   it('dosya sekmesi değişince o hattın kayıtlarını gösterir', () => {
     renderFindings()
-    fireEvent.click(screen.getByRole('tab', { name: '2. 0542 123 45 67 · Vodafone' }))
+    fireEvent.click(screen.getByRole('tab', { name: '2. 0542 123 45 67 — Vodafone' }))
 
     expect(screen.getByText('Kaynak dosya: b.xlsx')).toBeTruthy()
     expect(screen.getByText(/1 \/ 1 kayıt gösteriliyor/)).toBeTruthy()
@@ -87,7 +87,7 @@ describe('Findings', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Isı haritası' }))
     expect(screen.getByText('Arama yoğunluğu')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('tab', { name: 'En çok konuşulan 5 numara' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'En çok görüşülen 5 numara' }))
     expect(screen.getAllByText('0555 111 22 33').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('tab', { name: 'Gece iletişimi' }))

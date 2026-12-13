@@ -219,7 +219,7 @@ try {
       'Döküm bölümleri',
       [
         'Toplam kayıt',
-        'En Çok Konuşulan',
+        'En Çok Görüşülen',
         'Numara Bazında Döküm — İlk',
         'İlk 5 Numara Dışındaki Gece İletişimi'
       ].every((item) => text.includes(item))
@@ -286,10 +286,10 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(multiDocx))
     const xml = await zip.file('word/document.xml')?.async('string')
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    const first = text.indexOf('3.1 0500 000 20 01 · Türk Telekom')
+    const first = text.indexOf('3.1 0500 000 20 01 — Türk Telekom')
     const second = text.indexOf('Kaynak dosya: test-verisi-kopya.xlsx')
     check('İki hat ayrı bölüm', first > -1 && second > first)
-    check('Bölümlerde numara ve operatör', text.includes('Kaynak dosya: test-verisi.xlsx') && text.includes('· Türk Telekom'))
+    check('Bölümlerde numara ve operatör', text.includes('Kaynak dosya: test-verisi.xlsx') && text.includes('— Türk Telekom'))
     const section = text.slice(first, second)
     check(
       'Her dosya bölümünde dört analiz',
@@ -306,7 +306,7 @@ try {
   await multi.evaluate(() =>
     [...document.querySelectorAll('nav button')].find((b) => b.textContent.includes('Bulgular')).click()
   )
-  await multi.waitForFunction(() => document.body.innerText.includes('En çok konuşulan 5 numara'), {
+  await multi.waitForFunction(() => document.body.innerText.includes('En çok görüşülen 5 numara'), {
     timeout: 30000
   })
   const findings = await multi.evaluate(() => ({
@@ -320,7 +320,7 @@ try {
   )
   check(
     'Bulgular: alt sekmeler ve tüm kayıt listesi',
-    ['Tüm kayıtlar', 'Isı haritası', 'En çok konuşulan 5 numara', 'Bu 5 numaranın görüşmeleri', 'Gece iletişimi']
+    ['Tüm kayıtlar', 'Isı haritası', 'En çok görüşülen 5 numara', 'Bu 5 numaranın görüşmeleri', 'Gece iletişimi']
       .every((label) => findings.tabs.includes(label)) && findings.rows > 0 && findings.selected === 2
   )
   const clickTab = (label) =>
@@ -376,7 +376,7 @@ try {
     'Bulgular: operatör seçimi başlığa yansıyor',
     operatorChanged &&
       (await multi
-        .waitForFunction(() => document.body.innerText.includes('· Vodafone'), { timeout: 10000 })
+        .waitForFunction(() => document.body.innerText.includes('— Vodafone'), { timeout: 10000 })
         .then(() => true)
         .catch(() => false))
   )

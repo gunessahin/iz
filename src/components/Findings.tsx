@@ -32,7 +32,7 @@ type TabKey = 'records' | 'heat' | 'top' | 'topRecords' | 'night'
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'records', label: 'Tüm kayıtlar' },
   { key: 'heat', label: 'Isı haritası' },
-  { key: 'top', label: `En çok konuşulan ${TOP_TAB_COUNT} numara` },
+  { key: 'top', label: `En çok görüşülen ${TOP_TAB_COUNT} numara` },
   { key: 'topRecords', label: `Bu ${TOP_TAB_COUNT} numaranın görüşmeleri` },
   { key: 'night', label: 'Gece iletişimi' }
 ]

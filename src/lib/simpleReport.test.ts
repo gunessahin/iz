@@ -148,7 +148,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
       criteria: DEFAULT_CRITERIA
     })
     const text = await docText(blob)
-    const heading = text.search(/0500 000 00 01 · \S+/)
+    const heading = text.search(/0500 000 00 01 — \S+/)
     expect(heading).toBeGreaterThan(text.indexOf('3. BULGULAR'))
     expect(heading).toBeLessThan(text.indexOf('Toplam kayıt'))
     expect(text).not.toContain('3.1 ')
@@ -321,8 +321,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const text = await docText(blob)
 
     expect(text).toContain('En çok görüşülen numaralar')
-    expect(text).toContain('en sık görüşme gerçekleştirilen numaraya ait bilgiler aşağıda belirtilmiştir.')
-    expect(text).toContain('En çok konuşulan 1 numara gösterilmiştir')
+    expect(text).toContain('en çok görüşülen numaraya ait bilgiler aşağıda listelenmiştir.')
+    expect(text).toContain('En çok görüşülen 1 numara gösterilmiştir')
     for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son']) {
       expect(text).toContain(header)
     }
@@ -382,7 +382,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       heatmapImages: [png, png]
     })
     const text = await docText(blob)
-    const firstStart = text.indexOf('3.1 0500 000 00 01 · Türk Telekom')
+    const firstStart = text.indexOf('3.1 0500 000 00 01 — Türk Telekom')
     const secondStart = text.indexOf('Kaynak dosya: b.xlsx')
     expect(firstStart).toBeGreaterThan(-1)
     expect(secondStart).toBeGreaterThan(firstStart)
@@ -445,7 +445,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order)
 
     const heatNote = text.indexOf('Hücre içindeki sayı o gün ve saatteki arama adedidir')
-    const counterpartNote = text.indexOf('En çok konuşulan')
+    const counterpartNote = text.indexOf('numara gösterilmiştir')
     const nightNote = text.indexOf('aralığındaki arama ve SMS toplamına göre')
     expect(heatNote).toBeGreaterThan(text.indexOf('Arama yoğunluğu (gün × saat)'))
     expect(text.indexOf('en yoğun saat')).toBeGreaterThan(text.indexOf('Arama yoğunluğu (gün × saat)'))
@@ -460,8 +460,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
 
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
-    expect(xml).toMatch(/<\/w:tbl><w:p><w:pPr>[^]{0,400}En çok konuşulan/)
-    expect(xml).toMatch(/<w:color w:val="666666"\/><w:sz w:val="16"\/><w:szCs w:val="16"\/><\/w:rPr><w:t xml:space="preserve">En çok konuşulan/)
+    expect(xml).toMatch(/<\/w:tbl><w:p><w:pPr>[^]{0,400}En çok görüşülen/)
+    expect(xml).toMatch(/<w:color w:val="666666"\/><w:sz w:val="16"\/><w:szCs w:val="16"\/><\/w:rPr><w:t xml:space="preserve">En çok görüşülen/)
     expect(xml).toContain('1. GÖREVLENDİRME KONUSU')
     expect(xml).toContain('2. İNCELEME MATERYALİ')
     const tableXml = xml.slice(xml.indexOf('<w:tbl>'), xml.indexOf('</w:tbl>'))
@@ -497,7 +497,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     for (const header of ['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn']) {
       expect(night).toContain(header)
     }
-    expect(night).toContain('gece saatlerinde (22:00–07:00) toplam 1 farklı numara ile iletişim kurulduğu')
+    expect(night).toContain('gece saatlerinde (22:00–07:00) toplam 1 farklı karşı taraf numara ile iletişim kurulduğu')
     expect(night).toContain('Ayrıntılar ekte yer almaktadır.')
     expect(night).not.toContain('İlk')
 
@@ -553,7 +553,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     })
     const text = await docText(blob)
 
-    expect(text).toContain('En çok konuşulan 2 numara gösterilmiştir. Ayrıntılar ekte yer almaktadır.')
+    expect(text).toContain('En çok görüşülen 2 numara gösterilmiştir. Ayrıntılar ekte yer almaktadır.')
     expect(text).toContain('Gece: 00:00–06:00 arası arama / SMS adedi')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
     const nextHeading = Math.min(
@@ -642,7 +642,7 @@ describe('özet tablosu altı', () => {
     expect(text).toContain(
       '0500 000 00 01 numaralı hat üzerinden toplam 5 arama kaydı bulunduğu, ' +
       "bu aramaların 2'sinin 100 saniyeyi aştığı ve 2'sinin gece saatlerinde (22:00–07:00) yapıldığı; " +
-      'ayrıca aynı hat üzerinden 2 adet SMS kaydı bulunduğu görülmektedir.'
+      'ayrıca aynı hat üzerinden 2 adet SMS kaydı bulunduğu tespit edilmiştir.'
     )
   })
 
@@ -680,7 +680,7 @@ describe('özet tablosu altı', () => {
       criteria: DEFAULT_CRITERIA
     })
     const text = await docText(blob)
-    expect(text).toContain('toplam 1 arama kaydı bulunduğu görülmektedir.')
+    expect(text).toContain('toplam 1 arama kaydı bulunduğu tespit edilmiştir.')
     expect(text).not.toContain('adet SMS')
   })
 })
@@ -727,7 +727,7 @@ describe('hat ifadesi', () => {
     })
     const text = await docText(blob)
     expect(text).toContain(
-      '0500 000 00 01, 0500 000 00 02 ve 0500 000 00 03 numaralı hatlar üzerinden toplam 3 farklı numara'
+      '0500 000 00 01, 0500 000 00 02 ve 0500 000 00 03 numaralı hatlar üzerinden toplam 3 farklı karşı taraf numara'
     )
     expect(text).not.toContain('3 hat üzerinden')
     expect(text).not.toContain('Dosyadaki aramalar')
