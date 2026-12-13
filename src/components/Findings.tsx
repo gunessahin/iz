@@ -14,7 +14,7 @@ import {
   type ReportCriteria
 } from '../lib/criteria'
 import { groupBySourceFile, groupLine } from '../lib/group'
-import { operatorOf } from '../lib/operator'
+import { formatMsisdn, operatorOf } from '../lib/operator'
 import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
 import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
 import { rawWorkbook } from '../lib/exportRaw'
@@ -34,7 +34,7 @@ const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'heat', label: 'Isı haritası' },
   { key: 'top', label: `En çok konuşulan ${TOP_TAB_COUNT} numara` },
   { key: 'topRecords', label: `Bu ${TOP_TAB_COUNT} numaranın görüşmeleri` },
-  { key: 'night', label: 'Gece görüşmeleri' }
+  { key: 'night', label: 'Gece iletişimi' }
 ]
 
 interface Props {
@@ -675,7 +675,7 @@ export function Findings(props: Props) {
             <DataTable
               headers={['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son']}
               rows={data.topNumbers.map((row) => [
-                row.number,
+                formatMsisdn(row.number),
                 fmtNumber(row.callCount),
                 fmtNumber(row.smsCount),
                 fmtNumber(row.totalDuration),
@@ -715,8 +715,8 @@ export function Findings(props: Props) {
           <>
             <h3>
               {data.nightTopNumbers.length
-                ? `En çok gece görüşmesi yapılan ${Math.min(NIGHT_TOP_COUNT, data.nightTopNumbers.length)} numara`
-                : 'Gece görüşmesi bulunmuyor'}
+                ? `Gece en çok iletişim kurulan ${Math.min(NIGHT_TOP_COUNT, data.nightTopNumbers.length)} numara`
+                : 'Gece iletişimi bulunmuyor'}
             </h3>
             <p className="small" style={{ margin: '0 0 10px' }}>
               Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığında arama veya SMS
@@ -727,14 +727,14 @@ export function Findings(props: Props) {
             <DataTable
               headers={['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn']}
               rows={data.nightTopNumbers.map((row) => [
-                row.number,
+                formatMsisdn(row.number),
                 `${fmtNumber(row.callCount)} / ${fmtNumber(row.smsCount)}`,
                 fmtNumber(row.totalDuration)
               ])}
-              empty="Gece görüşmesi bulunmuyor."
+              empty="Gece iletişimi bulunmuyor."
             />
 
-            <h3 style={{ marginTop: 22 }}>Bu numaraların gece görüşmeleri</h3>
+            <h3 style={{ marginTop: 22 }}>Bu numaraların gece iletişimi</h3>
             <p className="small" style={{ margin: '0 0 10px' }}>
               Numaraya göre gruplandı; yalnızca gece saatine düşen kayıtlar.
             </p>
@@ -746,7 +746,7 @@ export function Findings(props: Props) {
               unit="gece görüşmesi"
               visible={groupsVisible}
               onMore={() => setGroupsVisible((value) => value + GROUP_PAGE)}
-              empty="Gece görüşmesi bulunmuyor."
+              empty="Gece iletişimi bulunmuyor."
             />
           </>
         )}

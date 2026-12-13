@@ -184,7 +184,7 @@ try {
       'Rapor ölçüt satırı',
       text.includes('Gece: 01:00–05:00 arası arama / SMS adedi') && /Uzun: süre &gt; 180 sn/.test(text)
     )
-    check('Rapor gece tablosu (tek numara ilk 5 içinde)', !text.includes('Gece görüşmeleri (ilk 5 numara hariç)'))
+    check('Rapor gece tablosu (tek numara ilk 5 içinde)', !text.includes('Gece iletişimi (ilk 5 numara hariç)'))
     check(
       'Rapor ısı haritası (resim)',
       text.includes('Arama yoğunluğu (gün × saat)') &&
@@ -221,7 +221,7 @@ try {
         'Toplam kayıt',
         'En Çok Konuşulan',
         'Numara Bazında Döküm — İlk',
-        'İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'
+        'İlk 5 Numara Dışındaki Gece İletişimi'
       ].every((item) => text.includes(item))
     )
     check('Döküm gece kırmızı zemin / uzun sarı zemin', xml.includes('FFD9D9') && xml.includes('FFF2CC'))
@@ -320,7 +320,7 @@ try {
   )
   check(
     'Bulgular: alt sekmeler ve tüm kayıt listesi',
-    ['Tüm kayıtlar', 'Isı haritası', 'En çok konuşulan 5 numara', 'Bu 5 numaranın görüşmeleri', 'Gece görüşmeleri']
+    ['Tüm kayıtlar', 'Isı haritası', 'En çok konuşulan 5 numara', 'Bu 5 numaranın görüşmeleri', 'Gece iletişimi']
       .every((label) => findings.tabs.includes(label)) && findings.rows > 0 && findings.selected === 2
   )
   const clickTab = (label) =>
@@ -351,7 +351,7 @@ try {
       [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Ham veriyi indir'))
     )
   )
-  await clickTab('Gece görüşmeleri')
+  await clickTab('Gece iletişimi')
   check(
     'Bulgular: gece sekmesi gruplu liste',
     await multi.evaluate(() => {
@@ -359,9 +359,9 @@ try {
       const groups = document.querySelectorAll('tr.group-row').length
       const nightHeaders = [...document.querySelectorAll('table.data th')].map((th) => th.textContent)
       return (
-        text.includes('Bu numaraların gece görüşmeleri') &&
+        text.includes('Bu numaraların gece iletişimi') &&
         text.includes('bu listeye dahil edilmedi') &&
-        (groups > 0 ? nightHeaders.includes('Görüşme aralığı') : text.includes('Gece görüşmesi bulunmuyor'))
+        (groups > 0 ? nightHeaders.includes('Görüşme aralığı') : text.includes('Gece iletişimi bulunmuyor'))
       )
     })
   )

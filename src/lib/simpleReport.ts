@@ -562,7 +562,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     table(
       ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son'],
       rows.map((item) => [
-        item.number,
+        formatMsisdn(item.number),
         fmtNumber(item.callCount),
         fmtNumber(item.smsCount),
         fmtNumber(item.totalDuration),
@@ -578,7 +578,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     table(
       ['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn'],
       rows.map((item) => [
-        item.number,
+        formatMsisdn(item.number),
         `${fmtNumber(item.callCount)} / ${fmtNumber(item.smsCount)}`,
         fmtNumber(item.totalDuration)
       ]),
@@ -659,8 +659,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         proseParagraph(counterpartParagraph(counterpartRows, allCounterpartRows(fileRecords, criteria, tz), fileSummary, criteria)),
         counterpartTable(counterpartRows),
         note(
-          `En çok konuşulan ${fmtNumber(counterpartRows.length)} numara gösterilmiştir; ` +
-          'ayrıntılar ekte yer almaktadır.'
+          `En çok konuşulan ${fmtNumber(counterpartRows.length)} numara gösterilmiştir. ` +
+          'Ayrıntılar ekte yer almaktadır.'
         )
       )
     }
@@ -673,7 +673,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [
             new TextRun({
-              text: `Gece görüşmeleri (ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç)`,
+              text: `Gece iletişimi (ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç)`,
               bold: true,
               size: 20,
               color: '000000'
@@ -685,7 +685,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         note(
           `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
           `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç). ` +
-          'Tamamı ekte yer almaktadır.'
+          'Ayrıntılar ekte yer almaktadır.'
         )
       )
     }

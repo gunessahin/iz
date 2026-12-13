@@ -134,7 +134,7 @@ describe('generateDetailReportDocx', () => {
       'Toplam kayıt',
       'En Çok Konuşulan 5 Numara',
       'Numara Bazında Döküm — İlk 5',
-      'İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'
+      'İlk 5 Numara Dışındaki Gece İletişimi'
     ].map((item) => text.indexOf(item))
 
     expect(order.every((index) => index > -1)).toBe(true)
@@ -145,9 +145,9 @@ describe('generateDetailReportDocx', () => {
   it('gece bölümünde ilk 5 dışındaki numaraların gece kayıtlarını gruplar', async () => {
     const blob = await generateDetailReportDocx({ ...base, records })
     const text = await docText(blob)
-    const night = text.slice(text.indexOf('İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'))
+    const night = text.slice(text.indexOf('İlk 5 Numara Dışındaki Gece İletişimi'))
 
-    expect(night).toContain("1 - Numara: 0555 999 88 77 — 1 Gece Araması, 1 Gece SMS'i (1 Arama, 1 SMS) · Toplam 200 sn")
+    expect(night).toContain('1 - Numara: 0555 999 88 77 — Gece (Arama / SMS): 1 / 1 (1 Arama, 1 SMS) · Toplam 200 sn')
     expect(night).toContain('Yalnızca gece saatlerine denk gelen kayıtlar')
     expect(night).not.toContain('0555 111 00 00')
   })

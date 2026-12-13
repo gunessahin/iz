@@ -88,10 +88,10 @@ describe('Findings', () => {
     expect(screen.getByText('Arama yoğunluğu')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('tab', { name: 'En çok konuşulan 5 numara' }))
-    expect(screen.getAllByText('05551112233').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('0555 111 22 33').length).toBeGreaterThan(0)
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Gece görüşmeleri' }))
-    expect(screen.getByText('Bu numaraların gece görüşmeleri')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Gece iletişimi' }))
+    expect(screen.getByText('Bu numaraların gece iletişimi')).toBeTruthy()
     expect(screen.getByText(/En çok görüşülen 5 numara bu listeye dahil edilmedi/)).toBeTruthy()
 
   })
@@ -146,14 +146,14 @@ describe('Findings', () => {
         onBack={() => {}}
       />
     )
-    fireEvent.click(screen.getByRole('tab', { name: 'Gece görüşmeleri' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Gece iletişimi' }))
 
     const tables = [...container.querySelectorAll('table.data')].filter((table) =>
       table.textContent?.includes('Numara')
     )
     expect(tables[0].querySelectorAll('tbody tr')).toHaveLength(10)
-    expect(tables[0].textContent).not.toContain('0555000017')
-    expect(screen.getByText('10 / 13 numara gösteriliyor')).toBeTruthy()
+    expect(tables[0].textContent).not.toContain('0555 000 01 7')
+    expect(screen.getByText(/13 numaradan ilk 10 tanesi gösteriliyor/)).toBeTruthy()
     expect(tables[1].querySelectorAll('tr.group-row')).toHaveLength(10)
     expect(tables[1].querySelectorAll('th')).toHaveLength(8)
 

@@ -335,11 +335,11 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       rec({ start: '2026-12-02T20:30:00.000Z', type: 'SMS' })
     ]
     const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
-    const [row] = await docTableRows(blob, '05551112233')
+    const [row] = await docTableRows(blob, '0555 111 22 33')
 
     expect(row).toEqual([
       '1',
-      '05551112233',
+      '0555 111 22 33',
       '2',
       '1',
       '210',
@@ -437,7 +437,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       '3. BULGULAR',
       'Arama yoğunluğu (gün × saat)',
       'En çok görüşülen numaralar',
-      'Gece görüşmeleri (ilk 5 numara hariç)',
+      'Gece iletişimi (ilk 5 numara hariç)',
       '4. SONUÇ'
     ].map((heading) => text.indexOf(heading))
 
@@ -486,24 +486,24 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     ]
     const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
     const text = await docText(blob)
-    const start = text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)')
+    const start = text.indexOf('Gece iletişimi (ilk 5 numara hariç)')
     expect(start).toBeGreaterThan(-1)
 
     const night = text.slice(start, text.indexOf('4. SONUÇ'))
-    expect(night.indexOf('05550000002')).toBeLessThan(night.indexOf('05550000003'))
-    expect(night).not.toContain('05550000000')
-    expect(night).not.toContain('05550000010')
-    expect(night).not.toContain('05550000004')
+    expect(night.indexOf('0555 000 00 02')).toBeLessThan(night.indexOf('0555 000 00 03'))
+    expect(night).not.toContain('0555 000 00 00')
+    expect(night).not.toContain('0555 000 00 10')
+    expect(night).not.toContain('0555 000 00 04')
     for (const header of ['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn']) {
       expect(night).toContain(header)
     }
     expect(night).toContain('gece saatlerinde (22:00–07:00) toplam 1 farklı numara ile iletişim kurulduğu')
-    expect(night).toContain('Tamamı ekte yer almaktadır.')
+    expect(night).toContain('Ayrıntılar ekte yer almaktadır.')
     expect(night).not.toContain('İlk')
 
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
-    expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="20"\/>[^]{0,160}Gece görüşmeleri \(ilk 5 numara hariç\)/)
+    expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="20"\/>[^]{0,160}Gece iletişimi \(ilk 5 numara hariç\)/)
     expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="22"\/>[^]{0,160}4\. SONUÇ/)
     expect(xml).toMatch(/<w:sz w:val="20"\/>[^]{0,160}En çok görüşülen numaralar/)
     expect(xml).not.toContain('<w:i/>')
@@ -553,7 +553,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     })
     const text = await docText(blob)
 
-    expect(text).toContain('En çok konuşulan 2 numara gösterilmiştir; ayrıntılar ekte yer almaktadır.')
+    expect(text).toContain('En çok konuşulan 2 numara gösterilmiştir. Ayrıntılar ekte yer almaktadır.')
     expect(text).toContain('Gece: 00:00–06:00 arası arama / SMS adedi')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
     const nextHeading = Math.min(
@@ -562,8 +562,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       )
     )
     const firstSection = text.slice(startIdx, nextHeading)
-    expect(firstSection).toContain('05551110001')
-    expect(firstSection).toContain('05551110002')
+    expect(firstSection).toContain('0555 111 00 01')
+    expect(firstSection).toContain('0555 111 00 02')
     expect(firstSection).not.toContain('05551110003')
   })
 })

@@ -212,8 +212,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     `${seq} - Numara: ${formatMsisdn(row.number)} — ${fmtNumber(total)} Kayıt Sayısı ${countsLine(row)}`
 
   const nightLine = (seq: number, row: CounterpartRow): string =>
-    `${seq} - Numara: ${formatMsisdn(row.number)} — ${fmtNumber(row.nightCallCount)} Gece Araması, ` +
-    `${fmtNumber(row.nightSmsCount)} Gece SMS'i ${countsLine(row)}`
+    `${seq} - Numara: ${formatMsisdn(row.number)} — Gece (Arama / SMS): ` +
+    `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)} ${countsLine(row)}`
 
   const children: Array<Paragraph | Table> = [
     new Paragraph({
@@ -303,7 +303,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     }
 
     children.push(
-      subTitle('İlk 5 Dışındaki Numaralarla Gece Görüşmeleri'),
+      subTitle(`İlk ${fmtNumber(NIGHT_EXCLUDE_TOP)} Numara Dışındaki Gece İletişimi`),
       para('Yalnızca gece saatlerine denk gelen kayıtlar; numaraya göre gruplandırılmıştır.', {
         size: NOTE_SIZE,
         after: 120
@@ -311,7 +311,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     )
 
     if (!nightRows.length) {
-      children.push(para('Gece görüşmesi bulunmuyor.', { size: NOTE_SIZE }))
+      children.push(para('Gece iletişimi bulunmuyor.', { size: NOTE_SIZE }))
     }
 
     let nightSeq = 0
