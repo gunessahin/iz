@@ -4,6 +4,7 @@ import {
   Document,
   HeadingLevel,
   HeightRule,
+  LineRuleType,
   Packer,
   Paragraph,
   Table,
@@ -32,6 +33,7 @@ import {
   BORDER_COLOR,
   HEAD_BG,
   HEAD_FILL,
+  LINE_SPACING,
   NOTE_SIZE,
   TABLE_SIZE,
   TEXT_COLOR,
@@ -85,7 +87,7 @@ function typeLabel(record: CommunicationRecord): string {
 function para(text: string, opts: { size?: number; bold?: boolean; color?: string; after?: number } = {}): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.BOTH,
-    spacing: { after: opts.after ?? 100, line: 276 },
+    spacing: { after: opts.after ?? 100, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
     children: [
       new TextRun({ text, bold: opts.bold, size: opts.size ?? BODY_SIZE, color: opts.color ?? TEXT_COLOR })
     ]

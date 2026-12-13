@@ -7,6 +7,7 @@ import {
   HeadingLevel,
   HeightRule,
   ImageRun,
+  LineRuleType,
   Packer,
   PageNumber,
   Paragraph,
@@ -322,11 +323,14 @@ export const HEAD_BG = 'DEEBF7'
 export const TEXT_COLOR = '666666'
 export const TABLE_SIZE = 18
 export const BORDER_COLOR = 'BFC8D2'
+/** Satır aralığı 1,35 (Word: çoklu %135). 240 twip = tek satır. */
+export const LINE_SPACING = 324
 
-function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Paragraph {
+function p(text: string, opts: { bold?: boolean; italic?: boolean; indent?: boolean } = {}): Paragraph {
   return new Paragraph({
-    alignment: AlignmentType.BOTH,
-    spacing: { after: 100, line: 276 },
+    alignment: opts.indent ? AlignmentType.JUSTIFIED : AlignmentType.BOTH,
+    indent: opts.indent ? { firstLine: 709 } : undefined,
+    spacing: { before: opts.indent ? 80 : undefined, after: opts.indent ? 160 : 100, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
     children: [
       new TextRun({
         text,
@@ -343,7 +347,7 @@ function proseParagraph(text: string): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.JUSTIFIED,
     indent: { firstLine: 709 },
-    spacing: { before: 60, after: 120, line: 276 },
+    spacing: { before: 60, after: 120, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
     children: [new TextRun({ text, size: 22, color: '666666' })]
   })
 }
@@ -351,7 +355,7 @@ function proseParagraph(text: string): Paragraph {
 function note(text: string): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.BOTH,
-    spacing: { before: 80, after: 120, line: 276 },
+    spacing: { before: 80, after: 120, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
     children: [new TextRun({ text, size: NOTE_SIZE, color: TEXT_COLOR })]
   })
 }
@@ -361,7 +365,7 @@ function bullet(text: string): Paragraph {
     text,
     bullet: { level: 0 },
     alignment: AlignmentType.BOTH,
-    spacing: { after: 50, line: 276 }
+    spacing: { after: 50, line: LINE_SPACING, lineRule: LineRuleType.AUTO }
   })
 }
 
@@ -665,7 +669,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     blocks.push(
       p(
         `İnceleme, dosyada yer alan ${fmtNumber(fileSummary.total)} kayıt üzerinden yapılmıştır. ` +
-        `Kayıtların tarih aralığı ${fileFirst} – ${fileLast} olarak tespit edilmiştir.`
+        `Kayıtların tarih aralığı ${fileFirst} – ${fileLast} olarak tespit edilmiştir.`,
+        { indent: true }
       ),
       table(
         ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
@@ -784,7 +789,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     children.push(
       new Paragraph({
         pageBreakBefore: index > 0,
-        spacing: { before: 260, after: 140, line: 276 },
+        spacing: { before: 260, after: 140, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
         children: [new TextRun({ text: title, bold: true, size: 24, color: HEAD_FILL })]
       })
     )

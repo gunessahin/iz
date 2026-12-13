@@ -191,6 +191,36 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(paragraph).not.toContain('w:pBdr')
   })
 
+  it('inceleme paragrafını girintili ve iki yana yaslı yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const xml = await docPart(blob, 'word/document.xml')
+    const paragraph = [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)]
+      .map((match) => match[0])
+      .find((item) => item.includes('İnceleme, dosyada yer alan'))
+    expect(paragraph).toBeTruthy()
+    expect(paragraph).toContain('w:firstLine="709"')
+    expect(paragraph).toContain('w:jc w:val="both"')
+  })
+
+  it('gövde paragraflarında satır aralığını %135 uygular', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const xml = await docPart(blob, 'word/document.xml')
+    const paragraph = [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)]
+      .map((match) => match[0])
+      .find((item) => item.includes('İnceleme, dosyada yer alan'))
+    expect(paragraph).toContain('w:line="324"')
+  })
+
   it('dar sayfa kenar boşluğu ve sayfa genişliğinde tablolar kullanır', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
