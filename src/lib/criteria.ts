@@ -12,7 +12,7 @@ export interface ReportCriteria {
 }
 
 export const DEFAULT_CRITERIA: ReportCriteria = {
-  topCount: 10,
+  topCount: 5,
   nightStart: 22,
   nightEnd: 7,
   longCallSec: 100,

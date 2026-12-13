@@ -321,9 +321,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const text = await docText(blob)
 
     expect(text).toContain('En çok görüşülen numaralar')
-    expect(text).toContain('en sık görüşülen 10 numara (hat numarası hariç)')
-    expect(text).toContain('gece 22:00–07:00')
-    expect(text).toContain('uzun görüşme eşiği 100 sn üzeri')
+    expect(text).toContain('en sık görüşme gerçekleştirilen 1 numaraya ait bilgiler aşağıda belirtilmiştir.')
+    expect(text).toContain('En çok konuşulan 1 numara gösterilmiştir')
     for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son']) {
       expect(text).toContain(header)
     }
@@ -446,7 +445,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order)
 
     const heatNote = text.indexOf('Hücre içindeki sayı o gün ve saatteki arama adedidir')
-    const counterpartNote = text.indexOf('Ölçütler: en sık görüşülen')
+    const counterpartNote = text.indexOf('En çok konuşulan')
     const nightNote = text.indexOf('aralığındaki arama ve SMS toplamına göre')
     expect(heatNote).toBeGreaterThan(text.indexOf('Arama yoğunluğu (gün × saat)'))
     expect(text.indexOf('en yoğun saat')).toBeGreaterThan(text.indexOf('Arama yoğunluğu (gün × saat)'))
@@ -461,8 +460,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
 
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
-    expect(xml).toMatch(/<\/w:tbl><w:p><w:pPr>[^]{0,400}Ölçütler: en sık görüşülen/)
-    expect(xml).toMatch(/<w:color w:val="666666"\/><w:sz w:val="16"\/><w:szCs w:val="16"\/><\/w:rPr><w:t xml:space="preserve">Ölçütler: en sık görüşülen/)
+    expect(xml).toMatch(/<\/w:tbl><w:p><w:pPr>[^]{0,400}En çok konuşulan/)
+    expect(xml).toMatch(/<w:color w:val="666666"\/><w:sz w:val="16"\/><w:szCs w:val="16"\/><\/w:rPr><w:t xml:space="preserve">En çok konuşulan/)
     expect(xml).toContain('1. GÖREVLENDİRME KONUSU')
     expect(xml).toContain('2. İNCELEME MATERYALİ')
     const tableXml = xml.slice(xml.indexOf('<w:tbl>'), xml.indexOf('</w:tbl>'))
@@ -552,8 +551,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     })
     const text = await docText(blob)
 
-    expect(text).toContain('en sık görüşülen 2 numara (hat numarası hariç)')
-    expect(text).toContain('gece 00:00–06:00')
+    expect(text).toContain('En çok konuşulan 2 numara gösterilmiştir')
+    expect(text).toContain('Gece: 00:00–06:00 arası arama / SMS adedi')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
     const nextHeading = Math.min(
       ...[text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)'), text.indexOf('4. SONUÇ')].filter(

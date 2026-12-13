@@ -20,6 +20,7 @@ import { summarize, type Summary } from './analyze'
 import {
   NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
+  allCounterpartRows,
   bulguCounts,
   fmtHour,
   topCounterpartRows,
@@ -149,6 +150,33 @@ function heatmapParagraph(heat: HeatmapData, criteria: ReportCriteria): string {
   return sentences.join(' ')
 }
 
+
+/** "En çok görüşülen numaralar" tablosunun üstündeki giriş paragrafı. */
+function counterpartParagraph(
+  rows: CounterpartRow[],
+  allRows: CounterpartRow[],
+  summary: Summary,
+  criteria: ReportCriteria
+): string {
+  const hat = summary.uniqueHats === 1 ? summary.byMsisdn[0]?.msisdn || '' : ''
+  const subject = hat
+    ? `${formatMsisdn(hat)} numaralı hat üzerinden`
+    : `${fmtNumber(summary.uniqueHats)} hat üzerinden`
+  const intro =
+    `${subject} toplam ${fmtNumber(summary.uniqueCounterparts)} farklı numara ile iletişim kurulduğu tespit edilmiş olup, ` +
+    `en sık görüşme gerçekleştirilen ${fmtNumber(rows.length)} numaraya ait bilgiler aşağıda belirtilmiştir.`
+
+  const first = rows[0]
+  const firstContacts = first.callCount + first.smsCount
+  const allContacts = allRows.reduce((sum, row) => sum + row.callCount + row.smsCount, 0)
+  const share = percent(firstContacts, allContacts)
+  if (share < 5) return intro
+  return (
+    `${intro} İlk sıradaki ${formatMsisdn(first.number)} numarasıyla ${fmtNumber(firstContacts)} görüşme yapılmıştır; ` +
+    `bu, karşı taraflarla kurulan iletişimin %${share}${countSuffix(share, 'acc')} oluşturmaktadır.`
+  )
+}
+
 export interface SimpleReportInput {
   profile: ExpertProfile
   caseInfo: CaseInfo
@@ -198,6 +226,16 @@ function p(text: string, opts: { bold?: boolean; italic?: boolean } = {}): Parag
         color: TEXT_COLOR
       })
     ]
+  })
+}
+
+/** İki yana yaslı, ilk satırı girintili gri açıklama paragrafı. */
+function proseParagraph(text: string): Paragraph {
+  return new Paragraph({
+    alignment: AlignmentType.JUSTIFIED,
+    indent: { firstLine: 709 },
+    spacing: { before: 60, after: 120 },
+    children: [new TextRun({ text, size: 22, color: '666666' })]
   })
 }
 
@@ -545,12 +583,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const prose = summaryParagraph(counts, fileSummary, criteria)
     if (prose) {
       blocks.push(
-        new Paragraph({
-          alignment: AlignmentType.JUSTIFIED,
-          indent: { firstLine: 709 },
-          spacing: { before: 140, after: 80 },
-          children: [new TextRun({ text: prose, size: 22, color: '666666' })]
-        })
+        proseParagraph(prose)
       )
     }
 
@@ -561,12 +594,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [new TextRun({ text: 'Arama yoğunluğu (gün × saat)', bold: true, size: 20, color: '000000' })]
         }),
-        new Paragraph({
-          alignment: AlignmentType.JUSTIFIED,
-          indent: { firstLine: 709 },
-          spacing: { after: 120 },
-          children: [new TextRun({ text: heatmapParagraph(heat, criteria), size: 22, color: '666666' })]
-        }),
+        proseParagraph(heatmapParagraph(heat, criteria)),
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { after: 140 },
@@ -596,10 +624,11 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [new TextRun({ text: 'En çok görüşülen numaralar', bold: true, size: 20, color: '000000' })]
         }),
+        proseParagraph(counterpartParagraph(counterpartRows, allCounterpartRows(fileRecords, criteria, tz), fileSummary, criteria)),
         counterpartTable(counterpartRows),
         note(
-          `Ölçütler: en sık görüşülen ${fmtNumber(criteria.topCount)} numara (hat numarası hariç) · gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
-          `uzun görüşme eşiği ${fmtNumber(criteria.longCallSec)} sn üzeri.`
+          `En çok konuşulan ${fmtNumber(counterpartRows.length)} numara gösterilmiştir; ` +
+          'diğer numaralara ait bilgiler tabloya dahil edilmemiştir.'
         )
       )
     }

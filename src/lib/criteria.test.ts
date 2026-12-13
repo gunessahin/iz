@@ -202,7 +202,7 @@ describe('fmtHour', () => {
 
 describe('DEFAULT_CRITERIA', () => {
   it('makul varsayılanlar taşır', () => {
-    expect(DEFAULT_CRITERIA.topCount).toBe(10)
+    expect(DEFAULT_CRITERIA.topCount).toBe(5)
     expect(DEFAULT_CRITERIA.nightStart).toBe(22)
     expect(DEFAULT_CRITERIA.nightEnd).toBe(7)
     expect(DEFAULT_CRITERIA.longCallSec).toBe(100)
