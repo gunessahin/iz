@@ -91,10 +91,6 @@ function closingSentence(court: string): string {
 }
 
 /** Maddelerin sonuna sırasıyla virgül ve nokta koyar. */
-function bulletList(items: string[]): Paragraph[] {
-  return items.map((item, index) => bullet(item + (index === items.length - 1 ? '.' : ',')))
-}
-
 /** Tablonun altındaki, sayıları cümle içinde açıklayan paragraf. */
 function summaryParagraph(
   counts: ReturnType<typeof bulguCounts>,
@@ -360,15 +356,6 @@ function note(text: string): Paragraph {
   })
 }
 
-function bullet(text: string): Paragraph {
-  return new Paragraph({
-    text,
-    bullet: { level: 0 },
-    alignment: AlignmentType.BOTH,
-    spacing: { after: 50, line: LINE_SPACING, lineRule: LineRuleType.AUTO }
-  })
-}
-
 export function cell(
   text: string,
   opts: {
@@ -377,6 +364,7 @@ export function cell(
     shade?: string
     size?: number
     pad?: number
+    line?: number
     color?: string
     align?: (typeof AlignmentType)[keyof typeof AlignmentType]
   } = {}
@@ -389,6 +377,7 @@ export function cell(
     children: [
       new Paragraph({
         alignment: opts.align ?? AlignmentType.LEFT,
+        spacing: { before: 0, after: 0, line: opts.line ?? 240, lineRule: LineRuleType.AUTO },
         children: [
           new TextRun({ text, bold: opts.bold, size: opts.size ?? TABLE_SIZE, color: opts.color ?? '000000' })
         ]
@@ -595,7 +584,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       { header: false, labelBold: true, widths: [30, 70], color: '000000' }
     ),
     h('1. Görevlendirme Konusu'),
-    p(caseInfo.assignmentSubject || 'Dosya kapsamında sunulan iletişim kayıtlarının teknik incelemesi.'),
+    p(caseInfo.assignmentSubject || 'Dosya kapsamında sunulan iletişim kayıtlarının teknik incelemesi.', {
+      indent: true
+    }),
     h('2. İnceleme Materyali')
   ]
 
@@ -607,17 +598,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       { pad: 90, numbered: true, flex: 1 }
     )
   )
-  if (evidence.length) {
+  if (groups.length > 1) {
     children.push(
-      new Paragraph({
-        spacing: { before: 60 },
-        children: [
-          new TextRun({
-            text: `SHA-256: ${evidence.map((item) => `${item.name} ${item.sha256}`).join(' · ')}`,
-            size: NOTE_SIZE
-          })
-        ]
-      })
+      p(`Bu rapor, aynı davaya ait ${fmtNumber(groups.length)} kaynak dosyayı birlikte kapsar.`, { indent: true })
     )
   }
 
@@ -865,14 +848,14 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   children.push(
     h(showDuplicates ? '5. Sonuç' : '4. Sonuç', true),
     ...(hatPhrase
-      ? [p(`${hatPhrase} kullanım detay raporlarında yer alan bilgiler incelenerek aşağıdaki incelemeler yapılmıştır:`)]
+      ? [p(`${hatPhrase} kullanım detay raporlarında yer alan bilgiler incelenerek aşağıdaki incelemeler yapılmıştır:`, { indent: true })]
       : []),
-    ...bulletList(steps),
-    p('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:'),
-    ...bulletList(annexItems),
+    ...steps.map((text) => p(`${text}.`, { indent: true })),
+    p('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:', { indent: true }),
+    ...annexItems.map((text) => p(`${text}.`, { indent: true })),
     p(
       'Sınırlılık: Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır; kayıt içeriği, kimlik veya hukuki ' +
-        'nitelendirme değerlendirilmemiştir. Rapor, bilirkişi tarafından gözden geçirilip imzalanmalıdır.'
+        'nitelendirme değerlendirilmemiştir.'
     ),
     p(
       'İşbu rapor ve eki, yukarıda belirtilen inceleme ve değerlendirmeler neticesinde hazırlanmış olup ' +

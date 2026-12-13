@@ -377,7 +377,21 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).not.toContain('Toplam görüşme süresi')
     expect(text).not.toContain('aralığında toplam')
     expect(text).toContain('Sınırlılık: Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır')
-    expect(text).toContain('Rapor, bilirkişi tarafından gözden geçirilip imzalanmalıdır.')
+    expect(text).not.toContain('gözden geçirilip imzalanmalıdır')
+  })
+
+  it('sonuç bölümünü madde işareti yerine paragraf olarak yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const xml = await docPart(blob, 'word/document.xml')
+    const conclusion = xml.slice(xml.indexOf('SONUÇ'))
+
+    expect(conclusion).not.toContain('w:numPr')
+    expect(conclusion).toContain('w:firstLine="709"')
   })
 
   it('kapanış cümlesini sunulan makama göre yazar', async () => {
@@ -451,8 +465,9 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(rows[headerIndex + 2]).toEqual(['2', 'b.xlsx', '0532 111 22 33', 'Turkcell', '1', '02.12.2026', '02.12.2026'])
 
     const text = await docText(blob)
-    expect(text).toContain('abc123')
-    expect(text).toContain('SHA-256')
+    expect(text).not.toContain('abc123')
+    expect(text).not.toContain('SHA-256')
+    expect(text).toContain('Bu rapor, aynı davaya ait 2 kaynak dosyayı birlikte kapsar.')
   })
 })
 

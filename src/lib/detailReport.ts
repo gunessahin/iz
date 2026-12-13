@@ -61,6 +61,10 @@ const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2
 const NIGHT_FILL = 'FFD9D9'
 const LONG_FILL = 'FFF2CC'
 const TOP_COUNT = 5
+/** Ek tablolarında satır yüksekliğini düşürmek için 7 punto. */
+const DETAIL_TABLE_SIZE = 14
+/** Satırları sıkılaştırmak için 0,9 satır aralığı. */
+const DETAIL_ROW_LINE = 216
 const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
 const DETAIL_RATIOS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
 
@@ -105,26 +109,26 @@ function sectionTitle(text: string, breakPage = false): Paragraph {
 
 function subTitle(text: string): Paragraph {
   return new Paragraph({
-    spacing: { before: 220, after: 60 },
+    spacing: { before: 160, after: 40 },
     children: [new TextRun({ text, bold: true, size: 20, color: '000000' })]
   })
 }
 
 function groupTitle(text: string): Paragraph {
   return new Paragraph({
-    spacing: { before: 200, after: 50 },
+    spacing: { before: 120, after: 30 },
     children: [new TextRun({ text, bold: true, size: 20, color: HEAD_FILL })]
   })
 }
 
 function gridTable(headers: string[], rows: GridCell[][], widths?: number[], compact = Boolean(widths)): Table {
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
-  const size = compact ? NOTE_SIZE : TABLE_SIZE
-  const pad = compact ? 10 : 60
+  const size = compact ? DETAIL_TABLE_SIZE : TABLE_SIZE
+  const pad = compact ? 4 : 60
   const columnWidths =
     widths ?? fitColumns(headers, rows.map((row) => row.map((item) => item.text)), undefined, CONTENT_WIDTH)
   const width = columnWidths.reduce((sum, value) => sum + value, 0)
-  const height = { value: compact ? 200 : 420, rule: HeightRule.ATLEAST }
+  const height = { value: compact ? 140 : 420, rule: HeightRule.ATLEAST }
 
   return new Table({
     layout: TableLayoutType.FIXED,
@@ -158,7 +162,14 @@ function gridTable(headers: string[], rows: GridCell[][], widths?: number[], com
           new TableRow({
             height,
             children: row.map((item, index) =>
-              cell(item.text, { width: columnWidths[index], size, pad, color: '000000', shade: item.fill })
+              cell(item.text, {
+                width: columnWidths[index],
+                size,
+                pad,
+                line: compact ? DETAIL_ROW_LINE : undefined,
+                color: '000000',
+                shade: item.fill
+              })
             )
           })
       )

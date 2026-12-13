@@ -233,6 +233,14 @@ describe('generateDetailReportDocx', () => {
     expect(xml).toContain('<w:tblW w:type="dxa" w:w="10206"/>')
   })
 
+  it('döküm tablolarını 7 punto ve sıkı satır aralığıyla yazar', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const xml = await docXml(blob)
+
+    expect(xml).toContain('<w:sz w:val="14"/>')
+    expect(xml).toContain('w:line="216"')
+  })
+
   it('dosya yoksa yalnızca başlık ve künye yazar', async () => {
     const blob = await generateDetailReportDocx({ ...base, records: [] })
     const text = await docText(blob)
