@@ -22,6 +22,25 @@ export function groupHat(group: FileGroup, operator?: string): GroupHat | null {
   return { number: formatMsisdn(main[0]), operator: operator || operatorOf(main[0]), extra: counts.size - 1 }
 }
 
+/** Dosya bazında seçilen operatörü dosyanın ana hat numarasına eşler. */
+export function operatorOverridesByHat(
+  groups: FileGroup[],
+  operators?: Record<string, string>
+): Record<string, string> {
+  const map: Record<string, string> = {}
+  for (const group of groups) {
+    const chosen = operators?.[group.name]
+    if (!chosen) continue
+    const counts = new Map<string, number>()
+    for (const record of group.records) {
+      if (record.msisdn) counts.set(record.msisdn, (counts.get(record.msisdn) || 0) + 1)
+    }
+    const [main] = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    if (main) map[main[0]] = chosen
+  }
+  return map
+}
+
 export function groupLine(group: FileGroup, operator?: string): string {
   const hat = groupHat(group, operator)
   if (!hat) return '—'

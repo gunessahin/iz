@@ -14,6 +14,7 @@ export interface ReportInput {
   evidence: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
   criteria: ReportCriteria
+  operators?: Record<string, string>
 }
 
 function fileName(prefix: string, fileNo: string): string {

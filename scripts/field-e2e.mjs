@@ -398,6 +398,28 @@ try {
         .then(() => true)
         .catch(() => false))
   )
+  const opStarted = Date.now()
+  await clickText(multi, 'Raporu indir (DOCX)')
+  let opDocx = ''
+  for (let i = 0; i < 80 && !opDocx; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const fresh = fs
+      .readdirSync(downloadDir)
+      .filter((f) => f.startsWith('Bilirkisi-Raporu-') && f.endsWith('.docx'))
+      .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
+      .filter((item) => item.t >= opStarted)
+      .sort((a, b) => b.t - a.t)[0]
+    if (fresh) opDocx = path.join(downloadDir, fresh.f)
+  }
+  if (opDocx) {
+    const zip = await JSZip.loadAsync(fs.readFileSync(opDocx))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    check('Rapor: seçilen operatör rapora yansıyor', text.includes('Vodafone'))
+    check('Rapor: hat başlığı seçilen operatörü yazar', /1— 0500 000 20 01 — Vodafone/.test(text))
+  } else {
+    check('Operatör değişikliğinden sonra rapor indirildi', false)
+  }
   await multi.browserContext().close()
 
   const pdf = await newPage()

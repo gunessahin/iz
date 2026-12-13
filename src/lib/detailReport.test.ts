@@ -233,6 +233,20 @@ describe('generateDetailReportDocx', () => {
     expect(xml).toContain('<w:tblW w:type="dxa" w:w="10206"/>')
   })
 
+  it('seçilen operatörü hat başlığına yansıtır', async () => {
+    const blob = await generateDetailReportDocx({
+      ...base,
+      records: [
+        rec({ start: '2026-12-01T09:00:00.000Z', msisdn: '05321112233', sourceFile: 'hat.xlsx', durationSec: 60 })
+      ],
+      operators: { 'hat.xlsx': 'Vodafone' }
+    })
+    const text = await docText(blob)
+
+    expect(text).toContain('Operatör: Vodafone')
+    expect(text).not.toContain('Turkcell')
+  })
+
   it('döküm tablolarını 7 punto ve sıkı satır aralığıyla yazar', async () => {
     const blob = await generateDetailReportDocx({ ...base, records })
     const xml = await docXml(blob)

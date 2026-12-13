@@ -397,6 +397,23 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(conclusion).toContain('w:firstLine="709"')
   })
 
+  it('seçilen operatörü hat başlığına, künye tablosuna ve inceleme metnine yansıtır', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [
+        rec({ start: '2026-12-01T09:00:00.000Z', msisdn: '05321112233', sourceFile: 'hat.xlsx', durationSec: 60 })
+      ],
+      criteria: DEFAULT_CRITERIA,
+      operators: { 'hat.xlsx': 'Vodafone' }
+    })
+    const text = await docText(blob)
+
+    expect(text).toContain('0532 111 22 33 — Vodafone')
+    expect(text).toContain('0532 111 22 33 (Vodafone)')
+    expect(text).not.toContain('Turkcell')
+  })
+
   it('sonuç maddelerini nokta yerine çizgi ile yazar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,

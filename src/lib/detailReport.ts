@@ -51,6 +51,8 @@ export interface DetailReportInput {
   records: CommunicationRecord[]
   timezone: 'UTC' | 'UTC+3'
   criteria: ReportCriteria
+  /** Dosya adına göre kullanıcı tarafından seçilen operatör. */
+  operators?: Record<string, string>
 }
 
 const PAGE_WIDTH = 11906
@@ -196,7 +198,7 @@ function firstDataRow(list: CommunicationRecord[]): number {
 }
 
 export async function generateDetailReportDocx(input: DetailReportInput): Promise<Blob> {
-  const { profile, caseInfo, records, timezone, criteria } = input
+  const { profile, caseInfo, records, timezone, criteria, operators } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const extraDuplicates = duplicateGroups(records).reduce((sum, group) => sum + group.count - 1, 0)
   const analysis = dedupeActive(criteria) && extraDuplicates > 0 ? dedupeRecords(records) : records
@@ -270,7 +272,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   ]
 
   groups.forEach((group, index) => {
-    const hat = groupHat(group)
+    const hat = groupHat(group, operators?.[group.name])
     const counts = bulguCounts(group.records, criteria, tz)
     const counterparts = allCounterpartRows(group.records, criteria, tz)
     const top = counterparts.slice(0, TOP_COUNT)

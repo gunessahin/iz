@@ -36,7 +36,7 @@ import {
   type CounterpartRow,
   type ReportCriteria
 } from './criteria'
-import { groupBySourceFile, groupLine } from './group'
+import { groupBySourceFile, groupLine, operatorOverridesByHat } from './group'
 import { formatMsisdn, operatorOf } from './operator'
 import { dedupeRecords, duplicateGroups } from './importCheck'
 import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapData } from './heatmap'
@@ -68,11 +68,11 @@ function hatLabel(summary: Summary): string {
 }
 
 /** "X (Operatör), Y (Operatör) numaralı hatlara ait" / "Dosyada yer alan N hatta ait" ifadesi. */
-function hatListPhrase(summary: Summary): string {
+function hatListPhrase(summary: Summary, overrides?: Record<string, string>): string {
   const hats = summary.byMsisdn.map((item) => item.msisdn).filter(Boolean)
   if (!hats.length) return ''
   const label = (hat: string) => {
-    const operator = operatorOf(hat)
+    const operator = overrides?.[hat] || operatorOf(hat)
     return operator && operator !== '—' ? `${formatMsisdn(hat)} (${operator})` : formatMsisdn(hat)
   }
   if (hats.length > 3) return `Dosyada yer alan ${fmtNumber(hats.length)} hatta ait`
@@ -250,6 +250,8 @@ export interface SimpleReportInput {
   timezone: 'UTC' | 'UTC+3'
   criteria: ReportCriteria
   heatmapImages?: Array<Uint8Array | undefined>
+  /** Dosya adına göre kullanıcı tarafından seçilen operatör. */
+  operators?: Record<string, string>
 }
 
 export function caseDate(value: string): string {
@@ -523,7 +525,7 @@ function table(
 }
 
 export async function generateSimpleReportDocx(input: SimpleReportInput): Promise<Blob> {
-  const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages } = input
+  const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages, operators } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const duplicates = duplicateGroups(records)
   const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
@@ -531,7 +533,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const showDuplicates = criteria.listDuplicates && duplicates.length > 0
   const summary = summarize(analysis)
   const groups = groupBySourceFile(analysis)
-  const singleLine = groups.length === 1 ? groupLine(groups[0]) : ''
+  const singleLine = groups.length === 1 ? groupLine(groups[0], operators?.[groups[0].name]) : ''
   const lineLabel = singleLine && singleLine !== '—' ? singleLine : ''
 
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
@@ -547,7 +549,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     return [
       group.name,
       number,
-      main ? operatorOf(main[0]) : '—',
+      operators?.[group.name] || (main ? operatorOf(main[0]) : '—'),
       fmtNumber(group.records.length),
       fileSummary.first ? fmtDate(fileSummary.first, tz) : '—',
       fileSummary.last ? fmtDate(fileSummary.last, tz) : '—'
@@ -781,7 +783,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   }
 
   groups.forEach((group, index) => {
-    const title = `${index + 1}— ${groupLine(group)}`
+    const title = `${index + 1}— ${groupLine(group, operators?.[group.name])}`
     children.push(
       new Paragraph({
         pageBreakBefore: index > 0,
@@ -832,7 +834,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     (group) => nightRowsExcludingBusiest(group.records, criteria, tz).length > 0
   ).length
   const topCount = fmtNumber(NIGHT_EXCLUDE_TOP)
-  const hatPhrase = hatListPhrase(summary)
+  const hatPhrase = hatListPhrase(summary, operatorOverridesByHat(groups, operators))
   const steps: string[] = []
   if (heatmapImages?.some(Boolean)) {
     steps.push('Her bir hat için gün ve saat bazında görüşme yoğunluğunu gösteren ısı haritaları hazırlanmıştır')

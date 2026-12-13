@@ -293,7 +293,8 @@ export function Findings(props: Props) {
         caseInfo: props.caseInfo,
         records: props.records,
         timezone: props.timezone,
-        criteria: props.criteria
+        criteria: props.criteria,
+        operators: props.operators
       }
       if (kind === 'report') {
         await downloadSimpleReport({ ...input, evidence: props.evidence })

@@ -20,6 +20,7 @@ interface Props {
   timezone: 'UTC' | 'UTC+3'
   criteria: ReportCriteria
   setCriteria: (criteria: ReportCriteria) => void
+  operators: Record<string, string>
   onImport: (records: CommunicationRecord[], meta: EvidenceMeta) => Promise<void> | void
   onRemoveEvidence: (name: string) => Promise<void> | void
   onOpenFindings: () => void
@@ -228,7 +229,8 @@ export function SimpleFlow(props: Props) {
         records: props.records,
         evidence: props.evidence,
         timezone: props.timezone,
-        criteria: props.criteria
+        criteria: props.criteria,
+        operators: props.operators
       })
       setReportDone('Rapor indirildi. Açıp gözden geçirin ve imzalayın.')
     } catch (e) {
@@ -248,7 +250,8 @@ export function SimpleFlow(props: Props) {
         caseInfo: props.caseInfo,
         records: props.records,
         timezone: props.timezone,
-        criteria: props.criteria
+        criteria: props.criteria,
+        operators: props.operators
       })
       setDetailDone('Ayrıntılı döküm indirildi. Ana raporun eki olarak kullanabilirsiniz.')
     } catch (e) {

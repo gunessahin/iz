@@ -340,6 +340,7 @@ export function App() {
               timezone={timezone}
               criteria={criteria}
               setCriteria={setCriteria}
+              operators={operators}
               onImport={handleImport}
               onOpenFindings={() => setNav('bulgular')}
             />
