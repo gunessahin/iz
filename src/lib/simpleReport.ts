@@ -585,8 +585,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       ['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn'],
       rows.map((item) => [
         formatMsisdn(item.number),
-        `${fmtNumber(item.callCount)} / ${fmtNumber(item.smsCount)}`,
-        fmtNumber(item.totalDuration)
+        `${fmtNumber(item.nightCallCount)} / ${fmtNumber(item.nightSmsCount)}`,
+        fmtNumber(item.nightDuration)
       ]),
       { numbered: true }
     )

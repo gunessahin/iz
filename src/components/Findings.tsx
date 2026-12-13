@@ -737,8 +737,8 @@ export function Findings(props: Props) {
               headers={['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn']}
               rows={data.nightTopNumbers.map((row) => [
                 formatMsisdn(row.number),
-                `${fmtNumber(row.callCount)} / ${fmtNumber(row.smsCount)}`,
-                fmtNumber(row.totalDuration)
+                `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}`,
+                fmtNumber(row.nightDuration)
               ])}
               empty="Gece iletişimi bulunmuyor."
             />

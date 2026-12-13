@@ -24,6 +24,7 @@ import {
   type ReportCriteria
 } from './criteria'
 import { groupBySourceFile, groupHat } from './group'
+import { dedupeRecords, duplicateGroups } from './importCheck'
 import { formatMsisdn } from './operator'
 import {
   BODY_SIZE,
@@ -37,7 +38,7 @@ import {
   cell,
   fitColumns
 } from './simpleReport'
-import { fmtDate, fmtNumber, fmtRange, fmtTime } from './util'
+import { fmtDate, fmtDuration, fmtNumber, fmtRange, fmtTime } from './util'
 
 export interface DetailReportInput {
   profile: ExpertProfile
@@ -183,7 +184,9 @@ function firstDataRow(list: CommunicationRecord[]): number {
 export async function generateDetailReportDocx(input: DetailReportInput): Promise<Blob> {
   const { profile, caseInfo, records, timezone, criteria } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
-  const groups = groupBySourceFile(records)
+  const extraDuplicates = duplicateGroups(records).reduce((sum, group) => sum + group.count - 1, 0)
+  const analysis = criteria.dedupeDuplicates && extraDuplicates > 0 ? dedupeRecords(records) : records
+  const groups = groupBySourceFile(analysis)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
   const detailRows = (list: CommunicationRecord[]): GridCell[][] =>
@@ -205,15 +208,21 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         ]
       })
 
-  const countsLine = (row: CounterpartRow): string =>
-    `(${fmtNumber(row.callCount)} Arama, ${fmtNumber(row.smsCount)} SMS) · Toplam ${fmtNumber(row.totalDuration)} sn`
+  const durationText = (sec: number): string =>
+    sec >= 60 ? `${fmtNumber(sec)} sn (${fmtDuration(sec)})` : `${fmtNumber(sec)} sn`
 
-  const topLine = (seq: number, row: CounterpartRow, total: number): string =>
-    `${seq} - Numara: ${formatMsisdn(row.number)} — ${fmtNumber(total)} Kayıt Sayısı ${countsLine(row)}`
+  const countsText = (calls: number, sms: number): string =>
+    [calls > 0 ? `${fmtNumber(calls)} arama` : '', sms > 0 ? `${fmtNumber(sms)} SMS` : '']
+      .filter(Boolean)
+      .join(', ') || 'kayıt yok'
+
+  const topLine = (seq: number, row: CounterpartRow): string =>
+    `${seq} — Numara: ${formatMsisdn(row.number)} · ${countsText(row.callCount, row.smsCount)} · ` +
+    `Toplam süre ${durationText(row.totalDuration)}`
 
   const nightLine = (seq: number, row: CounterpartRow): string =>
-    `${seq} - Numara: ${formatMsisdn(row.number)} — Gece (Arama / SMS): ` +
-    `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)} ${countsLine(row)}`
+    `${seq} — Numara: ${formatMsisdn(row.number)} · Gece ${countsText(row.nightCallCount, row.nightSmsCount)} · ` +
+    `Gece süresi ${durationText(row.nightDuration)}`
 
   const children: Array<Paragraph | Table> = [
     new Paragraph({
@@ -235,7 +244,15 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +
         'Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.',
       { size: NOTE_SIZE, after: 160 }
-    )
+    ),
+    ...(analysis === records
+      ? []
+      : [
+          para(
+            `Dosyada tüm alanları birebir aynı olan ${fmtNumber(extraDuplicates)} satır tek kayıt sayılmıştır.`,
+            { size: NOTE_SIZE, after: 160 }
+          )
+        ])
   ]
 
   groups.forEach((group, index) => {
@@ -306,7 +323,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         const list = recordsOf(row.number)
         seq += 1
         children.push(
-          groupTitle(topLine(seq, row, list.length)),
+          groupTitle(topLine(seq, row)),
           gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
         )
       }

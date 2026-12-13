@@ -139,7 +139,19 @@ describe('generateDetailReportDocx', () => {
 
     expect(order.every((index) => index > -1)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(text).toContain('1 - Numara: 0555 111 00 00 — 2 Kayıt Sayısı (2 Arama, 0 SMS) · Toplam 90 sn')
+    expect(text).toContain('1 — Numara: 0555 111 00 00 · 2 arama · Toplam süre 90 sn (1 dk 30 sn)')
+  })
+
+  it('birebir aynı satırları tek kayıt sayar ve dökümde not düşer', async () => {
+    const dup = [
+      rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' }),
+      rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' })
+    ]
+    const blob = await generateDetailReportDocx({ ...base, records: dup })
+    const text = await docText(blob)
+
+    expect(text).toContain('Dosyada tüm alanları birebir aynı olan 1 satır tek kayıt sayılmıştır.')
+    expect(text).toContain('1 — Numara: 0555 111 00 00 · 1 arama · Toplam süre 30 sn')
   })
 
   it('gece bölümünde ilk 5 dışındaki numaraların gece kayıtlarını gruplar', async () => {
@@ -147,7 +159,7 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
     const night = text.slice(text.indexOf('İlk 5 Numara Dışındaki Gece İletişimi'))
 
-    expect(night).toContain('1 - Numara: 0555 999 88 77 — Gece (Arama / SMS): 1 / 1 (1 Arama, 1 SMS) · Toplam 200 sn')
+    expect(night).toContain('1 — Numara: 0555 999 88 77 · Gece 1 arama, 1 SMS · Gece süresi 200 sn (3 dk 20 sn)')
     expect(night).toContain('Yalnızca gece saatlerine denk gelen kayıtlar')
     expect(night).not.toContain('0555 111 00 00')
   })
