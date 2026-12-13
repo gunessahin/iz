@@ -109,10 +109,10 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
 
     expect(text).toContain('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM')
-    expect(text).toContain('Mahkeme: Ankara 5. Asliye Hukuk Mahkemesi · Dosya No: 2026/123')
-    expect(text).toContain('Bilirkişi: Örnek Bilirkişi · Rapor tarihi: 12.12.2026')
+    expect(text).toContain('Mahkeme: Ankara 5. Asliye Hukuk Mahkemesi — Dosya No: 2026/123')
+    expect(text).toContain('Bilirkişi: Örnek Bilirkişi — Rapor tarihi: 12.12.2026')
     expect(text).toContain(
-      'Kriterler: Gece 22:00–07:00 · Uzun > 100 sn. Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.'
+      'Kriterler: Gece 22:00–07:00 — Uzun > 100 sn. Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.'
     )
   })
 
@@ -139,7 +139,7 @@ describe('generateDetailReportDocx', () => {
 
     expect(order.every((index) => index > -1)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(text).toContain('1 — Numara: 0555 111 00 00 · 2 arama · Toplam süre 90 sn (1 dk 30 sn)')
+    expect(text).toContain('1 — Numara: 0555 111 00 00 — 2 arama — Toplam süre 90 sn (1 dk 30 sn)')
   })
 
   it('birebir aynı satırları tek kayıt sayar ve dökümde not düşer', async () => {
@@ -151,7 +151,7 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
 
     expect(text).toContain('Dosyada tüm alanları birebir aynı olan 1 satır tek kayıt sayılmıştır.')
-    expect(text).toContain('1 — Numara: 0555 111 00 00 · 1 arama · Toplam süre 30 sn')
+    expect(text).toContain('1 — Numara: 0555 111 00 00 — 1 arama — Toplam süre 30 sn')
   })
 
   it('gece bölümünde ilk 5 dışındaki numaraların gece kayıtlarını gruplar', async () => {
@@ -159,7 +159,7 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
     const night = text.slice(text.indexOf('İlk 5 Numara Dışındaki Gece İletişimi'))
 
-    expect(night).toContain('1 — Numara: 0555 999 88 77 · Gece 1 arama, 1 SMS · Gece süresi 200 sn (3 dk 20 sn)')
+    expect(night).toContain('1 — Numara: 0555 999 88 77 — Gece 1 arama, 1 SMS — Gece süresi 200 sn (3 dk 20 sn)')
     expect(night).toContain('Yalnızca gece saatlerine denk gelen kayıtlar')
     expect(night).not.toContain('0555 111 00 00')
   })

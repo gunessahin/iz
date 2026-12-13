@@ -208,7 +208,7 @@ try {
     check('Döküm başlığı', text.includes('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM'))
     check(
       'Döküm künyesi',
-      text.includes('Mahkeme: Ankara 5. Asliye Hukuk Mahkemesi · Dosya No:') && text.includes('Rapor tarihi:')
+      text.includes('Mahkeme: Ankara 5. Asliye Hukuk Mahkemesi — Dosya No:') && text.includes('Rapor tarihi:')
     )
     check('Döküm kriter satırı', text.includes('Gece 01:00–05:00') && text.includes('Uzun &gt; 180 sn'))
     check(
@@ -233,7 +233,7 @@ try {
     )
     check(
       'Döküm numara grubu satırı',
-      /1 — Numara: 0500 000 30 01 · \d+ arama(, \d+ SMS)? · Toplam süre [\d.]+ sn/.test(text) &&
+      /1 — Numara: 0500 000 30 01 — \d+ arama(, \d+ SMS)? — Toplam süre [\d.]+ sn/.test(text) &&
         /# Numara Tür Tarih Saat Süre \(sn\) Görüşme aralığı Gece Uzun 1 0500 000 30 01/.test(text)
     )
   }

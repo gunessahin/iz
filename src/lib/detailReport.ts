@@ -217,11 +217,11 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       .join(', ') || 'kayıt yok'
 
   const topLine = (seq: number, row: CounterpartRow): string =>
-    `${seq} — Numara: ${formatMsisdn(row.number)} · ${countsText(row.callCount, row.smsCount)} · ` +
+    `${seq} — Numara: ${formatMsisdn(row.number)} — ${countsText(row.callCount, row.smsCount)} — ` +
     `Toplam süre ${durationText(row.totalDuration)}`
 
   const nightLine = (seq: number, row: CounterpartRow): string =>
-    `${seq} — Numara: ${formatMsisdn(row.number)} · Gece ${countsText(row.nightCallCount, row.nightSmsCount)} · ` +
+    `${seq} — Numara: ${formatMsisdn(row.number)} — Gece ${countsText(row.nightCallCount, row.nightSmsCount)} — ` +
     `Gece süresi ${durationText(row.nightDuration)}`
 
   const children: Array<Paragraph | Table> = [
@@ -237,10 +237,10 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         })
       ]
     }),
-    para(`Mahkeme: ${caseInfo.court || '—'} · Dosya No: ${caseInfo.fileNo || '—'}`, { after: 40 }),
-    para(`Bilirkişi: ${profile.fullName || '—'} · Rapor tarihi: ${reportDate}`, { after: 40 }),
+    para(`Mahkeme: ${caseInfo.court || '—'} — Dosya No: ${caseInfo.fileNo || '—'}`, { after: 40 }),
+    para(`Bilirkişi: ${profile.fullName || '—'} — Rapor tarihi: ${reportDate}`, { after: 40 }),
     para(
-      `Kriterler: Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} · ` +
+      `Kriterler: Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} — ` +
         `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +
         'Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.',
       { size: NOTE_SIZE, after: 160 }
