@@ -105,7 +105,7 @@ function summaryParagraph(
 
   const second =
     `İnceleme ${fmtNumber(summary.uniqueHats)} hat ve ` +
-    `${fmtNumber(summary.uniqueCounterparts)} farklı karşı taraf numarasını kapsamaktadır.`
+    `${fmtNumber(summary.uniqueCounterparts)} farklı numarayı kapsamaktadır.`
 
   return `${hatPhrase ? `${hatPhrase} üzerinden ` : 'İncelenen kayıtlarda '}${body} tespit edilmiştir. ${second}`
 }
@@ -187,7 +187,7 @@ function counterpartParagraph(
   const label = hatLabel(summary)
   const subject = label ? `${label} üzerinden` : 'İncelenen kayıtlar üzerinden'
   const intro =
-    `${subject} toplam ${fmtNumber(summary.uniqueCounterparts)} farklı karşı taraf numara ile iletişim kurulduğu tespit edilmiş olup, ` +
+    `${subject} toplam ${fmtNumber(summary.uniqueCounterparts)} farklı numara ile iletişim kurulduğu tespit edilmiş olup, ` +
     `en çok görüşülen ${firstNPhrase(rows.length)} ait bilgiler aşağıda listelenmiştir.`
 
   const first = rows[0]
@@ -197,7 +197,7 @@ function counterpartParagraph(
   if (share < 5) return intro
   return (
     `${intro} İlk sıradaki ${formatMsisdn(first.number)} numarasıyla ${fmtNumber(firstContacts)} görüşme (arama ve SMS) yapılmıştır; ` +
-    `bu, karşı taraflarla kurulan iletişimin %${share}${countSuffix(share, 'acc')} oluşturmaktadır.`
+    `bu, tüm numaralarla kurulan iletişimin %${share}${countSuffix(share, 'acc')} oluşturmaktadır.`
   )
 }
 
@@ -214,7 +214,7 @@ function nightParagraph(
   const night = `${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}`
   return (
     `${subject} en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara dışında, gece saatlerinde (${night}) ` +
-    `toplam ${fmtNumber(total)} farklı karşı taraf numara ile iletişim kurulduğu tespit edilmiş olup, ` +
+    `toplam ${fmtNumber(total)} farklı numara ile iletişim kurulduğu tespit edilmiş olup, ` +
     `bu numaralardan en çok görüşülen ${firstNPhrase(rows.length)} ait bilgiler ` +
     'aşağıda listelenmiştir.'
   )
@@ -533,10 +533,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
   if (caseInfo.material) children.push(p(caseInfo.material))
   children.push(
-    p(
-      `İnceleme, dosyada yer alan ${fmtNumber(fileRows.length)} dosya ve toplam ${fmtNumber(summary.total)} kayıt üzerinden yapılmıştır. ` +
-      `Kayıtların tarih aralığı ${first} – ${last} olarak tespit edilmiştir.`
-    ),
     table(
       ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'],
       fileRows,
@@ -603,6 +599,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const counts = bulguCounts(fileRecords, criteria, tz)
 
     blocks.push(
+      p(
+        `İnceleme, dosyada yer alan ${fmtNumber(fileSummary.total)} kayıt üzerinden yapılmıştır. ` +
+        `Kayıtların tarih aralığı ${fileFirst} – ${fileLast} olarak tespit edilmiştir.`
+      ),
       table(
         ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [[
@@ -617,8 +617,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       ),
       p(
         `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} arası arama / SMS adedi · ` +
-        `Uzun: süre > ${fmtNumber(criteria.longCallSec)} sn (yalnızca aramalar) · ` +
-        `Veri: veri oturumu sayısı.`,
+        `Uzun: süre > ${fmtNumber(criteria.longCallSec)} sn (yalnızca aramalar)` +
+        (counts.data > 0 ? ' · Veri: veri oturumu sayısı.' : '.'),
         { italic: true }
       )
     )

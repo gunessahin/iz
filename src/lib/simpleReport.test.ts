@@ -497,7 +497,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     for (const header of ['Numara', 'Gece (Arama / SMS)', 'Gece toplam sn']) {
       expect(night).toContain(header)
     }
-    expect(night).toContain('gece saatlerinde (22:00–07:00) toplam 1 farklı karşı taraf numara ile iletişim kurulduğu')
+    expect(night).toContain('gece saatlerinde (22:00–07:00) toplam 1 farklı numara ile iletişim kurulduğu')
     expect(night).toContain('Ayrıntılar ekte yer almaktadır.')
     expect(night).not.toContain('İlk')
 
@@ -646,7 +646,7 @@ describe('özet tablosu altı', () => {
     )
   })
 
-  it('yön dağılımını yazmaz, hat ve karşı taraf sayısını yazar', async () => {
+  it('yön dağılımını yazmaz, hat ve numara sayısını yazar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       records: [
@@ -658,7 +658,7 @@ describe('özet tablosu altı', () => {
     const text = await docText(blob)
     expect(text).not.toContain('Giden')
     expect(text).not.toContain('yönü belirlenemeyen')
-    expect(text).toContain('İnceleme 1 hat ve 1 farklı karşı taraf numarasını kapsamaktadır.')
+    expect(text).toContain('İnceleme 1 hat ve 1 farklı numarayı kapsamaktadır.')
   })
 
   it('özet paragrafını iki yana yaslar ve ilk satır girintisi verir', async () => {
@@ -727,7 +727,7 @@ describe('hat ifadesi', () => {
     })
     const text = await docText(blob)
     expect(text).toContain(
-      '0500 000 00 01, 0500 000 00 02 ve 0500 000 00 03 numaralı hatlar üzerinden toplam 3 farklı karşı taraf numara'
+      '0500 000 00 01, 0500 000 00 02 ve 0500 000 00 03 numaralı hatlar üzerinden toplam 3 farklı numara'
     )
     expect(text).not.toContain('3 hat üzerinden')
     expect(text).not.toContain('Dosyadaki aramalar')

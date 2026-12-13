@@ -68,7 +68,7 @@ function RecordList(props: {
       <div className="table-wrap">
         <table className="data">
           <thead>
-            <tr>{['Başlangıç', 'Yön', 'Tür', 'Karşı taraf', 'Süre (sn)'].map((header) => <th key={header}>{header}</th>)}</tr>
+            <tr>{['Başlangıç', 'Yön', 'Tür', 'Numara', 'Süre (sn)'].map((header) => <th key={header}>{header}</th>)}</tr>
           </thead>
           <tbody>
             {shown.map((record) => (
@@ -693,7 +693,7 @@ export function Findings(props: Props) {
                 fmtDateTime(row.first, tz).slice(0, 10),
                 fmtDateTime(row.last, tz).slice(0, 10)
               ])}
-              empty="Karşı taraf numarası bulunmuyor."
+              empty="Numara bulunmuyor."
             />
           </>
         )}
