@@ -78,11 +78,8 @@ function summaryParagraph(
   const body = [main.length ? joinWithVe(main) : '', sms.length ? smsPrefix + joinWithVe(sms) : ''].filter(Boolean).join('; ')
   if (!body) return ''
 
-  const undirected = Math.max(0, summary.total - summary.mo - summary.mt)
-  const direction = [`Giden ${fmtNumber(summary.mo)}`, `gelen ${fmtNumber(summary.mt)}`]
-  if (undirected > 0) direction.push(`yönü belirlenemeyen ${fmtNumber(undirected)}`)
   const second =
-    `${direction.join(', ')} kayıt bulunmaktadır; inceleme ${fmtNumber(summary.uniqueHats)} hat ve ` +
+    `İnceleme ${fmtNumber(summary.uniqueHats)} hat ve ` +
     `${fmtNumber(summary.uniqueCounterparts)} farklı karşı taraf numarasını kapsamaktadır.`
 
   return `${hatPhrase ? `${hatPhrase} üzerinden ` : 'İncelenen kayıtlarda '}${body} görülmektedir. ${second}`
@@ -427,7 +424,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
   const counterpartTable = (rows: CounterpartRow[]) =>
     table(
-      ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (arama / SMS)', 'Uzun', 'İlk', 'Son'],
+      ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son'],
       rows.map((item) => [
         item.number,
         fmtNumber(item.callCount),
@@ -462,7 +459,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
     blocks.push(
       table(
-        ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
+        ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [[
           fmtNumber(counts.total),
           fmtNumber(counts.voice),
@@ -484,6 +481,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     if (prose) {
       blocks.push(
         new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          indent: { firstLine: 709 },
           spacing: { before: 140, after: 80 },
           children: [new TextRun({ text: prose, size: 22, color: '666666' })]
         })

@@ -255,7 +255,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       sectionTitle(`${index + 1} — Telefon: ${hat?.number ?? '—'} Operatör: ${hat?.operator ?? '—'}`, index > 0),
       para(`Dosya: ${group.name}`, { size: NOTE_SIZE, after: 120 }),
       gridTable(
-        ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
+        ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [
           [
             { text: fmtNumber(firstDataRow(group.records)) },
@@ -276,7 +276,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     if (top.length) {
       children.push(
         gridTable(
-          ['#', 'Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (arama / SMS)', 'Uzun', 'İlk', 'Son'],
+          ['#', 'Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son'],
           top.map((row, rowIndex) => [
             { text: fmtNumber(rowIndex + 1) },
             { text: formatMsisdn(row.number) },

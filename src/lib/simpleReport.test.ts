@@ -323,7 +323,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text).toContain('en sık görüşülen 10 numara (hat numarası hariç)')
     expect(text).toContain('gece 22:00–07:00')
     expect(text).toContain('uzun görüşme eşiği 100 sn üzeri')
-    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (arama / SMS)', 'Uzun', 'İlk', 'Son']) {
+    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son']) {
       expect(text).toContain(header)
     }
   })
@@ -363,7 +363,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const header = rows[headerIndex]
     const row = rows[headerIndex + 1]
 
-    expect(header).toEqual(['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (arama / SMS)', 'Uzun (> 100 sn)'])
+    expect(header).toEqual(['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', 'Uzun (> 100 sn)'])
     expect(row).toEqual(['1', '4', '2', '1', '1', '1 / 0', '1'])
   })
 
@@ -626,6 +626,7 @@ describe('özet tablosu altı', () => {
     const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
     const text = await docText(blob)
     expect(text).toContain('Gece: 22:00–07:00 arası arama / SMS adedi')
+    expect(text).toContain('Gece (Arama / SMS)')
     expect(text).toContain('Uzun: süre > 100 sn (yalnızca aramalar)')
     expect(text).not.toContain('1 dk 40 sn')
     expect(text).not.toContain('İnceleme aralığı')
@@ -641,7 +642,7 @@ describe('özet tablosu altı', () => {
     )
   })
 
-  it('yönü belirlenemeyen kayıt varsa lejantta yazar', async () => {
+  it('yön dağılımını yazmaz, hat ve karşı taraf sayısını yazar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       records: [
@@ -651,7 +652,21 @@ describe('özet tablosu altı', () => {
       criteria: DEFAULT_CRITERIA
     })
     const text = await docText(blob)
-    expect(text).toContain('yönü belirlenemeyen 1 kayıt bulunmaktadır')
+    expect(text).not.toContain('Giden')
+    expect(text).not.toContain('yönü belirlenemeyen')
+    expect(text).toContain('İnceleme 1 hat ve 1 farklı karşı taraf numarasını kapsamaktadır.')
+  })
+
+  it('özet paragrafını iki yana yaslar ve ilk satır girintisi verir', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: [rec({ id: 'a', start: '2026-12-01T09:00:00.000Z', durationSec: 30 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    expect(xml).toMatch(/<w:jc w:val="both"\/>[^]{0,400}numaralı hat üzerinden/)
+    expect(xml).toMatch(/<w:ind w:firstLine="709"\/>/)
   })
 
   it('SMS yoksa cümleye SMS eklemez', async () => {
