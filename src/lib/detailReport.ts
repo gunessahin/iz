@@ -103,6 +103,17 @@ function para(text: string, opts: { size?: number; bold?: boolean; color?: strin
   })
 }
 
+/** Künye satırı: alan adları kalın, değerler normal. */
+function metaLine(parts: Array<{ text: string; bold?: boolean }>): Paragraph {
+  return new Paragraph({
+    alignment: AlignmentType.BOTH,
+    spacing: { after: 20, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
+    children: parts.map(
+      (part) => new TextRun({ text: part.text, bold: part.bold, size: META_SIZE, color: TEXT_COLOR })
+    )
+  })
+}
+
 function sectionTitle(text: string, breakPage = false): Paragraph {
   return new Paragraph({
     heading: HeadingLevel.HEADING_1,
@@ -256,14 +267,18 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         })
       ]
     }),
-    para(`MAHKEME: ${caseInfo.court || '—'} — DOSYA NO: ${caseInfo.fileNo || '—'}`, {
-      size: META_SIZE,
-      after: 20
-    }),
-    para(`BİLİRKİŞİ: ${profile.fullName || '—'} — RAPOR TARİHİ: ${reportDate}`, {
-      size: META_SIZE,
-      after: 20
-    }),
+    metaLine([
+      { text: 'MAHKEME: ', bold: true },
+      { text: `${caseInfo.court || '—'} — ` },
+      { text: 'DOSYA NO: ', bold: true },
+      { text: caseInfo.fileNo || '—' }
+    ]),
+    metaLine([
+      { text: 'BİLİRKİŞİ: ', bold: true },
+      { text: `${profile.fullName || '—'} — ` },
+      { text: 'RAPOR TARİHİ: ', bold: true },
+      { text: reportDate }
+    ]),
     para(
       `Kriterler: Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} — ` +
         `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +

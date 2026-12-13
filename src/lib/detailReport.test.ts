@@ -119,6 +119,10 @@ describe('generateDetailReportDocx', () => {
     const xml = await docXml(blob)
     expect(xml).toMatch(/<w:sz w:val="22"\/>[^]{0,200}BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI DÖKÜM/)
     expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}MAHKEME:/)
+    expect(xml).toMatch(/<w:b\/>[^]{0,200}MAHKEME:/)
+    expect(xml).toMatch(/<w:b\/>[^]{0,200}DOSYA NO:/)
+    expect(xml).toMatch(/<w:b\/>[^]{0,200}BİLİRKİŞİ:/)
+    expect(xml).toMatch(/<w:b\/>[^]{0,200}RAPOR TARİHİ:/)
     expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}BİLİRKİŞİ:/)
   })
 
