@@ -320,6 +320,26 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     )
   })
 
+  it('kapanış cümlesini sunulan makama göre yazar', async () => {
+    const cases: Array<[string, string]> = [
+      ['Ankara 5. Asliye Hukuk Mahkemesi', 'Sayın Mahkemenizin takdir ve değerlendirmelerine saygıyla arz olunur.'],
+      ['Ankara Cumhuriyet Başsavcılığı', 'bilgilerinize sunulmak üzere saygıyla arz olunur.'],
+      ['İl Emniyet Müdürlüğü', 'bilgilerinize sunulmuştur.'],
+      ['', 'saygıyla sunulur.']
+    ]
+
+    for (const [court, expected] of cases) {
+      const blob = await generateSimpleReportDocx({
+        ...base,
+        caseInfo: { ...caseInfo, court },
+        records: [rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 })],
+        criteria: DEFAULT_CRITERIA
+      })
+      const text = await docText(blob)
+      expect(text).toContain(`neticesinde hazırlanmış olup ${expected}`)
+    }
+  })
+
   it('gece dışı numara yoksa gece maddesini ve ek maddesini yazmaz', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,

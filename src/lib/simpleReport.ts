@@ -88,6 +88,15 @@ function hatListPhrase(summary: Summary): string {
     : `${joinWithVe(hats.map(label))} numaralı hatlara ait`
 }
 
+/** Sunulan makama göre kapanış cümlesi: mahkeme, savcılık, kolluk veya diğer. */
+function closingSentence(court: string): string {
+  const lower = court.toLocaleLowerCase('tr')
+  if (/savcılı/.test(lower)) return 'bilgilerinize sunulmak üzere saygıyla arz olunur'
+  if (/mahkeme/.test(lower)) return 'Sayın Mahkemenizin takdir ve değerlendirmelerine saygıyla arz olunur'
+  if (/emniyet|jandarma|kolluk|müdürlüğü|komutanlığı/.test(lower)) return 'bilgilerinize sunulmuştur'
+  return 'saygıyla sunulur'
+}
+
 /** Maddelerin sonuna sırasıyla virgül ve nokta koyar. */
 function bulletList(items: string[]): Paragraph[] {
   return items.map((item, index) => bullet(item + (index === items.length - 1 ? '.' : ',')))
@@ -888,8 +897,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       'değerlendirme yapılmamıştır. Rapor bilirkişi tarafından gözden geçirilip imzalanmalıdır.'
     ),
     p(
-      'İşbu rapor ve eki, yukarıda belirtilen inceleme ve değerlendirmeler neticesinde hazırlanmış olup Sayın ' +
-        'Mahkemenizin takdir ve değerlendirmelerine saygıyla arz olunur.'
+      'İşbu rapor ve eki, yukarıda belirtilen inceleme ve değerlendirmeler neticesinde hazırlanmış olup ' +
+        `${closingSentence(caseInfo.court)}.`
     ),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
