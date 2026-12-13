@@ -331,7 +331,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(text).toContain('İletişim kayıtlarının incelenmesi talebi.')
     expect(text).toContain('Bir adet CD içindeki HTS kayıtları.')
-    expect(text).toContain('Sınırlılık:')
+    expect(text).toContain('Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır')
   })
 
   it('sonuç bölümünde hatları, inceleme maddelerini ve kapanış cümlesini yazar', async () => {
@@ -376,7 +376,8 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
 
     expect(text).not.toContain('Toplam görüşme süresi')
     expect(text).not.toContain('aralığında toplam')
-    expect(text).toContain('Sınırlılık: Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır')
+    expect(text).toContain('Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır')
+    expect(text).not.toContain('Sınırlılık')
     expect(text).not.toContain('gözden geçirilip imzalanmalıdır')
   })
 
@@ -392,6 +393,21 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
 
     expect(conclusion).not.toContain('w:numPr')
     expect(conclusion).toContain('w:firstLine="709"')
+  })
+
+  it('sonuç maddelerini nokta yerine çizgi ile yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const xml = await docPart(blob, 'word/document.xml')
+    const conclusion = xml.slice(xml.indexOf('SONUÇ'))
+
+    expect(conclusion).not.toContain('w:numPr')
+    expect(conclusion).toContain('>–<')
+    expect(conclusion).toContain('<w:tab/>')
   })
 
   it('kapanış cümlesini sunulan makama göre yazar', async () => {

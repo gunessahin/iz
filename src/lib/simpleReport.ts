@@ -338,6 +338,20 @@ function p(text: string, opts: { bold?: boolean; italic?: boolean; indent?: bool
   })
 }
 
+/** Çizgili madde: “–” işareti ve askı girintisi. */
+function dashItem(text: string): Paragraph {
+  return new Paragraph({
+    alignment: AlignmentType.JUSTIFIED,
+    indent: { left: 709, hanging: 300 },
+    spacing: { after: 60, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
+    children: [
+      new TextRun({ text: '–', size: BODY_SIZE, color: TEXT_COLOR }),
+      new TextRun({ children: [new Tab()], size: BODY_SIZE, color: TEXT_COLOR }),
+      new TextRun({ text, size: BODY_SIZE, color: TEXT_COLOR })
+    ]
+  })
+}
+
 /** İki yana yaslı, ilk satırı girintili gri açıklama paragrafı. */
 function proseParagraph(text: string): Paragraph {
   return new Paragraph({
@@ -850,16 +864,18 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     ...(hatPhrase
       ? [p(`${hatPhrase} kullanım detay raporlarında yer alan bilgiler incelenerek aşağıdaki incelemeler yapılmıştır:`, { indent: true })]
       : []),
-    ...steps.map((text) => p(`${text}.`, { indent: true })),
+    ...steps.map((text) => dashItem(`${text}.`)),
     p('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:', { indent: true }),
-    ...annexItems.map((text) => p(`${text}.`, { indent: true })),
+    ...annexItems.map((text) => dashItem(`${text}.`)),
     p(
-      'Sınırlılık: Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır; kayıt içeriği, kimlik veya hukuki ' +
-        'nitelendirme değerlendirilmemiştir.'
+      'Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır; kayıt içeriği, kimlik veya hukuki ' +
+        'nitelendirme değerlendirilmemiştir.',
+      { indent: true }
     ),
     p(
       'İşbu rapor ve eki, yukarıda belirtilen inceleme ve değerlendirmeler neticesinde hazırlanmış olup ' +
-        `${closingSentence(caseInfo.court)}.`
+        `${closingSentence(caseInfo.court)}.`,
+      { indent: true }
     ),
     new Paragraph({
       alignment: AlignmentType.RIGHT,

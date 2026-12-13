@@ -156,7 +156,7 @@ try {
         text.includes('Türk Telekom') &&
         !text.includes('SHA-256')
     )
-    check('Rapor sınırlılık uyarısı', text.includes('Sınırlılık:'))
+    check('Rapor sınırlılık uyarısı', text.includes('Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır'))
     check(
       'Sonuç bölümü',
       text.includes('numaralı hatta ait kullanım detay raporlarında yer alan bilgiler incelenerek') &&
