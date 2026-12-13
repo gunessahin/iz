@@ -544,7 +544,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       records,
-      criteria: { topCount: 2, nightStart: 0, nightEnd: 6, longCallSec: 30, dedupeDuplicates: true }
+      criteria: { topCount: 2, nightStart: 0, nightEnd: 6, longCallSec: 30, dedupeDuplicates: true, listDuplicates: false }
     })
     const text = await docText(blob)
 
@@ -570,11 +570,11 @@ describe('mükerrer kayıtlar', () => {
     rec({ id: 'c', start: '2026-12-01T10:00:00.000Z', durationSec: 30, counterpart: '05551110002' })
   ]
 
-  it('mükerrer bölümünü ve iki sayıyı yazar', async () => {
+  it('işaretlenince mükerrer bölümünü ve iki sayıyı yazar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       records: duplicatePair,
-      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true }
+      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
     })
     const text = await docText(blob)
     expect(text).toContain('MÜKERRER KAYITLAR')
@@ -585,11 +585,24 @@ describe('mükerrer kayıtlar', () => {
     expect(text).toContain('5. SONUÇ')
   })
 
+  it('işaretlenmemişse mükerrer bölümünü eklemez ama satırları tek sayar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: duplicatePair,
+      criteria: { ...DEFAULT_CRITERIA }
+    })
+    const text = await docText(blob)
+    expect(text).not.toContain('MÜKERRER KAYITLAR')
+    expect(text).toContain('toplam 2 kayıt')
+    expect(text).toContain('birebir aynı 1 satır tek kayıt sayılmıştır')
+    expect(text).toContain('4. SONUÇ')
+  })
+
   it('tek sayma kapalıyken tüm satırları sayar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       records: duplicatePair,
-      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: false }
+      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: false, listDuplicates: true }
     })
     const text = await docText(blob)
     expect(text).toContain('tüm satırlar üzerinden yapılmıştır')

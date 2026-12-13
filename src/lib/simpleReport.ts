@@ -257,6 +257,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const duplicates = duplicateGroups(records)
   const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
   const analysis = criteria.dedupeDuplicates && duplicates.length ? dedupeRecords(records) : records
+  const showDuplicates = criteria.listDuplicates && duplicates.length > 0
   const summary = summarize(analysis)
   const groups = groupBySourceFile(analysis)
   const singleLine = groups.length === 1 ? groupLine(groups[0]) : ''
@@ -516,7 +517,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     children.push(...fileBlocks(group.records, heatmapImages?.[index]))
   })
 
-  if (duplicates.length) {
+  if (showDuplicates) {
     children.push(
       h('4. Mükerrer kayıtlar', true),
       p(
@@ -551,7 +552,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   }
 
   children.push(
-    h(duplicates.length ? '5. Sonuç' : '4. Sonuç', true),
+    h(showDuplicates ? '5. Sonuç' : '4. Sonuç', true),
     p(
       `Kayıtlar, ${first} – ${last} aralığında toplam ${fmtNumber(summary.total)} kayıt içermektedir. ` +
       (duplicates.length

@@ -7,6 +7,8 @@ export interface ReportCriteria {
   longCallSec: number
   /** Tüm alanları birebir aynı olan satırları tek kayıt say. */
   dedupeDuplicates: boolean
+  /** Mükerrer kayıtları raporda ayrı bölüm olarak listele. */
+  listDuplicates: boolean
 }
 
 export const DEFAULT_CRITERIA: ReportCriteria = {
@@ -14,7 +16,8 @@ export const DEFAULT_CRITERIA: ReportCriteria = {
   nightStart: 22,
   nightEnd: 7,
   longCallSec: 100,
-  dedupeDuplicates: true
+  dedupeDuplicates: true,
+  listDuplicates: false
 }
 
 export const MAX_TOP_COUNT = 50
