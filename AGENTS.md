@@ -90,7 +90,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Birebir tekrar eden satırlar sayılır ve uyarı olarak gösterilir; raporda ayrı bölüm açılır.
 - Aynı hizada yazılan iki kayıt tek satıra düşerse `splitMergedRecords` y konumuna göre ayırır; ayrılamazsa sayfa uyarısı çıkar.
 - Sayfa başına okuma sayıları (`pageStats`) ve metindeki veri satırı sayısı (`textRows`) kullanıcıya gösterilir.
-- Sayımlarda tek kayıt sayma varsayılan açıktır (`criteria.dedupeDuplicates`); ham dosya değişmez.
+- Tek sayma, yalnızca “mükerrer kayıtları raporda ayrı bölümde göster” tiki açıkken uygulanır (`dedupeActive` = `dedupeDuplicates && listDuplicates`); tik kapalıyken sayımlar ham satırlarla uyuşur ve raporda/ekte mükerrer bilgisi geçmez. Ham dosya değişmez.
 - OCR doğruluğu taranmış belge kalitesine bağlıdır.
 - Şifreli `.xls` (BIFF) desteği deneyseldir.
 - Güncelleme sonrası ilk açılışta bir kez yenileme gerekebilir; sonraki sürümlerde bildirim çıkar.

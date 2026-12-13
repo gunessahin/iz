@@ -175,7 +175,7 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('1 — Numara: 0555 111 00 00 — 2 arama — Toplam süre 90 sn (1 dk 30 sn)')
   })
 
-  it('birebir aynı satırları tek kayıt sayar, notu yalnızca mükerrer listesi istenince yazar', async () => {
+  it('mükerrer listesi istenmedikçe satırları tek saymaz ve not yazmaz', async () => {
     const dup = [
       rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' }),
       rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' })
@@ -190,8 +190,9 @@ describe('generateDetailReportDocx', () => {
     )
 
     expect(silent).not.toContain('tek kayıt sayılmıştır')
-    expect(silent).toContain('1 — Numara: 0555 111 00 00 — 1 arama — Toplam süre 30 sn')
+    expect(silent).toContain('1 — Numara: 0555 111 00 00 — 2 arama — Toplam süre 60 sn')
     expect(listed).toContain('Dosyada tüm alanları birebir aynı olan 1 satır tek kayıt sayılmıştır.')
+    expect(listed).toContain('1 — Numara: 0555 111 00 00 — 1 arama — Toplam süre 30 sn')
   })
 
   it('gece bölümünde ilk 5 dışındaki numaraların gece kayıtlarını gruplar', async () => {

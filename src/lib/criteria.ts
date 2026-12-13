@@ -20,6 +20,11 @@ export const DEFAULT_CRITERIA: ReportCriteria = {
   listDuplicates: false
 }
 
+/** Tek sayma yalnızca mükerrer bölümü gösterildiğinde uygulanır; aksi hâlde sayımlar ham satırlarla uyuşur. */
+export function dedupeActive(criteria: ReportCriteria): boolean {
+  return criteria.dedupeDuplicates && criteria.listDuplicates
+}
+
 export const MAX_TOP_COUNT = 50
 export const NIGHT_TOP_COUNT = 10
 export const NIGHT_EXCLUDE_TOP = 5

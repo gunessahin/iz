@@ -10,6 +10,7 @@ import {
   fmtHour,
   isNightRecord,
   nightCounterpartRows,
+  dedupeActive,
   type CounterpartRow,
   type ReportCriteria
 } from '../lib/criteria'
@@ -181,8 +182,8 @@ function GroupedRecords(props: {
 export function Findings(props: Props) {
   const tz = props.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const analysisRecords = useMemo(
-    () => (props.criteria.dedupeDuplicates ? dedupeRecords(props.records) : props.records),
-    [props.records, props.criteria.dedupeDuplicates]
+    () => (dedupeActive(props.criteria) ? dedupeRecords(props.records) : props.records),
+    [props.records, props.criteria.dedupeDuplicates, props.criteria.listDuplicates]
   )
   const groups = groupBySourceFile(analysisRecords)
   const [fileIndex, setFileIndex] = useState(0)
@@ -319,7 +320,7 @@ export function Findings(props: Props) {
       >
         <p className="small" style={{ margin: '0 0 6px' }}>
           Sayımlar:{' '}
-          {props.criteria.dedupeDuplicates
+          {dedupeActive(props.criteria)
             ? 'birebir aynı satırlar tek kayıt sayılıyor.'
             : 'dosyadaki tüm satırlar sayılıyor.'}{' '}
           Değiştirmek için Başla ekranındaki “Rapor ölçütleri” kartını kullanın.

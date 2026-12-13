@@ -6,7 +6,7 @@ import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
 import { generateSimpleReportDocx } from '../lib/simpleReport'
 import { generateDetailReportDocx } from '../lib/detailReport'
-import { MAX_TOP_COUNT, fmtHour, type ReportCriteria } from '../lib/criteria'
+import { MAX_TOP_COUNT, dedupeActive, fmtHour, type ReportCriteria } from '../lib/criteria'
 import { duplicateRecordCount, groupBySourceFile } from '../lib/group'
 import { buildHeatmap } from '../lib/heatmap'
 import { heatmapPng } from '../lib/heatmapImage'
@@ -515,16 +515,22 @@ export function SimpleFlow(props: Props) {
           </Field>
           <Field
             label="Mükerrer satırlar"
-            help="Tüm alanları birebir aynı olan satırlar tek kayıt sayılır. Ayrı bölüm yalnız işaretlerseniz rapora eklenir."
+            help="Tüm alanları birebir aynı olan satırlar, ayrı bölüm işaretlendiğinde tek kayıt sayılabilir. Bölüm işaretsizken dosyadaki tüm satırlar sayılır."
           >
             <label className="row" style={{ gap: 8, alignItems: 'center' }}>
               <input
                 type="checkbox"
-                checked={props.criteria.dedupeDuplicates}
+                checked={dedupeActive(props.criteria)}
+                disabled={!props.criteria.listDuplicates}
                 onChange={(e) => props.setCriteria({ ...props.criteria, dedupeDuplicates: e.target.checked })}
               />
               <span className="small">Birebir aynı satırları tek kayıt say</span>
             </label>
+            {!props.criteria.listDuplicates && (
+              <span className="small" style={{ display: 'block', marginTop: 4 }}>
+                Ayrı bölüm işaretlenmeden tek sayma yapılmaz.
+              </span>
+            )}
             <label className="row" style={{ gap: 8, alignItems: 'center', marginTop: 6 }}>
               <input
                 type="checkbox"

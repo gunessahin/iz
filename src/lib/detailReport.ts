@@ -20,6 +20,7 @@ import {
   bulguCounts,
   isNightRecord,
   nightCounterpartRows,
+  dedupeActive,
   type CounterpartRow,
   type ReportCriteria
 } from './criteria'
@@ -185,7 +186,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const { profile, caseInfo, records, timezone, criteria } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const extraDuplicates = duplicateGroups(records).reduce((sum, group) => sum + group.count - 1, 0)
-  const analysis = criteria.dedupeDuplicates && extraDuplicates > 0 ? dedupeRecords(records) : records
+  const analysis = dedupeActive(criteria) && extraDuplicates > 0 ? dedupeRecords(records) : records
   const groups = groupBySourceFile(analysis)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 

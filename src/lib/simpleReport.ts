@@ -28,6 +28,7 @@ import {
   allCounterpartRows,
   bulguCounts,
   nightRowsExcludingBusiest,
+  dedupeActive,
   fmtHour,
   topCounterpartRows,
   topNightRows,
@@ -519,7 +520,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const duplicates = duplicateGroups(records)
   const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
-  const analysis = criteria.dedupeDuplicates && duplicates.length ? dedupeRecords(records) : records
+  const analysis = dedupeActive(criteria) && duplicates.length ? dedupeRecords(records) : records
   const showDuplicates = criteria.listDuplicates && duplicates.length > 0
   const summary = summarize(analysis)
   const groups = groupBySourceFile(analysis)

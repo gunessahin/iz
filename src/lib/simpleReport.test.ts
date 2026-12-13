@@ -691,7 +691,7 @@ describe('mükerrer kayıtlar', () => {
     expect(text).toContain('5. SONUÇ')
   })
 
-  it('işaretlenmemişse mükerrer bölümünü eklemez ama satırları tek sayar', async () => {
+  it('işaretlenmemişse mükerrer bölümünü eklemez ve satırları tek saymaz', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       records: duplicatePair,
@@ -699,7 +699,7 @@ describe('mükerrer kayıtlar', () => {
     })
     const text = await docText(blob)
     expect(text).not.toContain('MÜKERRER KAYITLAR')
-    expect(text).toContain('2 kayıt üzerinden yapılmıştır')
+    expect(text).toContain('3 kayıt üzerinden yapılmıştır')
     expect(text).toContain('4. SONUÇ')
   })
 
