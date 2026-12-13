@@ -128,6 +128,10 @@ describe('generateDetailReportDocx', () => {
 
     expect(text).toMatch(/1 — Telefon: 0500 000 00 01 Operatör: \S+/)
     expect(text).toContain('Dosya: a.xlsx')
+
+    const xml = await docXml(blob)
+    expect(xml).toMatch(/<w:sz w:val="20"\/>[^]{0,200}1 — Telefon:/)
+    expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}En Çok Görüşülen/)
     for (const header of ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece', 'Uzun (> 100 sn)']) {
       expect(text).toContain(header)
     }

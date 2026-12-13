@@ -108,21 +108,21 @@ function sectionTitle(text: string, breakPage = false): Paragraph {
     heading: HeadingLevel.HEADING_1,
     pageBreakBefore: breakPage,
     spacing: { before: 260, after: 100 },
-    children: [new TextRun({ text, bold: true, size: 22, color: HEAD_FILL })]
+    children: [new TextRun({ text, bold: true, size: 20, color: HEAD_FILL })]
   })
 }
 
 function subTitle(text: string): Paragraph {
   return new Paragraph({
     spacing: { before: 160, after: 40 },
-    children: [new TextRun({ text, bold: true, size: 20, color: '000000' })]
+    children: [new TextRun({ text, bold: true, size: 18, color: '000000' })]
   })
 }
 
 function groupTitle(text: string): Paragraph {
   return new Paragraph({
     spacing: { before: 120, after: 30 },
-    children: [new TextRun({ text, bold: true, size: 20, color: HEAD_FILL })]
+    children: [new TextRun({ text, bold: true, size: 18, color: HEAD_FILL })]
   })
 }
 
