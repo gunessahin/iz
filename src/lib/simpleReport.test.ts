@@ -526,6 +526,23 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     }
   })
 
+  it('en çok görüşülen numaranın arama ve SMS sayısını parantez içinde verir', async () => {
+    const records = [
+      rec({ start: '2026-12-01T09:00:00.000Z', durationSec: 60 }),
+      rec({ start: '2026-12-01T10:00:00.000Z', durationSec: 60 }),
+      rec({ start: '2026-12-01T11:00:00.000Z', durationSec: 60 }),
+      rec({ start: '2026-12-01T12:00:00.000Z', type: 'SMS' }),
+      rec({ start: '2026-12-01T13:00:00.000Z', type: 'SMS' }),
+      rec({ start: '2026-12-02T09:00:00.000Z', counterpart: '05559998877', durationSec: 30 }),
+      rec({ start: '2026-12-02T10:00:00.000Z', counterpart: '05559998877', durationSec: 30 })
+    ]
+    const blob = await generateSimpleReportDocx({ ...base, records, criteria: DEFAULT_CRITERIA })
+    const text = await docText(blob)
+
+    expect(text).toContain('5 görüşme (3 arama, 2 SMS) yapılmıştır')
+    expect(text).not.toContain('görüşme (arama ve SMS)')
+  })
+
   it('numara satırını arama, SMS, süre, gece ve uzun sayılarıyla doldurur', async () => {
     const records = [
       rec({ start: '2026-12-01T20:00:00.000Z', durationSec: 60 }),
