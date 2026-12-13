@@ -50,6 +50,11 @@ async function docText(blob: Blob): Promise<string> {
   return decode(xml.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ')
 }
 
+async function docPart(blob: Blob, name: string): Promise<string> {
+  const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+  return (await zip.file(name)?.async('string')) || ''
+}
+
 async function docRows(blob: Blob): Promise<string[][]> {
   const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
   const xml = (await zip.file('word/document.xml')?.async('string')) || ''
@@ -108,6 +113,22 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     assignmentSubject: 'İletişim kayıtlarının incelenmesi talebi.',
     material: 'Bir adet CD içindeki HTS kayıtları.'
   }
+
+  it('üst bilgiye dosya numarası ile rapor adını, alt bilgiye sayfa numarasını yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T09:00:00.000Z' })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const header = decode(await docPart(blob, 'word/header1.xml'))
+    const footer = decode(await docPart(blob, 'word/footer1.xml'))
+
+    expect(header).toContain('Dosya No: 2026/123')
+    expect(header).toContain('Bilirkişi Raporu')
+    expect(footer).toContain('PAGE')
+    expect(footer).toContain('NUMPAGES')
+  })
 
   it('üstte mahkeme adını, altında BİLİRKİŞİ RAPORU başlığını yazar', async () => {
     const blob = await generateSimpleReportDocx({

@@ -109,6 +109,16 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(docx))
     const xml = await zip.file('word/document.xml')?.async('string')
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    const header = (await zip.file('word/header1.xml')?.async('string')) || ''
+    const footer = (await zip.file('word/footer1.xml')?.async('string')) || ''
+    check(
+      'Üst bilgi ve alt bilgi',
+      header.includes('Dosya No:') &&
+        header.includes('Bilirkişi Raporu') &&
+        header.includes('<w:tab/>') &&
+        footer.includes('PAGE') &&
+        footer.includes('NUMPAGES')
+    )
     check(
       'Rapor bölümleri',
       ['1. GÖREVLENDİRME KONUSU', '2. İNCELEME MATERYALİ', '3. BULGULAR'].every((s) => text.includes(s)) &&

@@ -36,7 +36,9 @@ import {
   TEXT_COLOR,
   caseDate,
   cell,
-  fitColumns
+  fitColumns,
+  reportFooter,
+  reportHeader
 } from './simpleReport'
 import { fmtDate, fmtDuration, fmtNumber, fmtRange, fmtTime } from './util'
 
@@ -377,6 +379,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         properties: {
           page: { margin: { top: MARGIN_Y, right: MARGIN_X, bottom: MARGIN_Y, left: MARGIN_X } }
         },
+        headers: { default: reportHeader(caseInfo.fileNo) },
+        footers: { default: reportFooter() },
         children
       }
     ]

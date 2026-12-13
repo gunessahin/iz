@@ -127,6 +127,18 @@ describe('generateDetailReportDocx', () => {
     }
   })
 
+  it('üst bilgiye dosya numarasını, alt bilgiye sayfa numarasını yazar', async () => {
+    const blob = await generateDetailReportDocx({ ...base, records })
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const header = (await zip.file('word/header1.xml')?.async('string')) || ''
+    const footer = (await zip.file('word/footer1.xml')?.async('string')) || ''
+
+    expect(header).toContain('Dosya No: 2026/123')
+    expect(header).toContain('Bilirkişi Raporu')
+    expect(footer).toContain('PAGE')
+    expect(footer).toContain('NUMPAGES')
+  })
+
   it('en çok konuşulan 5 numarayı ve numara bazında dökümü sırayla verir', async () => {
     const blob = await generateDetailReportDocx({ ...base, records })
     const text = await docText(blob)

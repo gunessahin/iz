@@ -2,15 +2,20 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  Footer,
+  Header,
   HeadingLevel,
   HeightRule,
   ImageRun,
   Packer,
+  PageNumber,
   Paragraph,
   Table,
   TableCell,
   TableLayoutType,
   TableRow,
+  Tab,
+  TabStopType,
   TextRun,
   VerticalAlign,
   WidthType
@@ -246,6 +251,39 @@ function h(text: string, breakPage = false): Paragraph {
     pageBreakBefore: breakPage,
     spacing: { before: 240, after: 100 },
     children: [new TextRun({ text: text.toLocaleUpperCase('tr'), bold: true, size: 22, color: '000000' })]
+  })
+}
+
+
+/** Üst bilgi: solda dosya numarası, sağda rapor adı. */
+export function reportHeader(fileNo: string): Header {
+  return new Header({
+    children: [
+      new Paragraph({
+        tabStops: [{ type: TabStopType.RIGHT, position: 11906 - MARGIN_X * 2 }],
+        border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR, space: 4 } },
+        children: [
+          new TextRun({ text: `Dosya No: ${fileNo || '—'}`, size: NOTE_SIZE, color: TEXT_COLOR }),
+          new TextRun({ children: [new Tab(), 'Bilirkişi Raporu'], size: NOTE_SIZE, color: TEXT_COLOR })
+        ]
+      })
+    ]
+  })
+}
+
+/** Alt bilgi: sağda sayfa numarası (1/11). */
+export function reportFooter(): Footer {
+  return new Footer({
+    children: [
+      new Paragraph({
+        alignment: AlignmentType.RIGHT,
+        children: [
+          new TextRun({ children: [PageNumber.CURRENT], size: NOTE_SIZE, color: TEXT_COLOR }),
+          new TextRun({ text: '/', size: NOTE_SIZE, color: TEXT_COLOR }),
+          new TextRun({ children: [PageNumber.TOTAL_PAGES], size: NOTE_SIZE, color: TEXT_COLOR })
+        ]
+      })
+    ]
   })
 }
 
@@ -827,6 +865,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         properties: {
           page: { margin: { top: MARGIN_Y, right: MARGIN_X, bottom: MARGIN_Y, left: MARGIN_X } }
         },
+        headers: { default: reportHeader(caseInfo.fileNo) },
+        footers: { default: reportFooter() },
         children
       }
     ]
