@@ -121,8 +121,9 @@ try {
     )
     check(
       'Rapor bölümleri',
-      ['1. GÖREVLENDİRME KONUSU', '2. İNCELEME MATERYALİ', '3. BULGULAR'].every((s) => text.includes(s)) &&
-        /[45]\. SONUÇ/.test(text)
+      ['GÖREVLENDİRME KONUSU', 'İNCELEME MATERYALİ', 'BULGULAR'].every((s) => text.includes(s)) &&
+        text.includes('SONUÇ') &&
+        !/\d\. (GÖREVLENDİRME|İNCELEME|BULGULAR|SONUÇ)/.test(text)
     )
     check(
       'Rapor künyesi',
@@ -180,20 +181,20 @@ try {
       'Rapor bölüm sırası',
       (() => {
         const order = [
-          '3. BULGULAR',
+          'BULGULAR',
           'Arama yoğunluğu (gün × saat)',
           'En çok görüşülen numaralar'
         ]
           .map((heading) => text.indexOf(heading))
-          .concat(text.search(/[45]\. SONUÇ/))
+          .concat(text.indexOf('SONUÇ'))
         return order.every((index) => index > -1) && [...order].sort((a, b) => a - b).join() === order.join()
       })(),
       String(
         [
-          text.indexOf('3. BULGULAR'),
+          text.indexOf('BULGULAR'),
           text.indexOf('Arama yoğunluğu (gün × saat)'),
           text.indexOf('En çok görüşülen numaralar'),
-          text.search(/[45]\. SONUÇ/)
+          text.indexOf('SONUÇ')
         ].join(' < ')
       )
     )
@@ -303,7 +304,7 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(multiDocx))
     const xml = await zip.file('word/document.xml')?.async('string')
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    const first = text.indexOf('3.1 0500 000 20 01 — Türk Telekom')
+    const first = text.indexOf('1— 0500 000 20 01 — Türk Telekom')
     const second = text.indexOf('Kaynak dosya: test-verisi-kopya.xlsx')
     check('İki hat ayrı bölüm', first > -1 && second > first)
     check('Bölümlerde numara ve operatör', text.includes('Kaynak dosya: test-verisi.xlsx') && text.includes('— Türk Telekom'))

@@ -156,9 +156,9 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     expect(xml).toMatch(/<w:sz w:val="24"\/><w:szCs w:val="24"\/><\/w:rPr><w:t xml:space="preserve">BİLİRKİŞİ RAPORU/)
     expect(xml.match(/<w:pageBreakBefore\/>/g)?.length).toBe(2)
-    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}3\. BULGULAR/)
-    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}4\. SONUÇ/)
-    expect(xml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}(1\. GÖREVLENDİRME|2\. İNCELEME)/)
+    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}BULGULAR/)
+    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,200}SONUÇ/)
+    expect(xml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,200}(GÖREVLENDİRME|İNCELEME)/)
   })
 
   it('tek dosyada da bulgularda hat ve operatör başlığını yazar', async () => {
@@ -170,10 +170,12 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     })
     const text = await docText(blob)
     const heading = text.search(/0500 000 00 01 — \S+/)
-    expect(heading).toBeGreaterThan(text.indexOf('3. BULGULAR'))
+    expect(heading).toBeGreaterThan(text.indexOf('BULGULAR'))
     expect(heading).toBeLessThan(text.indexOf('Toplam kayıt'))
     expect(text).not.toContain('3.1 ')
     expect(text).not.toContain('Kaynak dosya')
+    expect(text).toContain('1— 0500 000 00 01 — ')
+    expect(text).toContain('Bulgular, hat bazında ayrı ayrı verilmiştir (1 hat).')
   })
 
   it('hat ve operatör başlığının altına çizgi koymaz', async () => {
@@ -272,7 +274,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     })
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
-    const künye = xml.slice(xml.indexOf('DOSYA NO'), xml.indexOf('1. GÖREVLENDİRME KONUSU'))
+    const künye = xml.slice(xml.indexOf('DOSYA NO'), xml.indexOf('GÖREVLENDİRME KONUSU'))
     expect(künye).not.toContain('<w:shd')
     expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(10206 * 0.3)}"/>`)
     expect(künye).toContain(`<w:tcW w:type="dxa" w:w="${Math.round(10206 * 0.7)}"/>`)
@@ -324,7 +326,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
       criteria: DEFAULT_CRITERIA
     })
     const text = await docText(blob)
-    const order = ['1. GÖREVLENDİRME KONUSU', '2. İNCELEME MATERYALİ', '3. BULGULAR', '4. SONUÇ'].map((heading) =>
+    const order = ['GÖREVLENDİRME KONUSU', 'İNCELEME MATERYALİ', 'BULGULAR', 'SONUÇ'].map((heading) =>
       text.indexOf(heading)
     )
     expect(order.every((index) => index > -1)).toBe(true)
@@ -484,6 +486,8 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).not.toContain('abc123')
     expect(text).not.toContain('SHA-256')
     expect(text).toContain('Bu rapor, aynı davaya ait 2 kaynak dosyayı birlikte kapsar.')
+    const xml = await docPart(blob, 'word/document.xml')
+    expect(xml).toMatch(/<w:sz w:val="16"\/>[^]{0,200}Bu rapor, aynı davaya ait 2 kaynak dosyayı birlikte kapsar\./)
   })
 })
 
@@ -559,7 +563,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       heatmapImages: [png, png]
     })
     const text = await docText(blob)
-    const firstStart = text.indexOf('3.1 0500 000 00 01 — Türk Telekom')
+    const firstStart = text.indexOf('1— 0500 000 00 01 — Türk Telekom')
     const secondStart = text.indexOf('Kaynak dosya: b.xlsx')
     expect(firstStart).toBeGreaterThan(-1)
     expect(secondStart).toBeGreaterThan(firstStart)
@@ -573,11 +577,11 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
 
     const styles = await JSZip.loadAsync(await readArrayBuffer(blob))
     const stylesXml = (await styles.file('word/document.xml')?.async('string')) || ''
-    expect(stylesXml).toMatch(/<w:color w:val="1F4E78"\/>[\s\S]{0,80}3\.1 0500 000 00 01/)
-    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}3\. BULGULAR/)
-    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}3\.2 /)
-    expect(stylesXml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,400}3\.1 0500/)
-    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}4\. SONUÇ/)
+    expect(stylesXml).toMatch(/<w:color w:val="1F4E78"\/>[\s\S]{0,80}1— 0500 000 00 01/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}BULGULAR/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}2— /)
+    expect(stylesXml).not.toMatch(/<w:pageBreakBefore\/>[^]{0,400}1— 0500/)
+    expect(stylesXml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}SONUÇ/)
     expect(stylesXml).not.toContain('w:fill="E8EEF6"')
     expect(stylesXml).toContain('<w:color w:val="666666"/>')
 
@@ -611,11 +615,11 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     })
     const text = await docText(blob)
     const order = [
-      '3. BULGULAR',
+      'BULGULAR',
       'Arama yoğunluğu (gün × saat)',
       'En çok görüşülen numaralar',
       'Gece iletişimi (ilk 5 numara hariç)',
-      '4. SONUÇ'
+      'SONUÇ'
     ].map((heading) => text.indexOf(heading))
 
     expect(order.every((index) => index > -1)).toBe(true)
@@ -639,8 +643,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     expect(xml).toMatch(/<\/w:tbl><w:p><w:pPr>[^]{0,400}En çok görüşülen/)
     expect(xml).toMatch(/<w:color w:val="666666"\/><w:sz w:val="16"\/><w:szCs w:val="16"\/><\/w:rPr><w:t xml:space="preserve">En çok görüşülen/)
-    expect(xml).toContain('1. GÖREVLENDİRME KONUSU')
-    expect(xml).toContain('2. İNCELEME MATERYALİ')
+    expect(xml).toContain('GÖREVLENDİRME KONUSU')
+    expect(xml).toContain('İNCELEME MATERYALİ')
     const tableXml = xml.slice(xml.indexOf('<w:tbl>'), xml.indexOf('</w:tbl>'))
     expect(tableXml).not.toContain('666666')
     expect(tableXml).toContain('<w:color w:val="000000"/>')
@@ -666,7 +670,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const start = text.indexOf('Gece iletişimi (ilk 5 numara hariç)')
     expect(start).toBeGreaterThan(-1)
 
-    const night = text.slice(start, text.indexOf('4. SONUÇ'))
+    const night = text.slice(start, text.indexOf('SONUÇ'))
     expect(night.indexOf('0555 000 00 02')).toBeLessThan(night.indexOf('0555 000 00 03'))
     expect(night).not.toContain('0555 000 00 00')
     expect(night).not.toContain('0555 000 00 10')
@@ -681,7 +685,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="20"\/>[^]{0,160}Gece iletişimi \(ilk 5 numara hariç\)/)
-    expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="22"\/>[^]{0,160}4\. SONUÇ/)
+    expect(xml).toMatch(/<w:color w:val="000000"\/><w:sz w:val="22"\/>[^]{0,160}SONUÇ/)
     expect(xml).toMatch(/<w:sz w:val="20"\/>[^]{0,160}En çok görüşülen numaralar/)
     expect(xml).not.toContain('<w:i/>')
   })
@@ -734,7 +738,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text).toContain('Gece: 00:00–06:00 arası arama / SMS adedi')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
     const nextHeading = Math.min(
-      ...[text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)'), text.indexOf('4. SONUÇ')].filter(
+      ...[text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)'), text.indexOf('SONUÇ')].filter(
         (index) => index > startIdx
       )
     )
@@ -764,7 +768,7 @@ describe('mükerrer kayıtlar', () => {
     expect(text).toContain('Dosyadaki toplam satır sayısı 3')
     expect(text).toContain('geriye 2 farklı kayıt')
     expect(text).toContain('tek kayıt sayılarak yapılmıştır')
-    expect(text).toContain('5. SONUÇ')
+    expect(text).toContain('SONUÇ')
   })
 
   it('işaretlenmemişse mükerrer bölümünü eklemez ve satırları tek saymaz', async () => {
@@ -776,7 +780,7 @@ describe('mükerrer kayıtlar', () => {
     const text = await docText(blob)
     expect(text).not.toContain('MÜKERRER KAYITLAR')
     expect(text).toContain('3 kayıt üzerinden yapılmıştır')
-    expect(text).toContain('4. SONUÇ')
+    expect(text).toContain('SONUÇ')
   })
 
   it('tek sayma kapalıyken tüm satırları sayar', async () => {

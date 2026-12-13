@@ -597,11 +597,11 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       ][index]]),
       { header: false, labelBold: true, widths: [30, 70], color: '000000' }
     ),
-    h('1. Görevlendirme Konusu'),
+    h('Görevlendirme Konusu'),
     p(caseInfo.assignmentSubject || 'Dosya kapsamında sunulan iletişim kayıtlarının teknik incelemesi.', {
       indent: true
     }),
-    h('2. İnceleme Materyali')
+    h('İnceleme Materyali')
   ]
 
   if (caseInfo.material) children.push(p(caseInfo.material))
@@ -614,18 +614,28 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   )
   if (groups.length > 1) {
     children.push(
-      p(`Bu rapor, aynı davaya ait ${fmtNumber(groups.length)} kaynak dosyayı birlikte kapsar.`, { indent: true })
+      new Paragraph({
+        spacing: { before: 60, after: 120, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
+        children: [
+          new TextRun({
+            text: `Bu rapor, aynı davaya ait ${fmtNumber(groups.length)} kaynak dosyayı birlikte kapsar.`,
+            size: NOTE_SIZE,
+            color: TEXT_COLOR
+          })
+        ]
+      })
     )
   }
 
   const multiFile = groups.length > 1
 
   children.push(
-    h('3. Bulgular', true),
+    h('Bulgular', true),
     p(
       'Kayıtlar tarih/saat, yön, tür ve süre alanlarına göre düzenlenmiştir. ' +
-      'İnceleme yalnızca dosyadaki kayıtlara dayanmaktadır; konuşma veya mesaj içeriği incelenmemiştir.',
-      { italic: true }
+        'İnceleme yalnızca dosyadaki kayıtlara dayanmaktadır; konuşma veya mesaj içeriği incelenmemiştir. ' +
+        `Bulgular, hat bazında ayrı ayrı verilmiştir (${fmtNumber(summary.uniqueHats)} hat).`,
+      { indent: true }
     )
   )
 
@@ -770,19 +780,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     return blocks
   }
 
-  if (multiFile) {
-    children.push(
-      p(
-        `Bulgular, hat bazında ayrı ayrı verilmiştir (${fmtNumber(groups.length)} hat). ` +
-        'Numara ve operatör bilgisi dosyadaki hat numarasına ve numara bloğuna göre yazılmıştır; ' +
-        'numara taşıma nedeniyle güncel operatör farklı olabilir.',
-        { italic: true }
-      )
-    )
-  }
   groups.forEach((group, index) => {
-    const seq = multiFile ? `3.${index + 1}` : `${index + 1}.`
-    const title = `${seq} ${groupLine(group)}`
+    const title = `${index + 1}— ${groupLine(group)}`
     children.push(
       new Paragraph({
         pageBreakBefore: index > 0,
@@ -796,7 +795,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
   if (showDuplicates) {
     children.push(
-      h('4. Mükerrer kayıtlar', true),
+      h('Mükerrer kayıtlar', true),
       p(
         `Dosyada, tüm alanları birebir aynı olan ${fmtNumber(extraDuplicates)} satır (${fmtNumber(
           duplicates.length
@@ -860,7 +859,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   }
 
   children.push(
-    h(showDuplicates ? '5. Sonuç' : '4. Sonuç', true),
+    h('Sonuç', true),
     ...(hatPhrase
       ? [p(`${hatPhrase} kullanım detay raporlarında yer alan bilgiler incelenerek aşağıdaki incelemeler yapılmıştır:`, { indent: true })]
       : []),
