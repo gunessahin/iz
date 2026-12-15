@@ -14,7 +14,16 @@ import {
 import { groupByHat, groupBySourceFile, operatorOverridesByHat } from './group'
 import { controlRows } from './importCheck'
 import { formatMsisdn, operatorOf } from './operator'
-import { BODY_SIZE, HEAD_FILL, NOTE_SIZE, TEXT_COLOR, caseDate, reportFooter, reportHeader } from './simpleReport'
+import {
+  BODY_SIZE,
+  HEAD_FILL,
+  NOTE_SIZE,
+  TEXT_COLOR,
+  caseDate,
+  reportFooter,
+  reportHeader,
+  signatureParagraphs
+} from './simpleReport'
 
 export interface DuplicateListInput {
   profile: ExpertProfile
@@ -26,10 +35,10 @@ export interface DuplicateListInput {
   operators?: Record<string, string>
 }
 
-const DUPLICATE_HEADERS = ['Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Aranan', 'Süre (sn)']
-const DUPLICATE_WIDTHS = fitToPage([900, 900, 600, 1500, 800, 800, 1500, 900])
+const DUPLICATE_HEADERS = ['#', 'Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Aranan', 'Süre (sn)']
+const DUPLICATE_WIDTHS = fitToPage([560, 900, 900, 600, 1500, 800, 800, 1500, 900])
 const SUMMARY_HEADERS = ['#', 'Dosya', 'Tabloda bulunan', 'Okunan kayıt', 'Atlanan satır']
-const SKIPPED_HEADERS = ['Dosya', 'Satır', 'Neden', 'Satır içeriği']
+const SKIPPED_HEADERS = ['#', 'Dosya', 'Satır', 'Neden', 'Satır içeriği']
 
 const cells = (rows: string[][]): GridCell[][] => rows.map((row) => row.map((text) => ({ text })))
 
@@ -39,7 +48,11 @@ function orderHats<T extends { msisdn: string }>(
   filesByHat: Map<string, string[]>,
   evidence: EvidenceMeta[]
 ): T[] {
-  const fileOrder = new Map(evidence.map((item, index) => [item.name, index]))
+  const fileOrder = new Map<string, number>()
+  evidence.forEach((item, index) => {
+    fileOrder.set(item.id, index)
+    fileOrder.set(item.name, index)
+  })
   const rank = (hat: T): number => {
     const indexes = (filesByHat.get(hat.msisdn) || []).map((name) => fileOrder.get(name) ?? Number.MAX_SAFE_INTEGER)
     return indexes.length ? Math.min(...indexes) : Number.MAX_SAFE_INTEGER
@@ -86,6 +99,9 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
         'düzenlenmiştir. Raporun ekidir.',
       { size: NOTE_SIZE, after: 120 }
     ),
+    ...evidence
+      .filter((item) => item.sha256)
+      .map((item) => para(`SHA-256 — ${item.name}: ${item.sha256}`, { size: NOTE_SIZE, after: 40 })),
     sectionTitle('DOSYA ÖZETİ'),
     gridTable(
       SUMMARY_HEADERS,
@@ -106,11 +122,17 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       const number = hat.msisdn === '—' ? '—' : formatMsisdn(hat.msisdn)
       const operator = hatOperators[hat.msisdn] || (hat.msisdn === '—' ? '—' : operatorOf(hat.msisdn))
       const files = filesByHat.get(hat.msisdn) || []
+      const parts = [
+        hat.voice > 0 ? `${hat.voice} satırı arama` : '',
+        hat.sms > 0 ? `${hat.sms} satırı SMS` : '',
+        hat.data > 0 ? `${hat.data} satırı veri` : '',
+        hat.other > 0 ? `${hat.other} satırı diğer` : ''
+      ].filter(Boolean)
       const breakdown =
-        hat.sms > 0 && hat.voice > 0
-          ? ` Bunların ${hat.voice} satırı arama, ${hat.sms} satırı SMS kaydıdır.`
-          : hat.sms > 0
-            ? ' Tamamı SMS kaydıdır.'
+        parts.length === 1
+          ? ` Tamamı ${parts[0].replace(/^\d+ satırı /, '')} kaydıdır.`
+          : parts.length > 1
+            ? ` Bunların ${parts.join(', ')} kaydıdır.`
             : ''
       children.push(
         groupTitle(`${index + 1}— ${number} — ${operator}`),
@@ -147,23 +169,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     )
   }
 
-  children.push(
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { before: 480, after: 60 },
-      children: [new TextRun({ text: reportDate, size: BODY_SIZE, color: TEXT_COLOR })]
-    }),
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { after: 20 },
-      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: BODY_SIZE, color: TEXT_COLOR })]
-    }),
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { after: 20 },
-      children: [new TextRun({ text: profile.title || '—', size: BODY_SIZE, color: TEXT_COLOR })]
-    })
-  )
+  children.push(...signatureParagraphs(profile, reportDate, 480))
 
   const doc = new Document({
     creator: profile.fullName || 'Bilirkişi',

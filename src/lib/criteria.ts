@@ -25,6 +25,7 @@ export function dedupeActive(criteria: ReportCriteria): boolean {
 export const MAX_TOP_COUNT = 50
 export const NIGHT_TOP_COUNT = 10
 export const NIGHT_EXCLUDE_TOP = 5
+export const LONGEST_TOP_COUNT = 10
 
 export interface CounterpartRow {
   number: string
@@ -45,6 +46,7 @@ export interface BulguCounts {
   voice: number
   sms: number
   data: number
+  other: number
   night: number
   nightVoice: number
   nightSms: number
@@ -59,6 +61,7 @@ export function bulguCounts(
   let voice = 0
   let sms = 0
   let data = 0
+  let other = 0
   let night = 0
   let nightVoice = 0
   let nightSms = 0
@@ -72,6 +75,8 @@ export function bulguCounts(
       sms++
     } else if (record.type === 'DATA') {
       data++
+    } else {
+      other++
     }
     if (
       (record.type === 'VOICE' || record.type === 'SMS') &&
@@ -83,17 +88,22 @@ export function bulguCounts(
     }
   }
 
-  return { total: records.length, voice, sms, data, night, nightVoice, nightSms, long }
+  return { total: records.length, voice, sms, data, other, night, nightVoice, nightSms, long }
 }
 
 export function fmtHour(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`
 }
 
+const hourFormatters = new Map<string, Intl.DateTimeFormat>()
+
 function hourInZone(iso: string, timeZone: string): number {
-  return Number(
-    new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
-  )
+  let formatter = hourFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' })
+    hourFormatters.set(timeZone, formatter)
+  }
+  return Number(formatter.format(new Date(iso)))
 }
 
 function isNight(hour: number, start: number, end: number): boolean {
@@ -201,7 +211,18 @@ export function topCounterpartRows(
   criteria: ReportCriteria,
   timeZone: string
 ): CounterpartRow[] {
-  return sortedCounterparts(records, criteria, timeZone).slice(0, Math.max(1, criteria.topCount))
+  return sortedCounterparts(records, criteria, timeZone).slice(0, Math.max(1, Math.min(MAX_TOP_COUNT, criteria.topCount)))
+}
+
+/** Süresi en uzun sesli görüşmeler; eşitlikte önce başlayan gelir. */
+export function longestVoiceRecords(
+  records: CommunicationRecord[],
+  limit = LONGEST_TOP_COUNT
+): CommunicationRecord[] {
+  return records
+    .filter((record) => record.type === 'VOICE' && record.durationSec > 0)
+    .sort((a, b) => b.durationSec - a.durationSec || a.start.localeCompare(b.start))
+    .slice(0, Math.max(1, limit))
 }
 
 /** En çok görüşülen ilk N numara dışındaki tüm gece numaraları. */

@@ -16,6 +16,7 @@ import {
 import type { CaseInfo, CommunicationRecord, ExpertProfile } from '../types'
 import {
   NIGHT_EXCLUDE_TOP,
+  MAX_TOP_COUNT,
   fmtHour,
   allCounterpartRows,
   bulguCounts,
@@ -27,6 +28,7 @@ import {
 } from './criteria'
 import { groupByHat, groupBySourceFile, operatorOverridesByHat } from './group'
 import { dedupeRecords, duplicateGroups } from './importCheck'
+import { typeLabel } from './labels'
 import { formatMsisdn, operatorOf } from './operator'
 import {
   BODY_SIZE,
@@ -41,9 +43,10 @@ import {
   cell,
   fitColumns,
   reportFooter,
-  reportHeader
+  reportHeader,
+  signatureParagraphs
 } from './simpleReport'
-import { fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from './util'
+import { fmtDate, fmtNumber, fmtRange, fmtTime } from './util'
 
 export interface DetailReportInput {
   profile: ExpertProfile
@@ -65,9 +68,8 @@ export const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2
 
 export const NIGHT_FILL = 'FFD9D9'
 export const LONG_FILL = 'FFF2CC'
-const TOP_COUNT = 5
-/** Ek tablolarında satır yüksekliğini düşürmek için 7 punto. */
-export const DETAIL_TABLE_SIZE = 14
+/** Döküm tabloları 8 punto. */
+export const DETAIL_TABLE_SIZE = 16
 /** Satırları sıkılaştırmak için 0,9 satır aralığı. */
 export const DETAIL_ROW_LINE = 216
 export const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
@@ -85,12 +87,6 @@ export const DETAIL_WIDTHS = fitToPage(DETAIL_RATIOS)
 export interface GridCell {
   text: string
   fill?: string
-}
-
-export function typeLabel(record: CommunicationRecord): string {
-  if (record.type === 'VOICE') return 'Arama'
-  if (record.type === 'SMS') return 'SMS'
-  return 'Veri'
 }
 
 export function para(text: string, opts: { size?: number; bold?: boolean; color?: string; after?: number } = {}): Paragraph {
@@ -230,7 +226,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         return [
           { text: dataRowOf(record) ? fmtNumber(dataRowOf(record)) : '—' },
           { text: formatMsisdn(record.counterpart || '—') },
-          { text: typeLabel(record) },
+          { text: typeLabel(record.type) },
           { text: fmtDate(record.start, tz) },
           { text: fmtTime(record.start, tz), fill: night ? NIGHT_FILL : undefined },
           { text: fmtNumber(record.durationSec), fill: long ? LONG_FILL : undefined },
@@ -240,21 +236,26 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         ]
       })
 
-  const durationText = (sec: number): string =>
-    sec >= 60 ? `${fmtNumber(sec)} sn (${fmtDuration(sec)})` : `${fmtNumber(sec)} sn`
+  const kindCounts = (list: CommunicationRecord[]): { voice: number; sms: number } => ({
+    voice: list.filter((record) => record.type === 'VOICE').length,
+    sms: list.filter((record) => record.type === 'SMS').length
+  })
 
-  const countsText = (calls: number, sms: number): string =>
-    [calls > 0 ? `${fmtNumber(calls)} arama` : '', sms > 0 ? `${fmtNumber(sms)} SMS` : '']
-      .filter(Boolean)
-      .join(', ') || 'kayıt yok'
+  const topLine = (seq: number, row: CounterpartRow, list: CommunicationRecord[]): string => {
+    const counts = kindCounts(list)
+    return (
+      `${seq} — Numara: ${formatMsisdn(row.number)} — ${fmtNumber(list.length)} Kayıt Sayısı ` +
+      `(${fmtNumber(counts.voice)} Arama, ${fmtNumber(counts.sms)} SMS) · Toplam ${fmtNumber(row.totalDuration)} sn`
+    )
+  }
 
-  const topLine = (seq: number, row: CounterpartRow): string =>
-    `${seq} — Numara: ${formatMsisdn(row.number)} — ${countsText(row.callCount, row.smsCount)} — ` +
-    `Toplam süre ${durationText(row.totalDuration)}`
-
-  const nightLine = (seq: number, row: CounterpartRow): string =>
-    `${seq} — Numara: ${formatMsisdn(row.number)} — Gece ${countsText(row.nightCallCount, row.nightSmsCount)} — ` +
-    `Gece süresi ${durationText(row.nightDuration)}`
+  const nightLine = (seq: number, row: CounterpartRow, list: CommunicationRecord[]): string => {
+    const counts = kindCounts(list)
+    return (
+      `${seq} — Numara: ${formatMsisdn(row.number)} — ${fmtNumber(list.length)} Gece Kaydı ` +
+      `(${fmtNumber(counts.voice)} Arama, ${fmtNumber(counts.sms)} SMS) · Toplam ${fmtNumber(row.nightDuration)} sn`
+    )
+  }
 
   const children: Array<Paragraph | Table> = [
     new Paragraph({
@@ -289,12 +290,13 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     )
   ]
 
+  const topLimit = Math.max(1, Math.min(MAX_TOP_COUNT, criteria.topCount || 1))
   groups.forEach((group, index) => {
     const number = group.number === '—' ? '—' : formatMsisdn(group.number)
     const operator = hatOperators[group.number] || (group.number === '—' ? '—' : operatorOf(group.number))
     const counts = bulguCounts(group.records, criteria, tz)
     const counterparts = allCounterpartRows(group.records, criteria, tz)
-    const top = counterparts.slice(0, TOP_COUNT)
+    const top = counterparts.slice(0, topLimit)
     const busiest = new Set(counterparts.slice(0, NIGHT_EXCLUDE_TOP).map((row) => row.number))
     const nightRows = nightCounterpartRows(group.records, criteria, tz).filter((row) => !busiest.has(row.number))
     let seq = 0
@@ -311,14 +313,15 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         after: 60
       }),
       gridTable(
-        ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
+        ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Diğer', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [
           [
-            { text: fmtNumber(firstDataRow(group.records)) },
+            { text: firstDataRow(group.records) ? fmtNumber(firstDataRow(group.records)) : '—' },
             { text: fmtNumber(counts.total) },
             { text: fmtNumber(counts.voice) },
             { text: fmtNumber(counts.sms) },
             { text: fmtNumber(counts.data) },
+            { text: fmtNumber(counts.other) },
             { text: `${fmtNumber(counts.nightVoice)} / ${fmtNumber(counts.nightSms)}` },
             { text: fmtNumber(counts.long) }
           ]
@@ -326,7 +329,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         undefined,
         true
       ),
-      subTitle(`En Çok Görüşülen ${Math.min(TOP_COUNT, counterparts.length)} Numara`)
+      subTitle(`En Çok Görüşülen ${Math.min(topLimit, counterparts.length)} Numara`)
     )
 
     if (top.length) {
@@ -364,7 +367,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         const list = recordsOf(row.number)
         seq += 1
         children.push(
-          groupTitle(topLine(seq, row)),
+          groupTitle(topLine(seq, row, list)),
           gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
         )
       }
@@ -387,30 +390,14 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       const list = recordsOf(row.number, true)
       nightSeq += 1
       children.push(
-        groupTitle(nightLine(nightSeq, row)),
+        groupTitle(nightLine(nightSeq, row, list)),
         gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
       )
     }
 
   })
 
-  children.push(
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { before: 480, after: 60 },
-      children: [new TextRun({ text: reportDate, size: BODY_SIZE, color: TEXT_COLOR })]
-    }),
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { after: 20 },
-      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: BODY_SIZE, color: TEXT_COLOR })]
-    }),
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { after: 20 },
-      children: [new TextRun({ text: profile.title || '—', size: BODY_SIZE, color: TEXT_COLOR })]
-    })
-  )
+  children.push(...signatureParagraphs(profile, reportDate, 480))
 
   const doc = new Document({
     styles: {

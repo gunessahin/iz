@@ -1,4 +1,5 @@
 import type { CommunicationRecord, EvidenceMeta } from '../types'
+import { DIRECTION_LABELS, RAW_TYPE_LABELS } from './labels'
 import { formatMsisdn } from './operator'
 import { fmtDateTime, fmtNumber } from './util'
 
@@ -13,7 +14,7 @@ export interface DuplicateGroup {
 /** Dosya içinde birebir aynı satırları bulmak için anahtar (dosya adı dahil). */
 function recordKey(record: CommunicationRecord): string {
   return [
-    record.sourceFile || '',
+    record.evidenceId || record.sourceFile || '',
     record.msisdn,
     record.counterpart,
     record.direction,
@@ -22,8 +23,14 @@ function recordKey(record: CommunicationRecord): string {
     record.durationSec,
     record.cellId,
     record.lac,
+    record.mcc,
+    record.mnc,
     record.imei,
-    record.imsi
+    record.imsi,
+    record.ip,
+    record.port,
+    record.roaming,
+    record.tipCode
   ].join('|')
 }
 
@@ -55,29 +62,16 @@ export function dedupeRecords(records: CommunicationRecord[]): CommunicationReco
   return out
 }
 
-const DIRECTION_TEXT: Record<string, string> = {
-  MO: 'Giden',
-  'SMS-MO': 'Giden',
-  MT: 'Gelen',
-  'SMS-MT': 'Gelen',
-  DATA: 'Veri'
-}
-
-const TYPE_TEXT: Record<string, string> = {
-  VOICE: 'Sesli',
-  SMS: 'SMS',
-  DATA: 'Veri',
-  OTHER: 'Diğer'
-}
-
 export interface ControlHat {
   /** Ham hat numarası; eşleştirme için kullanılır. */
   msisdn: string
-  /** Mükerrer satırlar: grup, adet, dosya satırı, tarih/saat, yön, tür, aranan, süre. */
+  /** Mükerrer satırlar: sıra, grup, adet, dosya satırı, tarih/saat, yön, tür, aranan, süre. */
   rows: string[][]
   groups: number
   sms: number
   voice: number
+  data: number
+  other: number
 }
 
 export interface ControlRows {
@@ -93,7 +87,9 @@ export function controlRows(
   opts: { timeZone: string }
 ): ControlRows {
   const summary = evidence.map((item) => {
-    const own = records.filter((record) => record.sourceFile === item.name)
+    const own = records.filter(
+      (record) => record.evidenceId === item.id || (!record.evidenceId && record.sourceFile === item.name)
+    )
     return [
       item.name,
       item.parsedRows ? fmtNumber(item.parsedRows) : '—',
@@ -117,12 +113,13 @@ export function controlRows(
       groups.forEach((group, index) => {
         for (const record of group.records) {
           rows.push([
+            String(rows.length + 1),
             `Tekrar ${index + 1}`,
             String(group.count),
             record.sourceRow > 0 ? String(record.sourceRow) : '—',
             fmtDateTime(record.start, opts.timeZone),
-            DIRECTION_TEXT[record.direction] || '',
-            TYPE_TEXT[record.type] || '',
+            DIRECTION_LABELS[record.direction] || 'Bilinmiyor',
+            RAW_TYPE_LABELS[record.type] || 'Diğer',
             formatMsisdn(record.counterpart) || record.counterpart,
             String(record.durationSec || 0)
           ])
@@ -130,13 +127,16 @@ export function controlRows(
       })
       const flat = groups.flatMap((group) => group.records)
       const sms = flat.filter((record) => record.type === 'SMS').length
-      return { msisdn, rows, groups: groups.length, sms, voice: flat.length - sms }
+      const voice = flat.filter((record) => record.type === 'VOICE').length
+      const data = flat.filter((record) => record.type === 'DATA').length
+      const other = flat.length - sms - voice - data
+      return { msisdn, rows, groups: groups.length, sms, voice, data, other }
     })
 
   const skipped: string[][] = []
   for (const item of evidence) {
     for (const row of item.skippedRows || []) {
-      skipped.push([item.name, String(row.row), row.reason, row.preview])
+      skipped.push([String(skipped.length + 1), item.name, String(row.row), row.reason, row.preview])
     }
   }
 

@@ -14,7 +14,10 @@ const MARGIN = 1134
 /** Mahkeme adını dilekçe başlığına çevirir: "Ankara 5. Asliye Hukuk Mahkemesi" → "ANKARA 5. ASLİYE HUKUK MAHKEMESİ'NE". */
 function addressee(court: string): string {
   const name = court.trim()
-  return name ? `${name.toLocaleUpperCase('tr')}'NE` : 'SAYIN HÂKİMLİĞE'
+  if (!name) return 'SAYIN HÂKİMLİĞE'
+  const vowels = name.toLocaleLowerCase('tr').match(/[aıouüöei]/g)
+  const suffix = vowels && /[aıou]/.test(vowels[vowels.length - 1]) ? "'NA" : "'NE"
+  return `${name.toLocaleUpperCase('tr')}${suffix}`
 }
 
 export async function generateCoverLetterDocx(input: CoverLetterInput): Promise<Blob> {

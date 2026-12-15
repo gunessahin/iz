@@ -4,7 +4,8 @@ import { generateDuplicateListDocx } from './duplicateList'
 import { generateCoverLetterDocx } from './coverLetter'
 import { generateDetailReportDocx } from './detailReport'
 import { groupBySourceFile } from './group'
-import { duplicateGroups } from './importCheck'
+import { dedupeRecords, duplicateGroups } from './importCheck'
+import { dedupeActive } from './criteria'
 import { buildHeatmap } from './heatmap'
 import { heatmapPng } from './heatmapImage'
 import { generateSimpleReportDocx } from './simpleReport'
@@ -26,8 +27,9 @@ function fileName(prefix: string, fileNo: string): string {
 
 export async function downloadSimpleReport(input: ReportInput): Promise<void> {
   const tz = input.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
+  const analysis = dedupeActive(input.criteria) ? dedupeRecords(input.records) : input.records
   const heatmapImages: Array<Uint8Array | undefined> = []
-  for (const group of groupBySourceFile(input.records)) {
+  for (const group of groupBySourceFile(analysis)) {
     const heatmap = buildHeatmap(group.records, tz)
     heatmapImages.push(heatmap.total > 0 ? await heatmapPng(heatmap) : undefined)
   }

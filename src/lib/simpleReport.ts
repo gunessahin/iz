@@ -26,8 +26,11 @@ import { summarize, type Summary } from './analyze'
 import {
   NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
+  MAX_TOP_COUNT,
+  LONGEST_TOP_COUNT,
   allCounterpartRows,
   bulguCounts,
+  longestVoiceRecords,
   nightRowsExcludingBusiest,
   dedupeActive,
   fmtHour,
@@ -40,7 +43,7 @@ import { groupBySourceFile, groupLine, operatorOverridesByHat } from './group'
 import { formatMsisdn, operatorOf } from './operator'
 import { dedupeRecords, duplicateGroups } from './importCheck'
 import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapData } from './heatmap'
-import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, possessiveSuffix } from './util'
+import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime, possessiveSuffix } from './util'
 
 
 
@@ -203,8 +206,7 @@ function heatmapParagraph(heat: HeatmapData, criteria: ReportCriteria, summary: 
 function counterpartParagraph(
   rows: CounterpartRow[],
   allRows: CounterpartRow[],
-  summary: Summary,
-  criteria: ReportCriteria
+  summary: Summary
 ): string {
   const label = hatLabel(summary)
   const subject = label ? `${label} üzerinden` : 'İncelenen kayıtlar üzerinden'
@@ -530,6 +532,33 @@ export function table(
   })
 }
 
+/** Sağa dayalı imza bloğu: tarih, ad soyad ve unvan. */
+export function signatureParagraphs(
+  profile: ExpertProfile,
+  reportDate: string,
+  before = 360,
+  size = BODY_SIZE
+): Paragraph[] {
+  const lines: Paragraph[] = [
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { before, after: 60 },
+      children: [new TextRun({ text: reportDate, size, color: TEXT_COLOR })]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { after: 20 },
+      children: [new TextRun({ text: profile.fullName || '—', bold: true, size, color: TEXT_COLOR })]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { after: 20 },
+      children: [new TextRun({ text: profile.title || '—', size, color: TEXT_COLOR })]
+    })
+  ]
+  return lines
+}
+
 export async function generateSimpleReportDocx(input: SimpleReportInput): Promise<Blob> {
   const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages, operators } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
@@ -537,8 +566,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const analysis = dedupeActive(criteria) && duplicates.length ? dedupeRecords(records) : records
   const summary = summarize(analysis)
   const groups = groupBySourceFile(analysis)
-  const singleLine = groups.length === 1 ? groupLine(groups[0], operators?.[groups[0].name]) : ''
-  const lineLabel = singleLine && singleLine !== '—' ? singleLine : ''
 
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
@@ -553,14 +580,16 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     return [
       group.name,
       number,
-      operators?.[group.name] || (main ? operatorOf(main[0]) : '—'),
+      operators?.[group.id] || operators?.[group.name] || (main ? operatorOf(main[0]) : '—'),
       fmtNumber(group.records.length),
       fileSummary.first ? fmtDate(fileSummary.first, tz) : '—',
       fileSummary.last ? fmtDate(fileSummary.last, tz) : '—'
     ]
   })
   for (const item of evidence) {
-    if (!groups.some((group) => group.name === item.name)) fileRows.push([item.name, '—', '—', '0', '—', '—'])
+    if (!groups.some((group) => group.id === item.id || (group.id === group.name && group.name === item.name))) {
+      fileRows.push([item.name, '—', '—', '0', '—', '—'])
+    }
   }
 
   const children: Array<Paragraph | Table> = [
@@ -618,13 +647,20 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       { pad: 90, numbered: true, flex: 1 }
     )
   )
-  if (groups.length > 1) {
+  const hashedEvidence = evidence.filter((item) => item.sha256)
+  if (hashedEvidence.length) {
+    children.push(note('Ham dosyaların SHA-256 özeti:'))
+    for (const item of hashedEvidence) {
+      children.push(note(`${item.name}: ${item.sha256}`))
+    }
+  }
+  if (fileRows.length > 1) {
     children.push(
       new Paragraph({
         spacing: { before: 60, after: 120, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
         children: [
           new TextRun({
-            text: `Bu rapor, aynı davaya ait ${fmtNumber(groups.length)} kaynak dosyayı birlikte kapsar.`,
+            text: `Bu rapor, aynı davaya ait ${fmtNumber(fileRows.length)} kaynak dosyayı birlikte kapsar.`,
             size: NOTE_SIZE,
             color: TEXT_COLOR
           })
@@ -633,7 +669,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     )
   }
 
-  const multiFile = groups.length > 1
+  const multiFile = fileRows.length > 1
 
   children.push(
     h('Bulgular', true),
@@ -689,13 +725,18 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const total = fmtNumber(originalRecords.length)
     const duplicateRecordsOfFile = duplicateGroupsOfFile.flatMap((item) => item.records)
     const duplicateGroupRows = duplicateRecordsOfFile.length
-    const smsDuplicateRows = duplicateRecordsOfFile.filter((record) => record.type === 'SMS').length
-    const duplicateBreakdown =
-      smsDuplicateRows === 0
-        ? ''
-        : ` Bu satırların ${fmtNumber(smsDuplicateRows)} tanesi SMS, ${fmtNumber(
-            duplicateGroupRows - smsDuplicateRows
-          )} tanesi arama kaydıdır.`
+    const duplicateKinds = [
+      ['SMS', duplicateRecordsOfFile.filter((record) => record.type === 'SMS').length],
+      ['arama', duplicateRecordsOfFile.filter((record) => record.type === 'VOICE').length],
+      ['veri', duplicateRecordsOfFile.filter((record) => record.type === 'DATA').length],
+      ['diğer', duplicateRecordsOfFile.filter((record) => record.type === 'OTHER').length]
+    ] as const
+    const duplicateBreakdown = duplicateKinds.some(([, count]) => count > 0)
+      ? ` Bu satırların ${duplicateKinds
+          .filter(([, count]) => count > 0)
+          .map(([label, count]) => `${fmtNumber(count)} tanesi ${label}`)
+          .join(', ')} kaydıdır.`
+      : ''
     const listLine =
       'Mükerrer satırların tamamı, dosya numarası, telefon numarası ve dosyadaki satır numarasıyla birlikte ' +
       'raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
@@ -723,12 +764,13 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     blocks.push(
       p(intro, { indent: true }),
       table(
-        ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
+        ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Diğer', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [[
           fmtNumber(counts.total),
           fmtNumber(counts.voice),
           fmtNumber(counts.sms),
           fmtNumber(counts.data),
+          fmtNumber(counts.other),
           `${fmtNumber(counts.nightVoice)} / ${fmtNumber(counts.nightSms)}`,
           fmtNumber(counts.long)
         ]],
@@ -737,7 +779,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       p(
         `Gece: ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} arası arama / SMS adedi · ` +
         `Uzun: süre > ${fmtNumber(criteria.longCallSec)} sn (yalnızca aramalar)` +
-        (counts.data > 0 ? ' · Veri: veri oturumu sayısı.' : '.'),
+        (counts.data > 0 ? ' · Veri: veri oturumu sayısı.' : '.') +
+        (counts.other > 0 ? ' · Diğer: sınıflandırılamayan kayıtlar.' : '.'),
         { italic: true }
       )
     )
@@ -785,7 +828,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [new TextRun({ text: 'En çok görüşülen numaralar', bold: true, size: 20, color: '000000' })]
         }),
-        proseParagraph(counterpartParagraph(counterpartRows, allCounterpartRows(fileRecords, criteria, tz), fileSummary, criteria)),
+        proseParagraph(counterpartParagraph(counterpartRows, allCounterpartRows(fileRecords, criteria, tz), fileSummary)),
         counterpartTable(counterpartRows),
         note(
           `En çok görüşülen ${fmtNumber(counterpartRows.length)} numara gösterilmiştir. ` +
@@ -819,13 +862,42 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       )
     }
 
+    const longestRows = longestVoiceRecords(fileRecords)
+    if (longestRows.length) {
+      blocks.push(
+        new Paragraph({
+          spacing: { before: 200, after: 60 },
+          children: [
+            new TextRun({
+              text: `En uzun ${fmtNumber(LONGEST_TOP_COUNT)} görüşme`,
+              bold: true,
+              size: 20,
+              color: '000000'
+            })
+          ]
+        }),
+        table(
+          ['Numara', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı'],
+          longestRows.map((record) => [
+            formatMsisdn(record.counterpart || '—'),
+            fmtDate(record.start, tz),
+            fmtTime(record.start, tz),
+            fmtNumber(record.durationSec),
+            fmtRange(record.start, record.durationSec, tz)
+          ]),
+          { numbered: true }
+        ),
+        note('Yalnızca sesli görüşmeler; süresi en uzun olanlar ilk sırada gösterilmiştir.')
+      )
+    }
+
     return blocks
   }
 
-  const originalByName = new Map(groupBySourceFile(records).map((group) => [group.name, group.records]))
+  const originalById = new Map(groupBySourceFile(records).map((group) => [group.id, group.records]))
 
   groups.forEach((group, index) => {
-    const title = `${index + 1}— ${groupLine(group, operators?.[group.name])}`
+    const title = `${index + 1}— ${groupLine(group, operators?.[group.id] || operators?.[group.name])}`
     children.push(
       new Paragraph({
         pageBreakBefore: index > 0,
@@ -834,14 +906,14 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       })
     )
     if (multiFile) children.push(p(`Kaynak dosya: ${group.name}`, { italic: true }))
-    children.push(...fileBlocks(group.records, heatmapImages?.[index], originalByName.get(group.name)))
+    children.push(...fileBlocks(group.records, heatmapImages?.[index], originalById.get(group.id)))
   })
 
   const nightHours = `${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}`
   const nightExtraHats = groups.filter(
     (group) => nightRowsExcludingBusiest(group.records, criteria, tz).length > 0
   ).length
-  const topCount = fmtNumber(NIGHT_EXCLUDE_TOP)
+  const topCount = fmtNumber(Math.max(1, Math.min(MAX_TOP_COUNT, criteria.topCount || 1)))
   const hatPhrase = hatListPhrase(summary, operatorOverridesByHat(groups, operators))
   const steps: string[] = []
   if (heatmapImages?.some(Boolean)) {
@@ -855,9 +927,14 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         `sayıları incelenmiş; gece saatlerindeki (${nightHours}) görüşmeler${longClause} tespit edilmiştir`
     )
   }
+  if (summary.voice > 0) {
+    steps.push(
+      `Süresi en uzun ${fmtNumber(LONGEST_TOP_COUNT)} sesli görüşme belirlenmiştir`
+    )
+  }
   if (nightExtraHats > 0) {
     steps.push(
-      `En çok görüşülen ilk ${topCount} numara dışında gece saatlerinde görüşülen numaralar incelenerek en fazla ` +
+      `En çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara dışında gece saatlerinde görüşülen numaralar incelenerek en fazla ` +
         `gece görüşmesi yapılan ilk ${fmtNumber(NIGHT_TOP_COUNT)} numara belirlenmiştir`
     )
   }
@@ -869,7 +946,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         : 'sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır. ') +
       'Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
     : ''
-  const annexItems = ['Her hat için en çok görüşülen ilk 5 numaraya ait ayrıntılı görüşme dökümleri']
+  const annexItems = [`Her hat için en çok görüşülen ilk ${topCount} numaraya ait ayrıntılı görüşme dökümleri`]
   if (hasDuplicates) {
     annexItems.push(
       'Mükerrer kayıtların dosya, telefon numarası ve dosyadaki satır numarasıyla gösterildiği Mükerrer Kayıtlar Listesi'
@@ -877,7 +954,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   }
   if (nightExtraHats > 0) {
     annexItems.push(
-      `En çok görüşülen ilk ${topCount} numara dışında gece saatlerinde görüşülen numaralara ait ayrıntılı görüşme dökümleri`
+      `En çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara dışında gece saatlerinde görüşülen numaralara ait ayrıntılı görüşme dökümleri`
     )
   }
 
@@ -900,21 +977,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         `${closingSentence(caseInfo.court)}.`,
       { indent: true }
     ),
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { before: 360, after: 60 },
-      children: [new TextRun({ text: reportDate, size: BODY_SIZE, color: TEXT_COLOR })]
-    }),
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { after: 20 },
-      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: BODY_SIZE, color: TEXT_COLOR })]
-    }),
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { after: 20 },
-      children: [new TextRun({ text: profile.title || '—', size: BODY_SIZE, color: TEXT_COLOR })]
-    }),
+    ...signatureParagraphs(profile, reportDate),
     new Paragraph({
       alignment: AlignmentType.LEFT,
       spacing: { before: 360, after: 20 },

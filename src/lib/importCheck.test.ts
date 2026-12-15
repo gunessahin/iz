@@ -86,10 +86,26 @@ describe('controlRows', () => {
     expect(rows.summary).toEqual([['hat.pdf', '2', '2', '1']])
     expect(rows.hats).toHaveLength(1)
     expect(rows.hats[0].rows).toHaveLength(2)
-    expect(rows.hats[0].rows[0][1]).toBe('2')
-    expect(rows.hats[0].rows[0][0]).toBe('Tekrar 1')
-    expect(rows.hats[0].rows.map((row) => row[2])).toEqual(['7', '8'])
+    expect(rows.hats[0].rows[0][0]).toBe('1')
+    expect(rows.hats[0].rows[0][1]).toBe('Tekrar 1')
+    expect(rows.hats[0].rows[0][2]).toBe('2')
+    expect(rows.hats[0].rows.map((row) => row[3])).toEqual(['7', '8'])
     expect(rows.hats[0].groups).toBe(1)
-    expect(rows.skipped).toEqual([['hat.pdf', '5', 'Tarih çözümlenemedi.', '14 · 5393836389']])
+    expect(rows.skipped).toEqual([['1', 'hat.pdf', '5', 'Tarih çözümlenemedi.', '14 · 5393836389']])
+  })
+
+  it('aynı adlı iki dosyayı kimliklerine göre ayırır', () => {
+    const second: EvidenceMeta = { ...evidence, id: 'e2' }
+    const rows = controlRows(
+      [
+        rec({ id: 'a', evidenceId: 'e1', sourceFile: 'hat.pdf' }),
+        rec({ id: 'b', evidenceId: 'e2', sourceFile: 'hat.pdf' }),
+        rec({ id: 'c', evidenceId: 'e2', sourceFile: 'hat.pdf' })
+      ],
+      [evidence, second],
+      { timeZone: 'Europe/Istanbul' }
+    )
+
+    expect(rows.summary.map((row) => row[2])).toEqual(['1', '2'])
   })
 })

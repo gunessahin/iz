@@ -266,7 +266,9 @@ export function normalizeTable(table: ParsedTable, mapping: ImportMapping, opts:
       ip: valueOf(row, table.headers, mapping.ip),
       port: valueOf(row, table.headers, mapping.port),
       roaming: false,
-      sourceRow: i + 2
+      sourceRow: i + 2,
+      sourceFile: opts.sourceLabel,
+      evidenceId: opts.evidenceId
     })
   })
   if (skipped) issues.unshift(`${skipped} satır çözümlenemediği için atlandı.`)

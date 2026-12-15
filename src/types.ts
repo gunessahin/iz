@@ -1,3 +1,5 @@
+import type { ReportCriteria } from './lib/criteria'
+
 export type Direction = 'MO' | 'MT' | 'SMS-MO' | 'SMS-MT' | 'DATA' | 'UNKNOWN'
 export type RecordType = 'VOICE' | 'SMS' | 'DATA' | 'OTHER'
 
@@ -20,37 +22,10 @@ export interface CommunicationRecord {
   roaming: boolean
   sourceRow: number
   sourceFile?: string
+  /** Kaydın geldiği dosyanın benzersiz kimliği; aynı adlı dosyaları ayırır. */
+  evidenceId?: string
   /** Dosyadaki ham "Tip" kodu (ör. 14, 26). */
   tipCode?: string
-}
-
-export interface CellSite {
-  cgi: string
-  mcc: string
-  mnc: string
-  lac: string
-  cid: string
-  lat: number
-  lon: number
-  azimuth?: number
-  name?: string
-}
-
-export interface CgnatRecord {
-  id: string
-  at: string
-  publicIp: string
-  port: string
-  privateIp: string
-  subscriber: string
-}
-
-export interface CgnatMatch {
-  recordId: string
-  cgnatId: string
-  deltaSec: number
-  privateIp: string
-  subscriber: string
 }
 
 export interface ExpertProfile {
@@ -96,6 +71,8 @@ export interface EvidenceMeta {
   textRows?: number
   /** PDF'ten okunan ham metin (sayfa işaretli); yeniden yüklemede de indirilebilir. */
   rawText?: string
+  /** Metin OCR ile okunduysa true. */
+  usedOcr?: boolean
 }
 
 export interface ParsedTable {
@@ -113,6 +90,10 @@ export interface ParsedTable {
   textRows?: number
   /** İki satıra bölünmüş kayıtların birleştirilme sayısı. */
   mergedRows?: number
+  /** Birleştirilen çalışma sayfaları (CSV'de tek kaynak). */
+  sheetNames?: string[]
+  /** Metin OCR ile okunduysa true. */
+  usedOcr?: boolean
 }
 
 export interface ImportMapping {
@@ -134,6 +115,28 @@ export interface ImportMapping {
 export interface ImportOptions {
   timezone: 'UTC' | 'UTC+3'
   sourceLabel: string
+  /** Dosyanın benzersiz kimliği; aynı adlı dosyaları ayırır. */
+  evidenceId?: string
+}
+
+export interface CellSite {
+  cgi: string
+  mcc: string
+  mnc: string
+  lac: string
+  cid: string
+  lat: number
+  lon: number
+  azimuth?: number
+  name?: string
+}
+
+export interface ReportPreset {
+  id: string
+  name: string
+  criteria: ReportCriteria
+  createdAt: string
+  updatedAt: string
 }
 
 export interface PageStat {
@@ -166,33 +169,6 @@ export interface ImportResult {
   skippedRows: SkippedRow[]
 }
 
-export type ReportTemplate = 'ceza' | 'hukuk' | 'idare' | 'icra' | 'mutalaa'
-
-export interface ReportCustomSection {
-  id: string
-  title: string
-  body: string
-}
-
-export interface ReportPreset {
-  id: string
-  name: string
-  template: ReportTemplate
-  sections: ReportCustomSection[]
-  createdAt: string
-  updatedAt: string
-}
-
-export interface TransferProjectEntry {
-  name: string
-  snapshot: ProjectSnapshot
-}
-
-export interface TransferPayload {
-  projects: TransferProjectEntry[]
-  presets: ReportPreset[]
-}
-
 export interface AuditEntry {
   seq: number
   at: string
@@ -208,10 +184,11 @@ export interface ProjectSnapshot {
   profile: ExpertProfile
   caseInfo: CaseInfo
   records: CommunicationRecord[]
-  cells: CellSite[]
-  cgnat: CgnatRecord[]
-  customSections: ReportCustomSection[]
   evidence: EvidenceMeta[]
   audit: AuditEntry[]
+  /** Projeyle birlikte saklanan kaynak saat dilimi. */
+  timezone?: 'UTC' | 'UTC+3'
+  /** Projeyle birlikte saklanan rapor ölçütleri. */
+  criteria?: ReportCriteria
   savedAt: string
 }

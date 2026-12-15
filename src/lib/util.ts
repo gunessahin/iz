@@ -6,12 +6,22 @@ export async function sha256Hex(input: ArrayBuffer | string): Promise<string> {
     .join('')
 }
 
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+function formatter(timeZone: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${timeZone}|${JSON.stringify(options)}`
+  const known = formatters.get(key)
+  if (known) return known
+  const created = new Intl.DateTimeFormat('tr-TR', { timeZone, ...options })
+  formatters.set(key, created)
+  return created
+}
+
 export function fmtDateTime(iso: string, timeZone = 'Europe/Istanbul'): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat('tr-TR', {
-    timeZone,
+  return formatter(timeZone, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -25,24 +35,14 @@ export function fmtDate(iso: string, timeZone = 'Europe/Istanbul'): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat('tr-TR', {
-    timeZone,
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric'
-  }).format(d)
+  return formatter(timeZone, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
 }
 
 export function fmtTime(iso: string, timeZone = 'Europe/Istanbul'): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat('tr-TR', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  }).format(d)
+  return formatter(timeZone, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(d)
 }
 
 export function fmtRange(iso: string, durationSec: number, timeZone = 'Europe/Istanbul'): string {
@@ -53,8 +53,10 @@ export function fmtRange(iso: string, durationSec: number, timeZone = 'Europe/Is
   return `${start} – ${sameDay ? fmtTime(endIso, timeZone) : fmtDateTime(endIso, timeZone)}`
 }
 
+const numberFormatter = new Intl.NumberFormat('tr-TR')
+
 export function fmtNumber(n: number): string {
-  return new Intl.NumberFormat('tr-TR').format(n)
+  return numberFormatter.format(n)
 }
 
 export function fmtDuration(sec: number): string {
@@ -273,13 +275,47 @@ export function parseRecordType(direction: string, rawType: string): RecordType 
   const t = normalizeHeader(rawType)
   if (d.startsWith('sms') || t.includes('sms') || t.includes('mesaj')) return 'SMS'
   if (d === 'data' || t.includes('veri') || t.includes('data') || t.includes('gprs') || t.includes('internet')) return 'DATA'
-  if (t.includes('ses') || t.includes('arama') || t.includes('voice') || d === 'mo' || d === 'mt') return 'VOICE'
+  if (
+    t.includes('ses') || t.includes('arama') || t.includes('voice') ||
+    d === 'mo' || d === 'mt' || d.includes('gelen') || d.includes('giden')
+  ) return 'VOICE'
   return 'OTHER'
 }
 
 const MONTHS: Record<string, number> = {
   ocak: 1, subat: 2, mart: 3, nisan: 4, mayis: 5, haziran: 6,
   temmuz: 7, agustos: 8, eylul: 9, ekim: 10, kasim: 11, aralik: 12
+}
+
+/** Yerel duvar saatini, verilen saat diliminin o günkü UTC karşılığına çevirir. */
+function zonedTimeToUtc(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  timeZone: string
+): number {
+  const guess = Date.UTC(year, month - 1, day, hour, minute, second)
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+  })
+  const offsetAt = (value: number): number => {
+    const parts = formatter.formatToParts(new Date(value))
+    const get = (type: string) => Number(parts.find((part) => part.type === type)?.value || 0)
+    return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) - value
+  }
+  let utc = guess - offsetAt(guess)
+  utc = guess - offsetAt(utc)
+  return utc
 }
 
 export function parseDateTime(
@@ -337,8 +373,9 @@ export function parseDateTime(
     return { iso: '', error: `Geçersiz tarih/saat: "${dRaw} ${tRaw}"` }
   }
 
-  const offsetHours = timezone === 'UTC+3' ? 3 : 0
-  const utcMs = Date.UTC(y, mo - 1, da, hh - offsetHours, mi, ss)
+  const utcMs = timezone === 'UTC+3'
+    ? zonedTimeToUtc(y, mo, da, hh, mi, ss, 'Europe/Istanbul')
+    : Date.UTC(y, mo - 1, da, hh, mi, ss)
   return { iso: new Date(utcMs).toISOString() }
 }
 
@@ -351,12 +388,6 @@ export function downloadBlob(blob: Blob, filename: string): void {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
-}
-
-export function csvEscape(v: string): string {
-  const s = String(v ?? '')
-  if (/[;"\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"'
-  return s
 }
 
 export function newId(): string {

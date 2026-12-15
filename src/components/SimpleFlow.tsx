@@ -27,7 +27,7 @@ interface Props {
   setCriteria: (criteria: ReportCriteria) => void
   operators: Record<string, string>
   onImport: (records: CommunicationRecord[], meta: EvidenceMeta) => Promise<void> | void
-  onRemoveEvidence: (name: string) => Promise<void> | void
+  onRemoveEvidence: (evidenceId: string) => Promise<void> | void
   onOpenFindings: () => void
 }
 
@@ -67,11 +67,11 @@ export function SimpleFlow(props: Props) {
   const [coverError, setCoverError] = useState('')
 
   const countByFile = props.records.reduce<Record<string, number>>((totals, record) => {
-    const name = record.sourceFile || 'Dosya'
-    totals[name] = (totals[name] || 0) + 1
+    const key = record.evidenceId || record.sourceFile || 'Dosya'
+    totals[key] = (totals[key] || 0) + 1
     return totals
   }, {})
-  const profileOk = Boolean(props.profile.fullName.trim() && props.profile.sicilNo.trim())
+  const profileOk = Boolean(props.profile.fullName.trim())
   const ready = profileOk && props.records.length > 0
 
   async function processFile(file: File, pass?: string) {
@@ -93,7 +93,8 @@ export function SimpleFlow(props: Props) {
           ...parsed,
           rawText: extracted.rawText,
           pageStats: extracted.pageStats,
-          textRows: extracted.pageStats.reduce((sum, page) => sum + page.dataLines, 0)
+          textRows: extracted.pageStats.reduce((sum, page) => sum + page.dataLines, 0),
+          usedOcr: extracted.usedOcr
         }
       } else if (file.type.startsWith('image/')) {
         setStatus('Görsel okunuyor…')
@@ -104,16 +105,19 @@ export function SimpleFlow(props: Props) {
           ...parsed,
           rawText: extracted.rawText,
           pageStats: extracted.pageStats,
-          textRows: extracted.pageStats.reduce((sum, page) => sum + page.dataLines, 0)
+          textRows: extracted.pageStats.reduce((sum, page) => sum + page.dataLines, 0),
+          usedOcr: true
         }
       } else {
         setStatus('Dosya okunuyor…')
         table = await parseFile(file, pass)
       }
 
+      const evidenceId = newId()
       const result = normalizeTable(table, autoMap(table.headers), {
         timezone: props.timezone,
-        sourceLabel: file.name
+        sourceLabel: file.name,
+        evidenceId
       })
       if (!result.records.length) {
         throw new Error(result.issues[0] || 'Dosyadan kayıt çıkarılamadı. Dosyayı kontrol edin.')
@@ -121,7 +125,7 @@ export function SimpleFlow(props: Props) {
 
       const sha256 = await sha256Hex(await file.arrayBuffer())
       const meta: EvidenceMeta = {
-        id: newId(),
+        id: evidenceId,
         name: file.name,
         size: file.size,
         sha256,
@@ -132,7 +136,8 @@ export function SimpleFlow(props: Props) {
         skippedRows: result.skippedRows,
         pageStats: table.pageStats,
         textRows: table.textRows,
-        rawText: table.rawText
+        rawText: table.rawText,
+        usedOcr: table.usedOcr
       }
       await props.onImport(result.records, meta)
       const warnings: string[] = []
@@ -150,6 +155,9 @@ export function SimpleFlow(props: Props) {
         warnings.push(
           `${fmtNumber(table.mergedRows)} kayıt iki satıra bölünmüştü (tarih ve numaralar ayrı satırlarda); birleştirildi.`
         )
+      }
+      if (table.usedOcr) {
+        warnings.push('Metin OCR ile okundu; doğruluk taranmış belgenin kalitesine bağlıdır.')
       }
       if (textRows !== undefined && textRows > table.rows.length) {
         warnings.push(
@@ -629,9 +637,9 @@ export function SimpleFlow(props: Props) {
             Bulguları gör
           </button>
           <Badge kind={props.records.length ? 'ok' : 'warn'}>{fmtNumber(props.records.length)} kayıt</Badge>
-          <Badge kind={profileOk ? 'ok' : 'warn'}>{profileOk ? 'Bilgiler tamam' : 'Ad soyad ve sicil gerekli'}</Badge>
+          <Badge kind={profileOk ? 'ok' : 'warn'}>{profileOk ? 'Bilgiler tamam' : 'Ad soyad gerekli'}</Badge>
         </div>
-        {!ready && <p className="small" style={{ marginTop: 8 }}>Rapor için ad soyad, sicil ve en az bir dosya gerekir.</p>}
+        {!ready && <p className="small" style={{ marginTop: 8 }}>Rapor için ad soyad ve en az bir dosya gerekir.</p>}
         {reportError && <div style={{ marginTop: 10 }}><Notice kind="danger">{reportError}</Notice></div>}
         {reportDone && <div style={{ marginTop: 10 }}><Notice kind="info">{reportDone}</Notice></div>}
         {detailError && <div style={{ marginTop: 10 }}><Notice kind="danger">{detailError}</Notice></div>}
@@ -649,14 +657,14 @@ export function SimpleFlow(props: Props) {
               <div key={item.id} className="row" style={{ alignItems: 'center' }}>
                 <Badge>{item.kind}</Badge>
                 <span style={{ flex: 1 }}>{item.name}</span>
-                <span className="small">{fmtNumber(countByFile[item.name] || 0)} kayıt</span>
+                <span className="small">{fmtNumber(countByFile[item.id] || countByFile[item.name] || 0)} kayıt</span>
                 <span className="small">{fmtDateTime(item.importedAt)}</span>
                 <span className="small" title={item.sha256}>{item.sha256.slice(0, 12)}…</span>
                 <button
                   className="btn btn-ghost btn-sm"
                   onClick={() => {
                     const ok = window.confirm(`${item.name} dosyası ve bu dosyadan gelen kayıtlar silinsin mi?`)
-                    if (ok) void props.onRemoveEvidence(item.name)
+                    if (ok) void props.onRemoveEvidence(item.id)
                   }}
                 >
                   Kaldır

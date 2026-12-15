@@ -91,6 +91,14 @@ describe('generateCoverLetterDocx', () => {
     expect(xml).toMatch(/<w:b\/>[^]{0,120}Örnek Bilirkişi/)
   })
 
+  it('savcılık adlarında ünlü uyumuna göre yönelme eki kullanır', async () => {
+    const text = await docText(
+      await generateCoverLetterDocx({ profile, caseInfo: { ...caseInfo, court: 'Ankara Cumhuriyet Başsavcılığı' } })
+    )
+
+    expect(text).toContain("ANKARA CUMHURİYET BAŞSAVCILIĞI'NA")
+  })
+
   it('mahkeme adı boşsa sayın hâkimliğe diye başlar', async () => {
     const text = await docText(await generateCoverLetterDocx({ profile, caseInfo: { ...caseInfo, court: '' } }))
 

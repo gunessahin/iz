@@ -84,7 +84,9 @@ describe('Findings', () => {
 
     const row = screen.getByRole('columnheader', { name: 'Uzun (> 100 sn)' }).closest('table')!
       .querySelectorAll('tbody tr')[0]
-    expect([...row.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual(['1', '3', '3', '0', '0', '1', '1'])
+    expect([...row.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual([
+      '1', '3', '3', '0', '0', '0', '1 / 0', '1'
+    ])
   })
 
   it('dosya sekmesi değişince o hattın kayıtlarını gösterir', () => {

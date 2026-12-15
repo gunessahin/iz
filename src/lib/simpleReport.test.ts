@@ -504,8 +504,9 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(rows[headerIndex + 2]).toEqual(['2', 'b.xlsx', '0532 111 22 33', 'Turkcell', '1', '02.12.2026', '02.12.2026'])
 
     const text = await docText(blob)
-    expect(text).not.toContain('abc123')
-    expect(text).not.toContain('SHA-256')
+    expect(text).toContain('Ham dosyaların SHA-256 özeti')
+    expect(text).toContain('a.xlsx: abc123')
+    expect(text).toContain('b.xlsx: def456')
     expect(text).toContain('Bu rapor, aynı davaya ait 2 kaynak dosyayı birlikte kapsar.')
     const xml = await docPart(blob, 'word/document.xml')
     expect(xml).toMatch(/<w:sz w:val="16"\/>[^]{0,200}Bu rapor, aynı davaya ait 2 kaynak dosyayı birlikte kapsar\./)
@@ -595,8 +596,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const header = rows[headerIndex]
     const row = rows[headerIndex + 1]
 
-    expect(header).toEqual(['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', 'Uzun (> 100 sn)'])
-    expect(row).toEqual(['1', '4', '2', '1', '1', '1 / 0', '1'])
+    expect(header).toEqual(['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Diğer', 'Gece (Arama / SMS)', 'Uzun (> 100 sn)'])
+    expect(row).toEqual(['1', '4', '2', '1', '1', '0', '1 / 0', '1'])
   })
 
   it('her dosya için ayrı bölüm ve ayrı ısı haritası üretir', async () => {
@@ -639,8 +640,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const rows = await docRows(blob)
     const counts = rows.filter((cells) => cells[1] === 'Toplam kayıt').map((cells) => rows[rows.indexOf(cells) + 1])
     expect(counts).toEqual([
-      ['1', '2', '2', '0', '0', '0 / 0', '1'],
-      ['1', '2', '1', '1', '0', '1 / 1', '1']
+      ['1', '2', '2', '0', '0', '0', '0 / 0', '1'],
+      ['1', '2', '1', '1', '0', '0', '1 / 1', '1']
     ])
 
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
@@ -721,7 +722,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const start = text.indexOf('Gece iletişimi (ilk 5 numara hariç)')
     expect(start).toBeGreaterThan(-1)
 
-    const night = text.slice(start, text.indexOf('SONUÇ'))
+    const longestStart = text.indexOf('En uzun', start)
+    const night = text.slice(start, longestStart > start ? longestStart : text.indexOf('SONUÇ'))
     expect(night.indexOf('0555 000 00 02')).toBeLessThan(night.indexOf('0555 000 00 03'))
     expect(night).not.toContain('0555 000 00 00')
     expect(night).not.toContain('0555 000 00 10')

@@ -119,6 +119,8 @@ export function App() {
     setOperators(snap.operators || {})
     setEvidence(snap.evidence || [])
     setAudit(snap.audit || [])
+    if (snap.timezone) setTimezone(snap.timezone)
+    if (snap.criteria) setCriteria({ ...DEFAULT_CRITERIA, ...snap.criteria })
     setLastSaved(snap.savedAt || '')
   }, [])
 
@@ -175,16 +177,15 @@ export function App() {
       profile,
       caseInfo,
       records,
-      cells: [],
-      cgnat: [],
-      customSections: [],
       evidence,
       audit,
+      timezone,
+      criteria,
       savedAt: new Date().toISOString()
     }
     await saveProject(projectId, projectName, snap)
     setLastSaved(snap.savedAt)
-  }, [projectId, projectName, profile, caseInfo, records, evidence, audit, operators])
+  }, [projectId, projectName, profile, caseInfo, records, evidence, audit, operators, timezone, criteria])
 
   useEffect(() => {
     if (!loaded) return
@@ -192,12 +193,29 @@ export function App() {
     return () => clearTimeout(timer)
   }, [loaded, saveNow])
 
-  const handleRemoveEvidence = useCallback(async (name: string) => {
-    setRecords((prev) => prev.filter((record) => record.sourceFile !== name))
-    setEvidence((prev) => prev.filter((item) => item.name !== name))
-    const next = await appendAudit(audit, 'Dosya kaldırma', name)
+  const handleRemoveEvidence = useCallback(async (evidenceId: string) => {
+    const removed = evidence.find((item) => item.id === evidenceId)
+    setRecords((prev) =>
+      prev.filter(
+        (record) =>
+          record.evidenceId !== evidenceId &&
+          !(
+            !record.evidenceId &&
+            (record.sourceFile === evidenceId || (removed?.name && record.sourceFile === removed.name))
+          )
+      )
+    )
+    setEvidence((prev) => prev.filter((item) => item.id !== evidenceId))
+    setOperators((prev) => {
+      const next = { ...prev }
+      delete next[evidenceId]
+      const nameStillUsed = evidence.some((item) => item.id !== evidenceId && item.name === removed?.name)
+      if (removed?.name && !nameStillUsed) delete next[removed.name]
+      return next
+    })
+    const next = await appendAudit(audit, 'Dosya kaldırma', removed?.name || evidenceId)
     setAudit(next)
-  }, [audit])
+  }, [audit, evidence])
 
   const handleImport = useCallback(async (newRecords: CommunicationRecord[], meta: EvidenceMeta) => {
     setRecords((prev) => [...prev, ...newRecords.map((record) => ({ ...record, sourceFile: meta.name }))])

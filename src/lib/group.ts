@@ -2,6 +2,8 @@ import type { CommunicationRecord } from '../types'
 import { formatMsisdn, operatorOf } from './operator'
 
 export interface FileGroup {
+  /** Dosyanın benzersiz kimliği; eski kayıtlarda dosya adına düşer. */
+  id: string
   name: string
   records: CommunicationRecord[]
 }
@@ -29,7 +31,7 @@ export function operatorOverridesByHat(
 ): Record<string, string> {
   const map: Record<string, string> = {}
   for (const group of groups) {
-    const chosen = operators?.[group.name]
+    const chosen = operators?.[group.id] || operators?.[group.name]
     if (!chosen) continue
     const counts = new Map<string, number>()
     for (const record of group.records) {
@@ -54,6 +56,7 @@ export function duplicateRecordCount(records: CommunicationRecord[]): number {
   let extra = 0
   for (const record of records) {
     const key = [
+      record.evidenceId || record.sourceFile || '',
       record.msisdn,
       record.counterpart,
       record.direction,
@@ -62,8 +65,14 @@ export function duplicateRecordCount(records: CommunicationRecord[]): number {
       record.durationSec,
       record.cellId,
       record.lac,
+      record.mcc,
+      record.mnc,
       record.imei,
-      record.imsi
+      record.imsi,
+      record.ip,
+      record.port,
+      record.roaming,
+      record.tipCode
     ].join('|')
     if (seen.has(key)) extra += 1
     else seen.add(key)
@@ -96,12 +105,13 @@ export function groupByHat(records: CommunicationRecord[]): HatGroup[] {
 }
 
 export function groupBySourceFile(records: CommunicationRecord[]): FileGroup[] {
-  const groups = new Map<string, CommunicationRecord[]>()
+  const groups = new Map<string, { name: string; records: CommunicationRecord[] }>()
   for (const record of records) {
     const name = record.sourceFile || 'Dosya'
-    const list = groups.get(name)
-    if (list) list.push(record)
-    else groups.set(name, [record])
+    const key = record.evidenceId || name
+    const entry = groups.get(key)
+    if (entry) entry.records.push(record)
+    else groups.set(key, { name, records: [record] })
   }
-  return [...groups.entries()].map(([name, list]) => ({ name, records: list }))
+  return [...groups.entries()].map(([id, entry]) => ({ id, name: entry.name, records: entry.records }))
 }

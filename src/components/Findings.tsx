@@ -5,17 +5,21 @@ import { summarize } from '../lib/analyze'
 import {
   NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
+  LONGEST_TOP_COUNT,
+  MAX_TOP_COUNT,
   allCounterpartRows,
   bulguCounts,
   fmtHour,
   isNightRecord,
+  longestVoiceRecords,
   nightCounterpartRows,
   dedupeActive,
   type CounterpartRow,
   type ReportCriteria
 } from '../lib/criteria'
-import { groupBySourceFile, groupLine } from '../lib/group'
-import { formatMsisdn, operatorOf } from '../lib/operator'
+import { groupBySourceFile, groupHat, groupLine } from '../lib/group'
+import { directionLabel, typeLabel } from '../lib/labels'
+import { formatMsisdn } from '../lib/operator'
 import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
 import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
 import { rawWorkbook } from '../lib/exportRaw'
@@ -29,20 +33,22 @@ import {
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
 
-const TOP_TAB_COUNT = 5
 const ROW_PAGE = 200
 const GROUP_PAGE = 10
 const OPERATORS = ['Turkcell', 'Vodafone', 'Türk Telekom', 'Diğer']
 
-type TabKey = 'records' | 'heat' | 'top' | 'topRecords' | 'night'
+type TabKey = 'records' | 'heat' | 'top' | 'topRecords' | 'night' | 'longest'
 
-const TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'records', label: 'Tüm kayıtlar' },
-  { key: 'heat', label: 'Isı haritası' },
-  { key: 'top', label: `En çok görüşülen ${TOP_TAB_COUNT} numara` },
-  { key: 'topRecords', label: `Bu ${TOP_TAB_COUNT} numaranın görüşmeleri` },
-  { key: 'night', label: 'Gece iletişimi' }
-]
+function tabsFor(topCount: number): Array<{ key: TabKey; label: string }> {
+  return [
+    { key: 'records', label: 'Tüm kayıtlar' },
+    { key: 'heat', label: 'Isı haritası' },
+    { key: 'top', label: `En çok görüşülen ${topCount} numara` },
+    { key: 'topRecords', label: `Bu ${topCount} numaranın görüşmeleri` },
+    { key: 'night', label: 'Gece iletişimi' },
+    { key: 'longest', label: `En uzun ${LONGEST_TOP_COUNT} görüşme` }
+  ]
+}
 
 interface Props {
   profile: ExpertProfile
@@ -55,10 +61,6 @@ interface Props {
   setOperator: (file: string, operator: string) => void
   onBack: () => void
 }
-
-const directionLabel = (record: CommunicationRecord) => (record.direction === 'MT' ? 'Gelen' : 'Giden')
-const typeLabel = (record: CommunicationRecord) =>
-  record.type === 'VOICE' ? 'Arama' : record.type === 'SMS' ? 'SMS' : 'Veri'
 
 function RecordList(props: {
   rows: CommunicationRecord[]
@@ -83,8 +85,8 @@ function RecordList(props: {
             {shown.map((record) => (
               <tr key={record.id}>
                 <td>{fmtDateTime(record.start, tz)}</td>
-                <td>{directionLabel(record)}</td>
-                <td>{typeLabel(record)}</td>
+                <td>{directionLabel(record.direction)}</td>
+                <td>{typeLabel(record.type)}</td>
                 <td>{record.counterpart || '—'}</td>
                 <td>{fmtNumber(record.durationSec)}</td>
               </tr>
@@ -106,12 +108,12 @@ function RecordList(props: {
 
 function detailCells(record: CommunicationRecord, criteria: ReportCriteria, tz: string): ReactNode[] {
   const night = isNightRecord(record, criteria, tz)
-  const long = criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec
+  const long = record.type === 'VOICE' && criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec
   const time = fmtTime(record.start, tz)
 
   return [
     record.counterpart || '—',
-    typeLabel(record),
+    typeLabel(record.type),
     fmtDate(record.start, tz),
     night ? <span className="cell-night">{time}</span> : time,
     long ? <span className="cell-long">{fmtNumber(record.durationSec)}</span> : fmtNumber(record.durationSec),
@@ -193,13 +195,15 @@ export function Findings(props: Props) {
     () => (dedupeActive(props.criteria) ? dedupeRecords(props.records) : props.records),
     [props.records, props.criteria.dedupeDuplicates]
   )
-  const groups = groupBySourceFile(analysisRecords)
+  const groups = useMemo(() => groupBySourceFile(analysisRecords), [analysisRecords])
   const [fileIndex, setFileIndex] = useState(0)
   const [tab, setTab] = useState<TabKey>('records')
   const [reportBusy, setReportBusy] = useState<'report' | 'detail' | 'cover' | null>(null)
   const [reportMessage, setReportMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const [checkMessage, setCheckMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [visible, setVisible] = useState(ROW_PAGE)
   const [groupsVisible, setGroupsVisible] = useState(GROUP_PAGE)
+  const [anonymizedOpen, setAnonymizedOpen] = useState(false)
 
   useEffect(() => {
     setVisible(ROW_PAGE)
@@ -210,13 +214,18 @@ export function Findings(props: Props) {
     if (fileIndex > groups.length - 1) setFileIndex(0)
   }, [fileIndex, groups.length])
 
-  const group = groups[Math.min(fileIndex, Math.max(groups.length - 1, 0))]
-  const summary = summarize(analysisRecords)
+  const group = useMemo(
+    () => groups[Math.min(fileIndex, Math.max(groups.length - 1, 0))],
+    [groups, fileIndex]
+  )
+  const summary = useMemo(() => summarize(analysisRecords), [analysisRecords])
 
   const check = useMemo(() => {
     const duplicates = duplicateGroups(props.records)
     const files = props.evidence.map((item) => {
-      const own = props.records.filter((record) => record.sourceFile === item.name)
+      const own = props.records.filter(
+        (record) => record.evidenceId === item.id || (!record.evidenceId && record.sourceFile === item.name)
+      )
       const declared = item.declaredCount || 0
       const text = item.textRows ?? null
       return {
@@ -226,7 +235,8 @@ export function Findings(props: Props) {
         text,
         declaredGap: declared > (text ?? own.length) ? declared - (text ?? own.length) : 0,
         lost: text !== null && text > own.length ? text - own.length : 0,
-        skipped: item.skippedRows || []
+        skipped: item.skippedRows || [],
+        usedOcr: Boolean(item.usedOcr)
       }
     })
     return {
@@ -235,13 +245,14 @@ export function Findings(props: Props) {
       files,
       skipped: files.reduce((sum, file) => sum + file.skipped.length, 0),
       pages: props.evidence.flatMap((item) => (item.pageStats || []).map((page) => ({ file: item.name, ...page }))),
-      noTime: props.records.filter((record) => record.start.slice(11, 19) === '00:00:00'),
+      noTime: props.records.filter((record) => fmtTime(record.start, tz).startsWith('00:00:00')),
       zeroVoice: props.records.filter((record) => record.type === 'VOICE' && !record.durationSec)
     }
-  }, [props.records, props.evidence])
+  }, [props.records, props.evidence, tz])
 
   const [anonymized, setAnonymized] = useState<Awaited<ReturnType<typeof anonymizedTable>> | null>(null)
   useEffect(() => {
+    if (!anonymizedOpen) return
     let alive = true
     anonymizedTable(props.records, { timeZone: tz })
       .then((table) => alive && setAnonymized(table))
@@ -249,13 +260,16 @@ export function Findings(props: Props) {
     return () => {
       alive = false
     }
-  }, [props.records, tz])
+  }, [anonymizedOpen, props.records, tz])
+
+  const topCount = Math.max(1, Math.min(MAX_TOP_COUNT, props.criteria.topCount || 1))
+  const tabs = useMemo(() => tabsFor(topCount), [topCount])
 
   const data = useMemo(() => {
     if (!group) return null
     const criteria = props.criteria
     const counterparts = allCounterpartRows(group.records, criteria, tz)
-    const topNumbers = counterparts.slice(0, TOP_TAB_COUNT)
+    const topNumbers = counterparts.slice(0, topCount)
     const topSet = new Set(topNumbers.map((row) => row.number))
     const busiest = new Set(counterparts.slice(0, NIGHT_EXCLUDE_TOP).map((row) => row.number))
     const nightNumbers = nightCounterpartRows(group.records, criteria, tz).filter(
@@ -274,9 +288,10 @@ export function Findings(props: Props) {
       nightRecords: group.records
         .filter((record) => nightSet.has(record.counterpart) && isNightRecord(record, criteria, tz))
         .sort(byStart),
+      longestRecords: longestVoiceRecords(group.records),
       records: [...group.records].sort(byStart)
     }
-  }, [group, props.criteria, tz])
+  }, [group, props.criteria, tz, topCount])
 
   if (!props.records.length || !group || !data) {
     return (
@@ -319,12 +334,17 @@ export function Findings(props: Props) {
   }
 
   async function downloadAnonymized() {
-    const blob = await anonymizedWorkbook(props.records, { timeZone: tz })
+    const [blob, preview] = await Promise.all([
+      anonymizedWorkbook(props.records, { timeZone: tz }),
+      anonymizedTable(props.records, { timeZone: tz })
+    ])
+    setAnonymized(preview)
     const stamp = new Date().toISOString().slice(0, 10)
     downloadBlob(blob, `Anonim-Kayitlar-${stamp}.xlsx`)
   }
 
   async function downloadCheck() {
+    setCheckMessage(null)
     try {
       await downloadDuplicateList({
         profile: props.profile,
@@ -334,28 +354,31 @@ export function Findings(props: Props) {
         timezone: props.timezone,
         operators: props.operators
       })
-      setReportMessage({ kind: 'ok', text: 'Mükerrer kayıt listesi indirildi.' })
+      setCheckMessage({ kind: 'ok', text: 'Mükerrer kayıt listesi indirildi.' })
     } catch (e) {
-      setReportMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Mükerrer kayıt listesi üretilemedi.' })
+      setCheckMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Mükerrer kayıt listesi üretilemedi.' })
     }
   }
 
-  function downloadRaw() {
-    const all = props.records.filter((record) => (record.sourceFile || 'Dosya') === group.name)
-    const blob = rawWorkbook(all, { timeZone: tz })
+  async function downloadRaw() {
+    const all = props.records.filter(
+      (record) => record.evidenceId === group.id || (!record.evidenceId && record.sourceFile === group.name)
+    )
+    const blob = await rawWorkbook(all, { timeZone: tz })
     const base = (group.name || 'kayitlar').replace(/\.[^.]+$/, '')
     downloadBlob(blob, `Ham-Veri-${base}.xlsx`)
   }
 
-  const autoOperator = operatorOf(group.records.find((record) => record.msisdn)?.msisdn || '')
-  const chosen = props.operators[group.name] || ''
-  const fileSummary = summarize(group.records)
+  const autoOperator = groupHat(group)?.operator || 'Bilinmiyor'
+  const chosen = props.operators[group.id] || props.operators[group.name] || ''
+  const fileSummary = useMemo(() => (group ? summarize(group.records) : null), [group])
+  const reportReady = Boolean(props.profile.fullName.trim())
 
   return (
     <div className="grid">
       <Notice kind="info">
-        Bu sayfa yalnızca gösterim içindir; rapor indirmek için{' '}
-        <button className="link" onClick={props.onBack}>Başla</button> ekranını kullanın. Saatler{' '}
+        Bu sayfa analiz içindir; raporu buradan da indirebilirsiniz. Eksik bilgi varsa{' '}
+        <button className="link" onClick={props.onBack}>Başla</button> ekranına dönün. Saatler{' '}
         {props.timezone === 'UTC+3' ? 'Türkiye saatine' : 'UTC saatine'} göredir.
       </Notice>
 
@@ -364,25 +387,31 @@ export function Findings(props: Props) {
         hint="Başla ekranındaki bilirkişi, dosya ve ölçüt bilgileriyle aynı rapor üretilir."
         actions={
           <>
-            <button className="btn" disabled={reportBusy !== null} onClick={() => void downloadReport('report')}>
+            <button className="btn" disabled={reportBusy !== null || !reportReady} onClick={() => void downloadReport('report')}>
               {reportBusy === 'report' ? 'Hazırlanıyor…' : 'Raporu indir (DOCX)'}
             </button>
-            <button className="btn" disabled={reportBusy !== null} onClick={() => void downloadReport('detail')}>
+            <button className="btn" disabled={reportBusy !== null || !reportReady} onClick={() => void downloadReport('detail')}>
               {reportBusy === 'detail' ? 'Hazırlanıyor…' : 'Ayrıntılı döküm indir (DOCX)'}
             </button>
-            <button className="btn" disabled={reportBusy !== null} onClick={() => void downloadReport('cover')}>
+            <button className="btn" disabled={reportBusy !== null || !reportReady} onClick={() => void downloadReport('cover')}>
               {reportBusy === 'cover' ? 'Hazırlanıyor…' : 'Üstyazı indir (DOCX)'}
             </button>
           </>
         }
       >
+        {!reportReady && (
+          <Notice kind="warn">
+            Rapor için bilirkişi adı soyadı gerekir. <button className="link" onClick={props.onBack}>Başla</button>{' '}
+            ekranından tamamlayın.
+          </Notice>
+        )}
         {reportMessage ? (
           <Notice kind={reportMessage.kind === 'ok' ? 'info' : 'danger'}>{reportMessage.text}</Notice>
-        ) : (
+        ) : reportReady ? (
           <p className="small" style={{ margin: 0 }}>
             Rapor, ölçütleri değiştirmek için Başla ekranındaki “4. Rapor ölçütleri” kartını kullanın.
           </p>
-        )}
+        ) : null}
       </Card>
 
       <Card
@@ -392,12 +421,13 @@ export function Findings(props: Props) {
         defaultOpen
       >
         <DataTable
-            headers={['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Toplam süre', 'Tarih aralığı']}
+            headers={['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Diğer', 'Toplam süre', 'Tarih aralığı']}
             rows={[[
               fmtNumber(summary.total),
               fmtNumber(summary.voice),
               fmtNumber(summary.sms),
               fmtNumber(summary.data),
+              fmtNumber(summary.other),
               fmtDuration(summary.totalDuration),
               `${summary.first ? fmtDateTime(summary.first, tz) : '—'} – ${summary.last ? fmtDateTime(summary.last, tz) : '—'}`
             ]]}
@@ -414,13 +444,13 @@ export function Findings(props: Props) {
           <div className="tabs" role="tablist" aria-label="Dosyalar">
             {groups.map((item, index) => (
               <button
-                key={item.name}
+                key={item.id}
                 role="tab"
                 aria-selected={index === fileIndex}
                 className={`tab${index === fileIndex ? ' active' : ''}`}
                 onClick={() => setFileIndex(index)}
               >
-                {index + 1}. {groupLine(item, props.operators[item.name] || undefined)}
+                {index + 1}. {groupLine(item, props.operators[item.id] || props.operators[item.name] || undefined)}
               </button>
             ))}
           </div>
@@ -432,7 +462,7 @@ export function Findings(props: Props) {
           </div>
           <div className="spacer" />
           <label className="row" style={{ gap: 8 }}>
-            <button className="btn" onClick={downloadRaw}>
+            <button className="btn" onClick={() => void downloadRaw()}>
               Ham veriyi indir (XLSX)
             </button>
             <span className="small">Operatör</span>
@@ -440,7 +470,7 @@ export function Findings(props: Props) {
               className="input"
               style={{ width: 'auto' }}
               value={chosen}
-              onChange={(event) => props.setOperator(group.name, event.target.value)}
+              onChange={(event) => props.setOperator(group.id, event.target.value)}
             >
               <option value="">Otomatik ({autoOperator})</option>
               {OPERATORS.map((operator) => (
@@ -463,6 +493,7 @@ export function Findings(props: Props) {
               'Arama',
               'SMS',
               'Veri',
+              'Diğer',
               'Gece (Arama / SMS)',
               `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`
             ]}
@@ -472,14 +503,15 @@ export function Findings(props: Props) {
               fmtNumber(data.counts.voice),
               fmtNumber(data.counts.sms),
               fmtNumber(data.counts.data),
-              fmtNumber(data.counts.night),
+              fmtNumber(data.counts.other),
+              `${fmtNumber(data.counts.nightVoice)} / ${fmtNumber(data.counts.nightSms)}`,
               fmtNumber(data.counts.long)
             ]]}
           />
         </div>
 
         <div className="tabs subtabs" role="tablist" aria-label="Analiz sekmeleri">
-          {TABS.map((item) => (
+          {tabs.map((item) => (
             <button
               key={item.key}
               role="tab"
@@ -496,8 +528,8 @@ export function Findings(props: Props) {
           <>
             <p className="small" style={{ margin: '0 0 10px' }}>
               Dosyadaki tüm kayıtlar (en eskiden yeniye). Tarih aralığı{' '}
-              {fileSummary.first ? fmtDateTime(fileSummary.first, tz) : '—'} –{' '}
-              {fileSummary.last ? fmtDateTime(fileSummary.last, tz) : '—'}.
+              {fileSummary?.first ? fmtDateTime(fileSummary.first, tz) : '—'} –{' '}
+              {fileSummary?.last ? fmtDateTime(fileSummary.last, tz) : '—'}.
             </p>
             <RecordList
               rows={data.records}
@@ -523,7 +555,7 @@ export function Findings(props: Props) {
         {tab === 'top' && (
           <>
             <p className="small" style={{ margin: '0 0 10px' }}>
-              En çok görüşülen {TOP_TAB_COUNT} numara (arama sayısına göre).
+              En çok görüşülen {topCount} numara (arama sayısına göre).
             </p>
             <DataTable
               headers={[
@@ -554,7 +586,7 @@ export function Findings(props: Props) {
         {tab === 'topRecords' && (
           <>
             <p className="small" style={{ margin: '0 0 6px' }}>
-              Yukarıdaki {TOP_TAB_COUNT} numarayla yapılan tüm görüşmeler, numaraya göre gruplandı.
+              Yukarıdaki {topCount} numarayla yapılan tüm görüşmeler, numaraya göre gruplandı.
             </p>
             <p className="legend">
               <span className="cell-night">Gece = Evet</span> gece saatine düşen görüşme ·{' '}
@@ -566,9 +598,9 @@ export function Findings(props: Props) {
               criteria={props.criteria}
               tz={tz}
               unit="görüşme"
-              visible={TOP_TAB_COUNT}
+              visible={topCount}
               onMore={() => {}}
-              empty={`Bu ${TOP_TAB_COUNT} numarayla görüşme bulunmuyor.`}
+              empty={`Bu ${topCount} numarayla görüşme bulunmuyor.`}
             />
           </>
         )}
@@ -612,6 +644,26 @@ export function Findings(props: Props) {
             />
           </>
         )}
+
+        {tab === 'longest' && (
+          <>
+            <p className="small" style={{ margin: '0 0 10px' }}>
+              Süresi en uzun {LONGEST_TOP_COUNT} sesli görüşme. SMS ve veri kayıtları bu listeye girmez.
+            </p>
+            <DataTable
+              headers={['#', 'Numara', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı']}
+              rows={data.longestRecords.map((record, index) => [
+                fmtNumber(index + 1),
+                formatMsisdn(record.counterpart || '—'),
+                fmtDate(record.start, tz),
+                fmtTime(record.start, tz),
+                fmtNumber(record.durationSec),
+                fmtRange(record.start, record.durationSec, tz)
+              ])}
+              empty="Sesli görüşme bulunmuyor."
+            />
+          </>
+        )}
       </Card>
 
       <Card
@@ -624,6 +676,11 @@ export function Findings(props: Props) {
           </button>
         }
       >
+        {checkMessage && (
+          <div style={{ marginBottom: 8 }}>
+            <Notice kind={checkMessage.kind === 'ok' ? 'info' : 'danger'}>{checkMessage.text}</Notice>
+          </div>
+        )}
         <p className="small" style={{ margin: '0 0 6px' }}>
           Sayımlar:{' '}
           {dedupeActive(props.criteria)
@@ -636,10 +693,11 @@ export function Findings(props: Props) {
           <p className="small" key={file.item.id} style={{ margin: '0 0 6px' }}>
             <strong>{file.item.name}</strong> · bildirilen {file.declared ? fmtNumber(file.declared) : '—'}
             {file.text !== null && <> · metinde {fmtNumber(file.text)} veri satırı</>} · okunan {fmtNumber(file.read)}
+            {file.usedOcr && <> · <span className="cell-long">OCR ile okundu</span></>}
             {file.lost > 0 && (
               <>
-                {' · '}
-                <span className="cell-long">{fmtNumber(file.lost)} satır tabloya aktarılamadı</span>
+                {' '}
+                · <span className="cell-long">{fmtNumber(file.lost)} satır tabloya aktarılamadı</span>
               </>
             )}
             {file.declaredGap > 0 && (
@@ -660,10 +718,10 @@ export function Findings(props: Props) {
                 const record = group.records[0]
                 return [
                   fmtDateTime(record.start, tz),
-                  directionLabel(record),
-                  typeLabel(record),
-                  record.msisdn,
-                  record.counterpart || '—',
+                  directionLabel(record.direction),
+                  typeLabel(record.type),
+                  formatMsisdn(record.msisdn),
+                  formatMsisdn(record.counterpart) || record.counterpart || '—',
                   fmtNumber(record.durationSec),
                   fmtNumber(group.count)
                 ]
@@ -687,10 +745,10 @@ export function Findings(props: Props) {
                         return (
                           <tr key={group.records[0].id}>
                             <td>{fmtDateTime(record.start, tz)}</td>
-                            <td>{directionLabel(record)}</td>
-                            <td>{typeLabel(record)}</td>
-                            <td>{record.msisdn}</td>
-                            <td>{record.counterpart || '—'}</td>
+                            <td>{directionLabel(record.direction)}</td>
+                            <td>{typeLabel(record.type)}</td>
+                            <td>{formatMsisdn(record.msisdn)}</td>
+                            <td>{formatMsisdn(record.counterpart) || record.counterpart || '—'}</td>
                             <td>{fmtNumber(record.durationSec)}</td>
                             <td>{fmtNumber(group.count)}</td>
                           </tr>
@@ -823,6 +881,7 @@ export function Findings(props: Props) {
         title="Anonim örnek"
         hint="Paylaşmak için güvenli kopya"
         collapsible
+        onOpenChange={setAnonymizedOpen}
         actions={
           <button className="btn" onClick={() => void downloadAnonymized()}>
             Anonim dosyayı indir (XLSX)
