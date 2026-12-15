@@ -281,12 +281,12 @@ describe('generateDetailReportDocx', () => {
     expect(start).toBeGreaterThan(text.indexOf('GECE İLETİŞİMİ'))
     expect(start).toBeLessThan(text.lastIndexOf('12.12.2026'))
     expect(text).toContain('12 grup')
-    expect(text.match(/M\d+ — Hat:/g)).toHaveLength(12)
-    expect(text).toContain('M1 — Hat: 0500 000 00 01 — Numara: 0555 900 00 01 — 2 kez')
-    expect(text).toContain('M12 — Hat: 0500 000 00 01 — Numara: 0555 900 00 12 — 2 kez')
+    expect(text.match(/M\d+ — Numara:/g)).toHaveLength(12)
+    expect(text).toContain('M1 — Numara: 0555 900 00 01 — 2 kez')
+    expect(text).toContain('M12 — Numara: 0555 900 00 12 — 2 kez')
   })
 
-  it('her dosyanın mükerrerlerini kendi bölümünde, sayfa atlamadan listeler', async () => {
+  it('aynı hattın dosyalarını tek bölümde toplar', async () => {
     const fileRecords = (file: string, counterpart: string, id: string) => [
       rec({ id: `${id}1`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file }),
       rec({ id: `${id}2`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file })
@@ -300,19 +300,41 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
     const xml = await docXml(blob)
 
-    const firstStart = text.indexOf('1 — Telefon:')
-    const secondStart = text.indexOf('2 — Telefon:')
-    const first = text.slice(firstStart, secondStart)
-    const second = text.slice(secondStart)
-
-    expect(first).toContain('Mükerrer Kayıtlar')
-    expect(first).toContain('0555 900 00 01')
-    expect(first).not.toContain('0555 900 00 02')
-    expect(second).toContain('Mükerrer Kayıtlar')
-    expect(second).toContain('0555 900 00 02')
+    expect(text.match(/— Telefon: 0500 000 00 01 —/g)).toHaveLength(1)
+    expect(text).not.toContain('2 — Telefon:')
+    expect(text).toContain('Dosyalar: a.xlsx, b.xlsx')
+    expect(text).toContain('0555 900 00 01')
+    expect(text).toContain('0555 900 00 02')
+    expect(text.match(/M\d+ — Numara:/g)).toHaveLength(2)
 
     const heading = xml.match(/<w:p>(?:(?!<\/w:p>)[\s\S])*Mükerrer Kayıtlar[\s\S]*?<\/w:p>/)?.[0] || ''
     expect(heading).not.toContain('pageBreakBefore')
+  })
+
+  it('farklı hatları ayrı bölümlerde gösterir', async () => {
+    const recordsOf = (msisdn: string, counterpart: string, id: string) => [
+      rec({ id: `${id}1`, msisdn, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart }),
+      rec({ id: `${id}2`, msisdn, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart })
+    ]
+
+    const text = await docText(
+      await generateDetailReportDocx({
+        ...base,
+        records: [...recordsOf('05000000001', '05559000001', 'a'), ...recordsOf('05000000002', '05559000002', 'b')],
+        criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
+      })
+    )
+
+    const first = text.slice(text.indexOf('1 — Telefon:'), text.indexOf('2 — Telefon:'))
+    const second = text.slice(text.indexOf('2 — Telefon:'))
+
+    expect(first).toContain('0500 000 00 01')
+    expect(first).toContain('Mükerrer Kayıtlar')
+    expect(first).toContain('0555 900 00 01')
+    expect(first).not.toContain('0555 900 00 02')
+    expect(second).toContain('0500 000 00 02')
+    expect(second).toContain('Mükerrer Kayıtlar')
+    expect(second).toContain('0555 900 00 02')
   })
 
   it('mükerrer listesi işaretli değilse bölüm eklemez', async () => {

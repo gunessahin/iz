@@ -549,23 +549,25 @@ try {
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     const firstStart = text.indexOf('1 — Telefon:')
-    const secondStart = text.indexOf('2 — Telefon:')
-    check('Döküm: her dosyada mükerrer bölümü', (text.match(/Mükerrer Kayıtlar/g) || []).length === 2)
+    check('Döküm: aynı hat tek bölümde', (text.match(/— Telefon:/g) || []).length === 1 && firstStart > 0)
     check(
-      'Döküm: 1. dosyanın mükerrerleri gece bölümünden sonra',
-      text.indexOf('Mükerrer Kayıtlar') > text.indexOf('Dışındaki Gece İletişimi') &&
-        text.indexOf('Mükerrer Kayıtlar') < secondStart
+      'Döküm: iki dosya tek bölümde listeleniyor',
+      text.includes('Dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
-    check('Döküm: iki dosyada 24 grup', (text.match(/M\d+ — Hat:/g) || []).length === 24)
+    check('Döküm: tek mükerrer bölümü', (text.match(/Mükerrer Kayıtlar/g) || []).length === 1)
+    check(
+      'Döküm: mükerrerler gece bölümünden sonra',
+      text.indexOf('Mükerrer Kayıtlar') > text.indexOf('Dışındaki Gece İletişimi')
+    )
+    check('Döküm: iki dosyada 24 grup', (text.match(/M\d+ — Numara:/g) || []).length === 24)
     check(
       'Döküm: mükerrer bölümü yeni sayfadan başlamıyor',
       !/<w:p>(?:(?!<\/w:p>)[\s\S])*Mükerrer Kayıtlar[\s\S]*?<\/w:p>/.exec(xml)?.[0]?.includes('pageBreakBefore')
     )
     check(
       'Döküm: son grup imza bloğundan önce',
-      text.includes('M12 — Hat: 0500 000 20 01 — Numara: 0555 900 00 12 — 2 kez') &&
-        text.indexOf('Mükerrer Kayıtlar') < text.lastIndexOf('Örnek Bilirkişi') &&
-        firstStart < secondStart
+      text.includes('M24 — Numara: 0555 900 00 12 — 2 kez') &&
+        text.indexOf('Mükerrer Kayıtlar') < text.lastIndexOf('Örnek Bilirkişi')
     )
   } else {
     check('Mükerrer dökümü indirildi', false)

@@ -71,6 +71,30 @@ export function duplicateRecordCount(records: CommunicationRecord[]): number {
   return extra
 }
 
+export interface HatGroup {
+  number: string
+  records: CommunicationRecord[]
+  files: string[]
+}
+
+/** Hat numarasına göre gruplar; aynı hat birden çok dosyada gelebilir. */
+export function groupByHat(records: CommunicationRecord[]): HatGroup[] {
+  const map = new Map<string, { records: CommunicationRecord[]; files: Set<string> }>()
+  for (const record of records) {
+    const number = record.msisdn || '—'
+    const entry = map.get(number)
+    if (entry) {
+      entry.records.push(record)
+      entry.files.add(record.sourceFile || 'Dosya')
+    } else {
+      map.set(number, { records: [record], files: new Set([record.sourceFile || 'Dosya']) })
+    }
+  }
+  return [...map.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([number, entry]) => ({ number, records: entry.records, files: [...entry.files] }))
+}
+
 export function groupBySourceFile(records: CommunicationRecord[]): FileGroup[] {
   const groups = new Map<string, CommunicationRecord[]>()
   for (const record of records) {

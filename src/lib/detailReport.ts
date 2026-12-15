@@ -25,9 +25,9 @@ import {
   type CounterpartRow,
   type ReportCriteria
 } from './criteria'
-import { groupBySourceFile, groupHat } from './group'
+import { groupByHat, groupBySourceFile, operatorOverridesByHat } from './group'
 import { DUPLICATE_PREVIEW, dedupeRecords, duplicateGroups } from './importCheck'
-import { formatMsisdn } from './operator'
+import { formatMsisdn, operatorOf } from './operator'
 import {
   BODY_SIZE,
   BORDER_COLOR,
@@ -217,8 +217,9 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const duplicates = duplicateGroups(records)
   const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
   const analysis = dedupeActive(criteria) && extraDuplicates > 0 ? dedupeRecords(records) : records
-  const groups = groupBySourceFile(analysis)
-  const originalByName = new Map(groupBySourceFile(records).map((group) => [group.name, group.records]))
+  const groups = groupByHat(analysis)
+  const originalByHat = new Map(groupByHat(records).map((group) => [group.number, group.records]))
+  const hatOperators = operatorOverridesByHat(groupBySourceFile(records), operators)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
   const detailRows = (list: CommunicationRecord[]): GridCell[][] =>
@@ -298,7 +299,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   ]
 
   groups.forEach((group, index) => {
-    const hat = groupHat(group, operators?.[group.name])
+    const number = group.number === '—' ? '—' : formatMsisdn(group.number)
+    const operator = hatOperators[group.number] || (group.number === '—' ? '—' : operatorOf(group.number))
     const counts = bulguCounts(group.records, criteria, tz)
     const counterparts = allCounterpartRows(group.records, criteria, tz)
     const top = counterparts.slice(0, TOP_COUNT)
@@ -311,8 +313,12 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       )
 
     children.push(
-      sectionTitle(`${index + 1} — Telefon: ${hat?.number ?? '—'} — Operatör: ${hat?.operator ?? '—'}`, index > 0),
-      para(`Dosya: ${group.name}`, { size: NOTE_SIZE, after: 60 }),
+      sectionTitle(`${index + 1} — Telefon: ${number} — Operatör: ${operator}`, index > 0),
+      para(`Dosya${group.files.length > 1 ? 'lar' : ''}: ${group.files.join(', ')}`, {
+        size: 16,
+        color: HEAD_FILL,
+        after: 60
+      }),
       gridTable(
         ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [
@@ -395,7 +401,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       )
     }
 
-    const fileDuplicates = criteria.listDuplicates ? duplicateGroups(originalByName.get(group.name) || []) : []
+    const fileDuplicates = criteria.listDuplicates ? duplicateGroups(originalByHat.get(group.number) || []) : []
     if (fileDuplicates.length) {
       const fileExtra = fileDuplicates.reduce((sum, item) => sum + item.count - 1, 0)
       children.push(
@@ -415,8 +421,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         const first = item.records[0]
         children.push(
           groupTitle(
-            `M${fmtNumber(itemIndex + 1)} — Hat: ${formatMsisdn(first.msisdn) || '—'} — ` +
-              `Numara: ${first.counterpart ? formatMsisdn(first.counterpart) : '—'} — ` +
+            `M${fmtNumber(itemIndex + 1)} — Numara: ${first.counterpart ? formatMsisdn(first.counterpart) : '—'} — ` +
               `${fmtNumber(item.count)} kez — ${fmtDateTime(first.start, tz)}`
           ),
           gridTable(DETAIL_HEADERS, detailRows(item.records), DETAIL_WIDTHS)
