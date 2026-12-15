@@ -515,7 +515,7 @@ try {
       'Rapor: mükerrer ayrıntısı giriş paragrafında',
       text.includes('tüm alanları birebir aynı olan mükerrer kayıtlardır') &&
         text.includes('raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir') &&
-        text.includes('tek kayıt sayılarak')
+        text.includes('satır tekrar sayılarak')
     )
   } else {
     check('Mükerrer raporu indirildi', false)

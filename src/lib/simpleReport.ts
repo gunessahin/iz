@@ -687,14 +687,14 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const fileDuplicateRows = duplicateGroupsOfFile.reduce((sum, item) => sum + item.count - 1, 0)
     const rangeLine = `Kayıtların tarih aralığı ${fileFirst} – ${fileLast} olarak tespit edilmiştir.`
     const total = fmtNumber(originalRecords.length)
-    const smsDuplicateRows = duplicateGroupsOfFile
-      .flatMap((item) => item.records)
-      .filter((record) => record.type === 'SMS').length
+    const duplicateRecordsOfFile = duplicateGroupsOfFile.flatMap((item) => item.records)
+    const duplicateGroupRows = duplicateRecordsOfFile.length
+    const smsDuplicateRows = duplicateRecordsOfFile.filter((record) => record.type === 'SMS').length
     const duplicateBreakdown =
       smsDuplicateRows === 0
         ? ''
         : ` Bu satırların ${fmtNumber(smsDuplicateRows)} tanesi SMS, ${fmtNumber(
-            duplicateGroupsOfFile.flatMap((item) => item.records).length - smsDuplicateRows
+            duplicateGroupRows - smsDuplicateRows
           )} tanesi arama kaydıdır.`
     const listLine =
       'Mükerrer satırların tamamı, dosya numarası, telefon numarası ve dosyadaki satır numarasıyla birlikte ' +
@@ -703,18 +703,20 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden ' +
       'tespit edilememektedir.'
     const intro =
-      fileDuplicateRows === 0
+      duplicateGroupRows === 0
         ? `İnceleme, dosyada yer alan ${total} kayıt üzerinden yapılmıştır. ${rangeLine}`
         : dedupeActive(criteria)
           ? `Dosyada yer alan toplam ${total} kaydın ${fmtNumber(
-              fileDuplicateRows
+              duplicateGroupRows
             )} satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (${fmtNumber(
               duplicateGroupsOfFile.length
-            )} grup).${duplicateBreakdown} İnceleme, bu satırlar tek kayıt sayılarak ${fmtNumber(
+            )} grup).${duplicateBreakdown} Her gruptan bir satır bırakılmış, kalan ${fmtNumber(
+              fileDuplicateRows
+            )} satır tekrar sayılarak inceleme ${fmtNumber(
               dedupeRecords(originalRecords).length
             )} kayıt üzerinden yapılmıştır. ${listLine} ${doubtLine} ${rangeLine}`
           : `Dosyada, tüm alanları birebir aynı olan ${fmtNumber(
-              fileDuplicateRows
+              duplicateGroupRows
             )} satır (${fmtNumber(duplicateGroupsOfFile.length)} grup) bulunmaktadır.${duplicateBreakdown} ` +
             `Sayımlar dosyadaki tüm satırlar (${total} kayıt) üzerinden yapılmıştır. ${listLine} ${doubtLine} ${rangeLine}`
 
@@ -859,13 +861,20 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         `gece görüşmesi yapılan ilk ${fmtNumber(NIGHT_TOP_COUNT)} numara belirlenmiştir`
     )
   }
-  const duplicateRowsTotal = duplicates.reduce((sum, item) => sum + item.count - 1, 0)
-  const hasDuplicates = duplicateRowsTotal > 0
+  const duplicateGroupRowsTotal = duplicates.reduce((sum, item) => sum + item.records.length, 0)
+  const duplicateExtraTotal = duplicates.reduce((sum, item) => sum + item.count - 1, 0)
+  const hasDuplicates = duplicateGroupRowsTotal > 0
   const duplicateStep = hasDuplicates
-    ? `Dosyada tüm alanları birebir aynı olan ${fmtNumber(duplicateRowsTotal)} satır mükerrer kayıt tespit edilmiş` +
+    ? `Dosyada tüm alanları birebir aynı olan ${fmtNumber(
+        duplicateGroupRowsTotal
+      )} satır mükerrer kayıt tespit edilmiş (${fmtNumber(duplicates.length)} grup)` +
       (dedupeActive(criteria)
-        ? `, bu satırlar tek kayıt sayılarak ${fmtNumber(dedupeRecords(records).length)} kayıt üzerinden inceleme yapılmıştır.`
-        : `; sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır.`) +
+        ? `; her gruptan bir satır bırakılarak ${fmtNumber(
+            duplicateExtraTotal
+          )} satır tekrar sayılmış ve inceleme ${fmtNumber(
+            dedupeRecords(records).length
+          )} kayıt üzerinden yapılmıştır.`
+        : '; sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır.') +
       ' Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
     : ''
   const annexItems = ['Her hat için en çok görüşülen ilk 5 numaraya ait ayrıntılı görüşme dökümleri']

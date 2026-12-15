@@ -813,9 +813,9 @@ describe('mükerrer kayıtlar', () => {
 
     expect(text).not.toContain('Tarih/Saat Arayan Aranan Süre (sn) Adet')
     expect(text).toContain(
-      'Dosyada yer alan toplam 3 kaydın 1 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (1 grup).'
+      'Dosyada yer alan toplam 3 kaydın 2 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (1 grup).'
     )
-    expect(text).toContain('İnceleme, bu satırlar tek kayıt sayılarak 2 kayıt üzerinden yapılmıştır.')
+    expect(text).toContain('Her gruptan bir satır bırakılmış, kalan 1 satır tekrar sayılarak inceleme 2 kayıt üzerinden yapılmıştır.')
     expect(text).toContain('raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir')
     expect(text).toContain('aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden')
     expect(text).toContain('SONUÇ')
@@ -827,13 +827,41 @@ describe('mükerrer kayıtlar', () => {
     )
 
     expect(text).toContain(
-      'Dosyada tüm alanları birebir aynı olan 1 satır mükerrer kayıt tespit edilmiş, bu satırlar tek kayıt ' +
-        'sayılarak 2 kayıt üzerinden inceleme yapılmıştır.'
+      'Dosyada tüm alanları birebir aynı olan 2 satır mükerrer kayıt tespit edilmiş (1 grup); her gruptan bir ' +
+        'satır bırakılarak 1 satır tekrar sayılmış ve inceleme 2 kayıt üzerinden yapılmıştır.'
     )
     expect(text).toContain('Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.')
     expect(text).toContain('Mükerrer Kayıtlar Listesi')
     expect(text).toContain('EK: Ayrıntılı Görüşme Listesi')
     expect(text).toContain('EK: Mükerrer Kayıtlar Listesi')
+  })
+
+  it('grup satırı, tekrar sayılan satır ve incelenen kayıt sayılarını ayrı ayrı yazar', async () => {
+    const pairs = Array.from({ length: 82 }, (_, index) => {
+      const start = `2026-12-01T${String(8 + Math.floor(index / 60)).padStart(2, '0')}:${String(index % 60).padStart(2, '0')}:00.000Z`
+      const counterpart = `0555900${String(index).padStart(4, '0')}`
+      return [
+        rec({ id: `p${index}a`, start, durationSec: 30, counterpart }),
+        rec({ id: `p${index}b`, start, durationSec: 30, counterpart })
+      ]
+    }).flat()
+    const singles = Array.from({ length: 1752 }, (_, index) =>
+      rec({
+        id: `s${index}`,
+        start: `2026-12-02T${String(Math.floor(index / 60) % 24).padStart(2, '0')}:${String(index % 60).padStart(2, '0')}:00.000Z`,
+        durationSec: 10,
+        counterpart: `0555800${String(index).padStart(4, '0')}`
+      })
+    )
+
+    const text = await docText(
+      await generateSimpleReportDocx({ ...base, records: [...pairs, ...singles], criteria: { ...DEFAULT_CRITERIA } })
+    )
+
+    expect(text).toContain(
+      'Dosyada yer alan toplam 1.916 kaydın 164 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (82 grup).'
+    )
+    expect(text).toContain('Her gruptan bir satır bırakılmış, kalan 82 satır tekrar sayılarak inceleme 1.834 kayıt')
   })
 
   it('mükerrer yoksa ek satırını yazmaz', async () => {
@@ -856,7 +884,7 @@ describe('mükerrer kayıtlar', () => {
       criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: false }
     })
     const text = await docText(blob)
-    expect(text).toContain('Dosyada, tüm alanları birebir aynı olan 1 satır (1 grup) bulunmaktadır.')
+    expect(text).toContain('Dosyada, tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır.')
     expect(text).toContain('Sayımlar dosyadaki tüm satırlar (3 kayıt) üzerinden yapılmıştır.')
     expect(text).not.toContain('Tarih/Saat Arayan Aranan Süre (sn) Adet')
   })
