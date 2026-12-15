@@ -598,8 +598,9 @@ try {
     )
     check(
       'Kontrol listesi mükerrer tablosunda dosya sütunu yok',
-      text.includes('Grup Grup adedi Tarih/Saat Yön Tür Arayan Aranan Süre (sn)') &&
-        !text.includes('Grup adedi Dosya')
+      text.includes('Grup Grup adedi Satır Tarih/Saat Yön Tür Aranan Süre (sn)') &&
+        !text.includes('Grup adedi Dosya') &&
+        !text.includes('Arayan')
     )
     check('Kontrol listesi 24 grup', text.includes('tüm alanları birebir aynı olan 48 satır (24 grup)'))
   }

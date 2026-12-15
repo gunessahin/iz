@@ -73,7 +73,7 @@ const TYPE_TEXT: Record<string, string> = {
 export interface ControlHat {
   /** Ham hat numarası; eşleştirme için kullanılır. */
   msisdn: string
-  /** Mükerrer satırlar: grup, adet, tarih/saat, yön, tür, arayan, aranan, süre. */
+  /** Mükerrer satırlar: grup, adet, dosya satırı, tarih/saat, yön, tür, aranan, süre. */
   rows: string[][]
   groups: number
   sms: number
@@ -121,10 +121,10 @@ export function controlRows(
           rows.push([
             `Tekrar ${index + 1}`,
             String(group.count),
+            record.sourceRow > 0 ? String(record.sourceRow) : '—',
             fmtDateTime(record.start, opts.timeZone),
             DIRECTION_TEXT[record.direction] || '',
             TYPE_TEXT[record.type] || '',
-            formatMsisdn(record.msisdn) || record.msisdn,
             formatMsisdn(record.counterpart) || record.counterpart,
             String(record.durationSec || 0)
           ])

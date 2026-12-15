@@ -119,7 +119,8 @@ describe('generateControlReportDocx', () => {
     expect(text).toContain('2— 0500 000 00 02 —')
     expect(text.match(/Dosya: hat\.xlsx/g)).toHaveLength(2)
     expect(text).toContain('Bu numaranın kayıtlarında tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır.')
-    expect(text).toContain('Grup Grup adedi Tarih/Saat Yön Tür Arayan Aranan Süre (sn)')
+    expect(text).toContain('Grup Grup adedi Satır Tarih/Saat Yön Tür Aranan Süre (sn)')
+    expect(text).not.toContain('Arayan')
     expect(text).not.toContain('Grup adedi Dosya')
   })
 

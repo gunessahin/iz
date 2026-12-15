@@ -16,7 +16,7 @@ export interface ControlReportInput {
 }
 
 const NOTE_SIZE = 18
-const DUPLICATE_HEADERS = ['Grup', 'Grup adedi', 'Tarih/Saat', 'Yön', 'Tür', 'Arayan', 'Aranan', 'Süre (sn)']
+const DUPLICATE_HEADERS = ['Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Aranan', 'Süre (sn)']
 
 function heading(text: string): Paragraph {
   return new Paragraph({

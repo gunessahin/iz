@@ -77,13 +77,18 @@ describe('dedupeRecords', () => {
 
 describe('controlRows', () => {
   it('özet, tekrar ve atlanan satırları üretir', () => {
-    const rows = controlRows([rec({ id: 'a' }), rec({ id: 'b' })], [evidence], { timeZone: 'Europe/Istanbul' })
+    const rows = controlRows(
+      [rec({ id: 'a', sourceRow: 7 }), rec({ id: 'b', sourceRow: 8 })],
+      [evidence],
+      { timeZone: 'Europe/Istanbul' }
+    )
 
     expect(rows.summary).toEqual([['hat.pdf', '3', '2', '2', '1', '1']])
     expect(rows.hats).toHaveLength(1)
     expect(rows.hats[0].rows).toHaveLength(2)
     expect(rows.hats[0].rows[0][1]).toBe('2')
     expect(rows.hats[0].rows[0][0]).toBe('Tekrar 1')
+    expect(rows.hats[0].rows.map((row) => row[2])).toEqual(['7', '8'])
     expect(rows.hats[0].groups).toBe(1)
     expect(rows.skipped).toEqual([['hat.pdf', '5', 'Tarih çözümlenemedi.', '14 · 5393836389']])
   })
