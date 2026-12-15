@@ -280,7 +280,7 @@ try {
     )
     check(
       'Mükerrer kayıt listesi bölümleri',
-      ['DOSYA ÖZETİ', 'Bildirilen kayıt', 'Okunan kayıt', 'MÜKERRER KAYITLAR'].every((item) => text.includes(item))
+      ['DOSYA ÖZETİ', 'Tabloda bulunan', 'Okunan kayıt', 'MÜKERRER KAYITLAR'].every((item) => text.includes(item))
     )
     check('Mükerrer kayıt listesi künyesi', text.includes('Örnek Bilirkişi — Bilgisayar Mühendisi'))
     check('Mükerrer kayıt listesi mükerrer yoksa bunu yazar', text.includes('Birebir tekrar eden satır bulunmuyor.'))

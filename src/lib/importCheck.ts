@@ -96,11 +96,9 @@ export function controlRows(
     const own = records.filter((record) => record.sourceFile === item.name)
     return [
       item.name,
-      item.declaredCount ? String(item.declaredCount) : '—',
       item.parsedRows ? String(item.parsedRows) : '—',
       String(own.length),
-      String(item.skippedRows?.length || 0),
-      item.declaredCount && item.declaredCount > own.length ? String(item.declaredCount - own.length) : '0'
+      String(item.skippedRows?.length || 0)
     ]
   })
 

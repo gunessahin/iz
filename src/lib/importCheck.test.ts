@@ -83,7 +83,7 @@ describe('controlRows', () => {
       { timeZone: 'Europe/Istanbul' }
     )
 
-    expect(rows.summary).toEqual([['hat.pdf', '3', '2', '2', '1', '1']])
+    expect(rows.summary).toEqual([['hat.pdf', '2', '2', '1']])
     expect(rows.hats).toHaveLength(1)
     expect(rows.hats[0].rows).toHaveLength(2)
     expect(rows.hats[0].rows[0][1]).toBe('2')

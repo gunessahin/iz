@@ -28,7 +28,7 @@ export interface DuplicateListInput {
 
 const DUPLICATE_HEADERS = ['Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Aranan', 'Süre (sn)']
 const DUPLICATE_WIDTHS = fitToPage([900, 900, 600, 1500, 800, 800, 1500, 900])
-const SUMMARY_HEADERS = ['#', 'Dosya', 'Bildirilen kayıt', 'Tabloda bulunan', 'Okunan kayıt', 'Atlanan satır', 'Eksik']
+const SUMMARY_HEADERS = ['#', 'Dosya', 'Tabloda bulunan', 'Okunan kayıt', 'Atlanan satır']
 const SKIPPED_HEADERS = ['Dosya', 'Satır', 'Neden', 'Satır içeriği']
 
 const cells = (rows: string[][]): GridCell[][] => rows.map((row) => row.map((text) => ({ text })))
@@ -102,10 +102,11 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       undefined,
       true
     ),
-    para('Okunan kayıt, dosyadan aktarılan satır sayısıdır; eksik, bildirilen sayı ile okunan arasındaki farktır.', {
-      size: NOTE_SIZE,
-      after: 120
-    }),
+    para(
+      'Tabloda bulunan, dosyadaki veri satırı sayısıdır. Okunan kayıt, bu satırlardan çözümlenip kayda ' +
+        'dönüşen satır sayısıdır. Atlanan satır, okunamayan satır sayısıdır.',
+      { size: NOTE_SIZE, after: 120 }
+    ),
     sectionTitle('MÜKERRER KAYITLAR')
   ]
 
