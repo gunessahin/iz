@@ -1,6 +1,6 @@
 import type { CommunicationRecord, EvidenceMeta } from '../types'
 import { formatMsisdn } from './operator'
-import { fmtDateTime } from './util'
+import { fmtDateTime, fmtNumber } from './util'
 
 /** Raporun ana metninde gösterilen mükerrer grup sayısı; tamamı ayrıntılı görüşme listesindedir. */
 export const DUPLICATE_PREVIEW = 10
@@ -96,9 +96,9 @@ export function controlRows(
     const own = records.filter((record) => record.sourceFile === item.name)
     return [
       item.name,
-      item.parsedRows ? String(item.parsedRows) : '—',
-      String(own.length),
-      String(item.skippedRows?.length || 0)
+      item.parsedRows ? fmtNumber(item.parsedRows) : '—',
+      fmtNumber(own.length),
+      fmtNumber(item.skippedRows?.length || 0)
     ]
   })
 
