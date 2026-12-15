@@ -276,7 +276,7 @@ describe('generateDetailReportDocx', () => {
       criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
     })
     const text = await docText(blob)
-    const start = text.indexOf('MÜKERRER KAYITLAR')
+    const start = text.indexOf('Mükerrer Kayıtlar')
 
     expect(start).toBeGreaterThan(text.indexOf('GECE İLETİŞİMİ'))
     expect(start).toBeLessThan(text.lastIndexOf('12.12.2026'))
@@ -284,6 +284,35 @@ describe('generateDetailReportDocx', () => {
     expect(text.match(/M\d+ — Hat:/g)).toHaveLength(12)
     expect(text).toContain('M1 — Hat: 0500 000 00 01 — Numara: 0555 900 00 01 — 2 kez')
     expect(text).toContain('M12 — Hat: 0500 000 00 01 — Numara: 0555 900 00 12 — 2 kez')
+  })
+
+  it('her dosyanın mükerrerlerini kendi bölümünde, sayfa atlamadan listeler', async () => {
+    const fileRecords = (file: string, counterpart: string, id: string) => [
+      rec({ id: `${id}1`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file }),
+      rec({ id: `${id}2`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file })
+    ]
+
+    const blob = await generateDetailReportDocx({
+      ...base,
+      records: [...fileRecords('a.xlsx', '05559000001', 'a'), ...fileRecords('b.xlsx', '05559000002', 'b')],
+      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
+    })
+    const text = await docText(blob)
+    const xml = await docXml(blob)
+
+    const firstStart = text.indexOf('1 — Telefon:')
+    const secondStart = text.indexOf('2 — Telefon:')
+    const first = text.slice(firstStart, secondStart)
+    const second = text.slice(secondStart)
+
+    expect(first).toContain('Mükerrer Kayıtlar')
+    expect(first).toContain('0555 900 00 01')
+    expect(first).not.toContain('0555 900 00 02')
+    expect(second).toContain('Mükerrer Kayıtlar')
+    expect(second).toContain('0555 900 00 02')
+
+    const heading = xml.match(/<w:p>(?:(?!<\/w:p>)[\s\S])*Mükerrer Kayıtlar[\s\S]*?<\/w:p>/)?.[0] || ''
+    expect(heading).not.toContain('pageBreakBefore')
   })
 
   it('mükerrer listesi işaretli değilse bölüm eklemez', async () => {
@@ -294,7 +323,7 @@ describe('generateDetailReportDocx', () => {
 
     const text = await docText(await generateDetailReportDocx({ ...base, records: [...records, ...many] }))
 
-    expect(text).not.toContain('MÜKERRER KAYITLAR')
+    expect(text).not.toContain('Mükerrer Kayıtlar')
   })
 
   it('sonunda tarih, bilirkişi adı ve unvanını yazar', async () => {

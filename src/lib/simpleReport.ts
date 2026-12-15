@@ -534,9 +534,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages, operators } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const duplicates = duplicateGroups(records)
-  const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
   const analysis = dedupeActive(criteria) && duplicates.length ? dedupeRecords(records) : records
-  const showDuplicates = criteria.listDuplicates && duplicates.length > 0
   const summary = summarize(analysis)
   const groups = groupBySourceFile(analysis)
   const singleLine = groups.length === 1 ? groupLine(groups[0], operators?.[groups[0].name]) : ''
@@ -674,7 +672,11 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       { numbered: true }
     )
 
-  const fileBlocks = (fileRecords: CommunicationRecord[], heatmapImage?: Uint8Array): Array<Paragraph | Table> => {
+  const fileBlocks = (
+    fileRecords: CommunicationRecord[],
+    heatmapImage?: Uint8Array,
+    originalRecords: CommunicationRecord[] = fileRecords
+  ): Array<Paragraph | Table> => {
     const blocks: Array<Paragraph | Table> = []
     const fileSummary = summarize(fileRecords)
     const fileFirst = fileSummary.first ? fmtDateTime(fileSummary.first, tz) : '—'
@@ -784,9 +786,52 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       )
     }
 
+    const fileDuplicates = criteria.listDuplicates ? duplicateGroups(originalRecords) : []
+    if (fileDuplicates.length) {
+      const fileExtra = fileDuplicates.reduce((sum, item) => sum + item.count - 1, 0)
+      blocks.push(
+        new Paragraph({
+          spacing: { before: 200, after: 60 },
+          children: [new TextRun({ text: 'Mükerrer kayıtlar', bold: true, size: 20, color: '000000' })]
+        }),
+        p(
+          `Bu dosyada, tüm alanları birebir aynı olan ${fmtNumber(fileExtra)} satır ` +
+            `(${fmtNumber(fileDuplicates.length)} grup) bulunmaktadır. Dosyadaki toplam satır sayısı ` +
+            `${fmtNumber(originalRecords.length)}; bu satırlar tek kayıt sayıldığında geriye ` +
+            `${fmtNumber(dedupeRecords(originalRecords).length)} farklı kayıt kalmaktadır. ` +
+            (criteria.dedupeDuplicates
+              ? 'Rapordaki sayımlar bu satırlar tek kayıt sayılarak yapılmıştır.'
+              : 'Rapordaki sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır.')
+        ),
+        table(
+          ['Tarih/Saat', 'Arayan', 'Aranan', 'Süre (sn)', 'Adet'],
+          fileDuplicates.slice(0, DUPLICATE_PREVIEW).map((group) => {
+            const record = group.records[0]
+            return [
+              fmtDateTime(record.start, tz),
+              formatMsisdn(record.msisdn) || '—',
+              record.counterpart ? formatMsisdn(record.counterpart) : '—',
+              fmtNumber(record.durationSec),
+              fmtNumber(group.count)
+            ]
+          })
+        ),
+        note(
+          `Aynı tarih, saat, süre ve numaralarla birden fazla kez yer alan satırlar yukarıda gösterilmiştir` +
+            (fileDuplicates.length > DUPLICATE_PREVIEW
+              ? ` (ilk ${fmtNumber(DUPLICATE_PREVIEW)} grup). Kalan gruplar, bu dosyanın ayrıntılı görüşme ` +
+                'listesindeki “Mükerrer Kayıtlar” bölümünde satır satır yer almaktadır.'
+              : '.') +
+            ' Tamamı, ayrıca düzenlenen kontrol listesinde (Kontrol-Satirlar.xlsx) yer almaktadır. ' +
+            'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden tespit edilememektedir.'
+        )
+      )
+    }
 
     return blocks
   }
+
+  const originalByName = new Map(groupBySourceFile(records).map((group) => [group.name, group.records]))
 
   groups.forEach((group, index) => {
     const title = `${index + 1}— ${groupLine(group, operators?.[group.name])}`
@@ -798,45 +843,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       })
     )
     if (multiFile) children.push(p(`Kaynak dosya: ${group.name}`, { italic: true }))
-    children.push(...fileBlocks(group.records, heatmapImages?.[index]))
+    children.push(...fileBlocks(group.records, heatmapImages?.[index], originalByName.get(group.name)))
   })
-
-  if (showDuplicates) {
-    children.push(
-      h('Mükerrer kayıtlar', true),
-      p(
-        `Dosyada, tüm alanları birebir aynı olan ${fmtNumber(extraDuplicates)} satır (${fmtNumber(
-          duplicates.length
-        )} grup) bulunmaktadır. Dosyadaki toplam satır sayısı ${fmtNumber(records.length)}; bu satırlar tek kayıt ` +
-        `sayıldığında geriye ${fmtNumber(analysis.length)} farklı kayıt kalmaktadır. ` +
-        (criteria.dedupeDuplicates
-          ? 'Rapordaki sayımlar bu satırlar tek kayıt sayılarak yapılmıştır.'
-          : 'Rapordaki sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır.')
-      ),
-      table(
-        ['Tarih/Saat', 'Arayan', 'Aranan', 'Süre (sn)', 'Adet'],
-        duplicates.slice(0, DUPLICATE_PREVIEW).map((group) => {
-          const record = group.records[0]
-          return [
-            fmtDateTime(record.start, tz),
-            formatMsisdn(record.msisdn) || '—',
-            record.counterpart ? formatMsisdn(record.counterpart) : '—',
-            fmtNumber(record.durationSec),
-            fmtNumber(group.count)
-          ]
-        })
-      ),
-      note(
-        `Aynı tarih, saat, süre ve numaralarla birden fazla kez yer alan satırlar yukarıda gösterilmiştir` +
-          (duplicates.length > DUPLICATE_PREVIEW
-            ? ` (ilk ${fmtNumber(DUPLICATE_PREVIEW)} grup). Kalan gruplar ayrıntılı görüşme listesinin sonundaki ` +
-              '“Mükerrer kayıtlar” bölümünde satır satır yer almaktadır.'
-            : '.') +
-          ' Tamamı, ayrıca düzenlenen kontrol listesinde (Kontrol-Satirlar.xlsx) yer almaktadır. ' +
-          'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden tespit edilememektedir.'
-      )
-    )
-  }
 
   const nightHours = `${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}`
   const nightExtraHats = groups.filter(

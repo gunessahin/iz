@@ -814,12 +814,37 @@ describe('mükerrer kayıtlar', () => {
       criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
     })
     const text = await docText(blob)
-    expect(text).toContain('MÜKERRER KAYITLAR')
+    expect(text).toContain('Mükerrer kayıtlar')
     expect(text).toContain('tüm alanları birebir aynı olan 1 satır (1 grup)')
     expect(text).toContain('Dosyadaki toplam satır sayısı 3')
     expect(text).toContain('geriye 2 farklı kayıt')
     expect(text).toContain('tek kayıt sayılarak yapılmıştır')
     expect(text).toContain('SONUÇ')
+  })
+
+  it('her dosyanın mükerrerlerini kendi bölümünde gösterir', async () => {
+    const fileRecords = (file: string, counterpart: string, id: string) => [
+      rec({ id: `${id}1`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file }),
+      rec({ id: `${id}2`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file }),
+      rec({ id: `${id}3`, start: '2026-12-01T11:00:00.000Z', durationSec: 30, counterpart: '05551112233', sourceFile: file })
+    ]
+
+    const text = await docText(
+      await generateSimpleReportDocx({
+        ...base,
+        records: [...fileRecords('a.xlsx', '05559000001', 'a'), ...fileRecords('b.xlsx', '05559000002', 'b')],
+        criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
+      })
+    )
+
+    const first = text.slice(text.indexOf('1—'), text.indexOf('2—'))
+    const second = text.slice(text.indexOf('2—'))
+
+    expect(first).toContain('Mükerrer kayıtlar')
+    expect(first).toContain('0555 900 00 01')
+    expect(first).not.toContain('0555 900 00 02')
+    expect(second).toContain('Mükerrer kayıtlar')
+    expect(second).toContain('0555 900 00 02')
   })
 
   it('ana raporda ilk 10 grubu gösterip kalanı ayrıntılı listeye bırakır', async () => {
@@ -838,11 +863,11 @@ describe('mükerrer kayıtlar', () => {
       criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
     })
     const text = await docText(blob)
-    const section = text.slice(text.indexOf('MÜKERRER KAYITLAR'), text.indexOf('SONUÇ'))
+    const section = text.slice(text.indexOf('Mükerrer kayıtlar'), text.indexOf('SONUÇ'))
 
     expect(section).toContain('(12 grup)')
     expect(section).toContain('ilk 10 grup')
-    expect(section).toContain('ayrıntılı görüşme listesinin sonundaki')
+    expect(section).toContain('ayrıntılı görüşme listesindeki “Mükerrer Kayıtlar” bölümünde')
     expect(section).toContain('0555 900 00 10')
     expect(section).not.toContain('0555 900 00 11')
     expect(section).not.toContain('0555 900 00 12')
@@ -855,7 +880,7 @@ describe('mükerrer kayıtlar', () => {
       criteria: { ...DEFAULT_CRITERIA }
     })
     const text = await docText(blob)
-    expect(text).not.toContain('MÜKERRER KAYITLAR')
+    expect(text).not.toContain('Mükerrer kayıtlar')
     expect(text).toContain('3 kayıt üzerinden yapılmıştır')
     expect(text).toContain('SONUÇ')
   })

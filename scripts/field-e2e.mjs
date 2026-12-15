@@ -446,8 +446,12 @@ try {
   const dup = await newPage()
   await dup.type('input[placeholder="Ad Soyad"]', 'Örnek Bilirkişi')
   await dup.type('input[placeholder="Bilirkişi sicil numarası"]', 'TEST-1234')
+  const dupCopy = '/tmp/test-verisi-mukerrer-kopya.xlsx'
+  fs.copyFileSync(files.duplicates, dupCopy)
   await upload(dup, files.duplicates)
   await dup.waitForFunction(() => document.body.innerText.includes('27 kayıt alındı'), { timeout: 60000 })
+  await upload(dup, dupCopy)
+  await dup.waitForFunction(() => document.body.innerText.includes('54 kayıt'), { timeout: 60000 })
   await dup.evaluate(() => {
     const box = [...document.querySelectorAll('label')]
       .find((label) => label.textContent?.includes('Mükerrer bölümünü raporda göster'))
@@ -480,16 +484,15 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(dupReport))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    const section = text.slice(text.indexOf('MÜKERRER KAYITLAR'), text.indexOf('SONUÇ'))
-    check('Rapor: mükerrer bölümü 12 grup', section.includes('(12 grup)'))
+    const first = text.slice(text.indexOf('1—'), text.indexOf('2—'))
+    const second = text.slice(text.indexOf('2—'))
+    check('Rapor: her dosyada mükerrer bölümü', (text.match(/Mükerrer kayıtlar/g) || []).length === 2)
     check(
-      'Rapor: ilk 10 grup gösteriliyor',
-      (section.match(/0555 900 00 \d\d/g) || []).length === 10 &&
-        section.includes('0555 900 00 10') &&
-        !section.includes('0555 900 00 11') &&
-        !section.includes('0555 900 00 12')
+      'Rapor: 1. dosyanın mükerrerleri kendi bölümünde',
+      first.includes('Mükerrer kayıtlar') && first.includes('0555 900 00 10') && !first.includes('0555 900 00 11')
     )
-    check('Rapor: kalan gruplar ayrıntılı listede', section.includes('ayrıntılı görüşme listesinin sonundaki'))
+    check('Rapor: 2. dosyanın mükerrerleri kendi bölümünde', second.includes('Mükerrer kayıtlar'))
+    check('Rapor: kalan gruplar ayrıntılı listede', first.includes('ayrıntılı görüşme listesindeki'))
   } else {
     check('Mükerrer raporu indirildi', false)
   }
@@ -510,12 +513,24 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(dupDetail))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    const start = text.indexOf('MÜKERRER KAYITLAR')
-    check('Döküm: mükerrer bölümü var', start > 0)
-    check('Döküm: tüm 12 grup listeleniyor', (text.match(/M\d+ — Hat:/g) || []).length === 12)
+    const firstStart = text.indexOf('1 — Telefon:')
+    const secondStart = text.indexOf('2 — Telefon:')
+    check('Döküm: her dosyada mükerrer bölümü', (text.match(/Mükerrer Kayıtlar/g) || []).length === 2)
+    check(
+      'Döküm: 1. dosyanın mükerrerleri gece bölümünden sonra',
+      text.indexOf('Mükerrer Kayıtlar') > text.indexOf('Dışındaki Gece İletişimi') &&
+        text.indexOf('Mükerrer Kayıtlar') < secondStart
+    )
+    check('Döküm: iki dosyada 24 grup', (text.match(/M\d+ — Hat:/g) || []).length === 24)
+    check(
+      'Döküm: mükerrer bölümü yeni sayfadan başlamıyor',
+      !/<w:p>(?:(?!<\/w:p>)[\s\S])*Mükerrer Kayıtlar[\s\S]*?<\/w:p>/.exec(xml)?.[0]?.includes('pageBreakBefore')
+    )
     check(
       'Döküm: son grup imza bloğundan önce',
-      text.includes('M12 — Hat: 0500 000 20 01 — Numara: 0555 900 00 12 — 2 kez') && start < text.lastIndexOf('Örnek Bilirkişi')
+      text.includes('M12 — Hat: 0500 000 20 01 — Numara: 0555 900 00 12 — 2 kez') &&
+        text.indexOf('Mükerrer Kayıtlar') < text.lastIndexOf('Örnek Bilirkişi') &&
+        firstStart < secondStart
     )
   } else {
     check('Mükerrer dökümü indirildi', false)

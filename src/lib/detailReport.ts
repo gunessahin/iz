@@ -218,6 +218,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
   const analysis = dedupeActive(criteria) && extraDuplicates > 0 ? dedupeRecords(records) : records
   const groups = groupBySourceFile(analysis)
+  const originalByName = new Map(groupBySourceFile(records).map((group) => [group.name, group.records]))
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
   const detailRows = (list: CommunicationRecord[]): GridCell[][] =>
@@ -393,34 +394,36 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
       )
     }
-  })
 
-  if (criteria.listDuplicates && duplicates.length) {
-    children.push(
-      sectionTitle('MÜKERRER KAYITLAR', true),
-      para(
-        `Dosyada tüm alanları birebir aynı olan ${fmtNumber(extraDuplicates)} satır ` +
-          `(${fmtNumber(duplicates.length)} grup) bulunmaktadır. Ana raporda ilk ` +
-          `${fmtNumber(DUPLICATE_PREVIEW)} grup özetlenmiş; aşağıda tüm grupların satırları verilmiştir. ` +
-          (criteria.dedupeDuplicates
-            ? 'Her gruptaki ilk satır analizde bırakılmış, diğer satırlar tekrar sayılmıştır.'
-            : 'Analizde dosyadaki tüm satırlar sayılmıştır.'),
-        { size: NOTE_SIZE, after: 120 }
-      )
-    )
-
-    duplicates.forEach((group, index) => {
-      const first = group.records[0]
+    const fileDuplicates = criteria.listDuplicates ? duplicateGroups(originalByName.get(group.name) || []) : []
+    if (fileDuplicates.length) {
+      const fileExtra = fileDuplicates.reduce((sum, item) => sum + item.count - 1, 0)
       children.push(
-        groupTitle(
-          `M${fmtNumber(index + 1)} — Hat: ${formatMsisdn(first.msisdn) || '—'} — ` +
-            `Numara: ${first.counterpart ? formatMsisdn(first.counterpart) : '—'} — ` +
-            `${fmtNumber(group.count)} kez — ${fmtDateTime(first.start, tz)}`
-        ),
-        gridTable(DETAIL_HEADERS, detailRows(group.records), DETAIL_WIDTHS)
+        subTitle('Mükerrer Kayıtlar'),
+        para(
+          `Bu dosyada tüm alanları birebir aynı olan ${fmtNumber(fileExtra)} satır ` +
+            `(${fmtNumber(fileDuplicates.length)} grup) bulunmaktadır. Ana raporda ilk ` +
+            `${fmtNumber(DUPLICATE_PREVIEW)} grup özetlenmiş; aşağıda tüm grupların satırları verilmiştir. ` +
+            (criteria.dedupeDuplicates
+              ? 'Her gruptaki ilk satır analizde bırakılmış, diğer satırlar tekrar sayılmıştır.'
+              : 'Analizde dosyadaki tüm satırlar sayılmıştır.'),
+          { size: NOTE_SIZE, after: 120 }
+        )
       )
-    })
-  }
+
+      fileDuplicates.forEach((item, itemIndex) => {
+        const first = item.records[0]
+        children.push(
+          groupTitle(
+            `M${fmtNumber(itemIndex + 1)} — Hat: ${formatMsisdn(first.msisdn) || '—'} — ` +
+              `Numara: ${first.counterpart ? formatMsisdn(first.counterpart) : '—'} — ` +
+              `${fmtNumber(item.count)} kez — ${fmtDateTime(first.start, tz)}`
+          ),
+          gridTable(DETAIL_HEADERS, detailRows(item.records), DETAIL_WIDTHS)
+        )
+      })
+    }
+  })
 
   children.push(
     new Paragraph({
