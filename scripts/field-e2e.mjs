@@ -147,7 +147,7 @@ try {
     )
     check(
       'Rapor imza bloğu',
-      text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi EK: Ayrıntılı Görüşme Listesi') &&
+      text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi EK-1: Ayrıntılı Görüşme Listesi') &&
         !['Ad Soyad', 'Sicil No', 'İmza'].some((label) => text.includes(label))
     )
     check(
@@ -306,7 +306,7 @@ try {
     check('Üstyazı başlığı', text.includes("ANKARA 5. ASLİYE HUKUK MAHKEMESİ'NE") || text.includes('MAHKEMESİ'))
     check(
       'Üstyazı gövdesi',
-      text.includes('bilirkişi raporu ile raporun eki ayrıntılı görüşme listesi ekte sunulmuştur') &&
+      text.includes('raporun ekleri olan EK-1 ayrıntılı görüşme listesi ekte sunulmuştur') &&
         text.includes('Bilgilerinize arz ederim.')
     )
     check('Üstyazı imza bloğu', text.includes('Örnek Bilirkişi') && text.includes('Bilgisayar Mühendisi'))
@@ -513,7 +513,7 @@ try {
     check('Rapor: mükerrer bölümü yok', !text.includes('Tarih/Saat Arayan Aranan Süre (sn) Adet'))
     check(
       'Rapor: sonuç bölümünde mükerrer ve ek satırı',
-      text.includes('satırlar mükerrer kayıt olarak tespit edilmiş') && text.includes('EK: Mükerrer Kayıtlar Listesi')
+      text.includes('satırlar mükerrer kayıt olarak tespit edilmiş') && text.includes('EK-2: Mükerrer Kayıtlar Listesi')
     )
     check(
       'Rapor: mükerrer ayrıntısı giriş paragrafında',

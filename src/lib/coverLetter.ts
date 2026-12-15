@@ -5,6 +5,8 @@ import { BODY_SIZE, LINE_SPACING, TEXT_COLOR, caseDate } from './simpleReport'
 export interface CoverLetterInput {
   profile: ExpertProfile
   caseInfo: CaseInfo
+  /** Mükerrer kayıt listesi de eklenmişse üstyazıda EK-2 olarak anılır. */
+  hasDuplicates?: boolean
 }
 
 const MARGIN = 1134
@@ -16,7 +18,7 @@ function addressee(court: string): string {
 }
 
 export async function generateCoverLetterDocx(input: CoverLetterInput): Promise<Blob> {
-  const { profile, caseInfo } = input
+  const { profile, caseInfo, hasDuplicates } = input
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
   const doc = new Document({
@@ -51,8 +53,10 @@ export async function generateCoverLetterDocx(input: CoverLetterInput): Promise<
               new TextRun({
                 text:
                   'Mahkemenizin yukarıda esas numarası yazılı dosyasında tarafıma tevdi edilen bilirkişilik ' +
-                  'görevi uyarınca hazırlanan bilirkişi raporu ile raporun eki ayrıntılı görüşme listesi ekte ' +
-                  'sunulmuştur.'
+                  'görevi uyarınca hazırlanan bilirkişi raporu ile raporun ekleri ' +
+                  (hasDuplicates
+                    ? 'olan EK-1 ayrıntılı görüşme listesi ve EK-2 mükerrer kayıtlar listesi ekte sunulmuştur.'
+                    : 'olan EK-1 ayrıntılı görüşme listesi ekte sunulmuştur.')
               })
             ]
           }),

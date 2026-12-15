@@ -109,7 +109,7 @@ describe('generateDetailReportDocx', () => {
     const blob = await generateDetailReportDocx({ ...base, records })
     const text = await docText(blob)
 
-    expect(text).toContain('BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI GÖRÜŞME LİSTESİ')
+    expect(text).toContain('EK-1 — BİLİRKİŞİ RAPORUNA İLİŞKİN AYRINTILI GÖRÜŞME LİSTESİ')
     expect(text).toContain('MAHKEME: Ankara 5. Asliye Hukuk Mahkemesi — DOSYA NO: 2026/123')
     expect(text).toContain('BİLİRKİŞİ: Örnek Bilirkişi — RAPOR TARİHİ: 12.12.2026')
     expect(text).toContain(

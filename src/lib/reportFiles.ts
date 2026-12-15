@@ -4,6 +4,7 @@ import { generateDuplicateListDocx } from './duplicateList'
 import { generateCoverLetterDocx } from './coverLetter'
 import { generateDetailReportDocx } from './detailReport'
 import { groupBySourceFile } from './group'
+import { duplicateGroups } from './importCheck'
 import { buildHeatmap } from './heatmap'
 import { heatmapPng } from './heatmapImage'
 import { generateSimpleReportDocx } from './simpleReport'
@@ -46,7 +47,13 @@ export async function downloadDuplicateList(
   downloadBlob(blob, fileName('Mukerrer-Kayit-Listesi', input.caseInfo.fileNo))
 }
 
-export async function downloadCoverLetter(input: Pick<ReportInput, 'profile' | 'caseInfo'>): Promise<void> {
-  const blob = await generateCoverLetterDocx(input)
+export async function downloadCoverLetter(
+  input: Pick<ReportInput, 'profile' | 'caseInfo' | 'records'>
+): Promise<void> {
+  const blob = await generateCoverLetterDocx({
+    profile: input.profile,
+    caseInfo: input.caseInfo,
+    hasDuplicates: duplicateGroups(input.records).length > 0
+  })
   downloadBlob(blob, fileName('Ustyazi', input.caseInfo.fileNo))
 }

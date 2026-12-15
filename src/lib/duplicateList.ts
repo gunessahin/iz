@@ -14,7 +14,7 @@ import {
 import { groupByHat, groupBySourceFile, operatorOverridesByHat } from './group'
 import { controlRows } from './importCheck'
 import { formatMsisdn, operatorOf } from './operator'
-import { HEAD_FILL, NOTE_SIZE, caseDate, reportFooter, reportHeader } from './simpleReport'
+import { BODY_SIZE, HEAD_FILL, NOTE_SIZE, TEXT_COLOR, caseDate, reportFooter, reportHeader } from './simpleReport'
 
 export interface DuplicateListInput {
   profile: ExpertProfile
@@ -61,7 +61,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       spacing: { after: 100 },
       children: [
         new TextRun({
-          text: 'BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ',
+          text: 'EK-2 — BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ',
           bold: true,
           size: 22,
           color: '000000'
@@ -75,6 +75,8 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       { text: caseInfo.fileNo || '—' }
     ]),
     metaLine([
+      { text: 'BİLİRKİŞİ: ', bold: true },
+      { text: `${profile.fullName || '—'} — ` },
       { text: 'RAPOR TARİHİ: ', bold: true },
       { text: caseDate(caseInfo.reportDate) }
     ]),
@@ -147,13 +149,18 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
   children.push(
     new Paragraph({
       alignment: AlignmentType.RIGHT,
-      spacing: { before: 480, after: 20 },
-      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: 20, color: '000000' })]
+      spacing: { before: 480, after: 60 },
+      children: [new TextRun({ text: caseDate(caseInfo.reportDate), size: BODY_SIZE, color: TEXT_COLOR })]
     }),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
       spacing: { after: 20 },
-      children: [new TextRun({ text: profile.title || '—', size: 20, color: '000000' })]
+      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: BODY_SIZE, color: TEXT_COLOR })]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { after: 20 },
+      children: [new TextRun({ text: profile.title || '—', size: BODY_SIZE, color: TEXT_COLOR })]
     })
   )
 

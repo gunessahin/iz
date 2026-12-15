@@ -919,7 +919,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       alignment: AlignmentType.LEFT,
       spacing: { before: 360, after: 20 },
       children: [
-        new TextRun({ text: 'EK: ', bold: true, size: BODY_SIZE, color: TEXT_COLOR }),
+        new TextRun({ text: 'EK-1: ', bold: true, size: BODY_SIZE, color: TEXT_COLOR }),
         new TextRun({ text: 'Ayrıntılı Görüşme Listesi', size: BODY_SIZE, color: TEXT_COLOR })
       ]
     }),
@@ -929,7 +929,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
             alignment: AlignmentType.LEFT,
             spacing: { after: 20 },
             children: [
-              new TextRun({ text: 'EK: ', bold: true, size: BODY_SIZE, color: TEXT_COLOR }),
+              new TextRun({ text: 'EK-2: ', bold: true, size: BODY_SIZE, color: TEXT_COLOR }),
               new TextRun({ text: 'Mükerrer Kayıtlar Listesi', size: BODY_SIZE, color: TEXT_COLOR })
             ]
           })

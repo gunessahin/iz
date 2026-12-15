@@ -89,9 +89,10 @@ describe('generateDuplicateListDocx', () => {
   it('künye, dosya özeti, mükerrer ve atlanan satır bölümlerini yazar', async () => {
     const text = await docText(await generateDuplicateListDocx({ ...input, records, evidence }))
 
-    expect(text).toContain('BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ')
+    expect(text).toContain('EK-2 — BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ')
     expect(text).toContain('2026/123')
-    expect(text).toContain('Örnek Bilirkişi Bilgisayar Mühendisi')
+    expect(text).toContain('BİLİRKİŞİ: Örnek Bilirkişi — RAPOR TARİHİ: 12.12.2026')
+    expect(text.trimEnd().endsWith('12.12.2026 Örnek Bilirkişi Bilgisayar Mühendisi')).toBe(true)
     expect(text).not.toContain('Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
     expect(text).toContain('DOSYA ÖZETİ')
     expect(text).toContain('Tabloda bulunan')

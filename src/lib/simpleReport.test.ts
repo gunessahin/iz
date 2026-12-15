@@ -474,12 +474,12 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const text = await docText(blob)
     const rows = await docRows(blob)
     expect(rows.some((cells) => ['Ad Soyad', 'Unvan', 'Sicil No', 'Ek'].includes(cells[0]))).toBe(false)
-    expect(text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi EK: Ayrıntılı Görüşme Listesi')).toBe(true)
+    expect(text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi EK-1: Ayrıntılı Görüşme Listesi')).toBe(true)
     expect(text).not.toContain('İmza')
 
     const xml = await docPart(blob, 'word/document.xml')
-    expect(xml).toMatch(/<w:b\/>[^]{0,120}EK: /)
-    expect(xml).toMatch(/<w:jc w:val="left"\/>[^]{0,160}EK: /)
+    expect(xml).toMatch(/<w:b\/>[^]{0,120}EK-1: /)
+    expect(xml).toMatch(/<w:jc w:val="left"\/>[^]{0,160}EK-1: /)
   })
 
   it('inceleme materyalinde dosya, numara, operatör, kayıt ve tarih aralığını listeler', async () => {
@@ -833,8 +833,8 @@ describe('mükerrer kayıtlar', () => {
     expect(text).not.toContain('satır tekrar sayılmış')
     expect(text).toContain('Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.')
     expect(text).toContain('Mükerrer Kayıtlar Listesi')
-    expect(text).toContain('EK: Ayrıntılı Görüşme Listesi')
-    expect(text).toContain('EK: Mükerrer Kayıtlar Listesi')
+    expect(text).toContain('EK-1: Ayrıntılı Görüşme Listesi')
+    expect(text).toContain('EK-2: Mükerrer Kayıtlar Listesi')
   })
 
   it('grup satırı, tekrar sayılan satır ve incelenen kayıt sayılarını ayrı ayrı yazar', async () => {
@@ -875,7 +875,7 @@ describe('mükerrer kayıtlar', () => {
     )
 
     expect(text).not.toContain('Mükerrer Kayıtlar Listesi')
-    expect(text).toContain('EK: Ayrıntılı Görüşme Listesi')
+    expect(text).toContain('EK-1: Ayrıntılı Görüşme Listesi')
   })
 
   it('tek sayma kapalıyken tüm satırları sayar', async () => {

@@ -256,7 +256,7 @@ export function SimpleFlow(props: Props) {
     setCoverError('')
     setCoverDone('')
     try {
-      await downloadCoverLetter({ profile: props.profile, caseInfo: props.caseInfo })
+      await downloadCoverLetter({ profile: props.profile, caseInfo: props.caseInfo, records: props.records })
       setCoverDone('Üstyazı indirildi. Mahkemeye sunacağınız yazıya ekleyebilirsiniz.')
     } catch (e) {
       setCoverError(e instanceof Error ? e.message : 'Üstyazı üretilemedi.')

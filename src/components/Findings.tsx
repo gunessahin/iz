@@ -305,7 +305,7 @@ export function Findings(props: Props) {
         await downloadSimpleReport({ ...input, evidence: props.evidence })
         setReportMessage({ kind: 'ok', text: 'Rapor indirildi. Açıp gözden geçirin ve imzalayın.' })
       } else if (kind === 'cover') {
-        await downloadCoverLetter({ profile: props.profile, caseInfo: props.caseInfo })
+        await downloadCoverLetter({ profile: props.profile, caseInfo: props.caseInfo, records: props.records })
         setReportMessage({ kind: 'ok', text: 'Üstyazı indirildi. Mahkemeye sunacağınız yazıya ekleyebilirsiniz.' })
       } else {
         await downloadDetailReport(input)

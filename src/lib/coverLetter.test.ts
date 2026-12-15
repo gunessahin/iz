@@ -62,14 +62,23 @@ describe('generateCoverLetterDocx', () => {
     expect(text).toContain('DOSYA NO: 2026/123')
   })
 
-  it('raporu ve eki tek cümlede sunar', async () => {
+  it('raporu ve EK-1 listesini tek cümlede sunar', async () => {
     const text = await docText(await generateCoverLetterDocx({ profile, caseInfo }))
 
     expect(text).toContain(
       'Mahkemenizin yukarıda esas numarası yazılı dosyasında tarafıma tevdi edilen bilirkişilik görevi ' +
-        'uyarınca hazırlanan bilirkişi raporu ile raporun eki ayrıntılı görüşme listesi ekte sunulmuştur.'
+        'uyarınca hazırlanan bilirkişi raporu ile raporun ekleri olan EK-1 ayrıntılı görüşme listesi ekte ' +
+        'sunulmuştur.'
     )
     expect(text).toContain('Bilgilerinize arz ederim.')
+  })
+
+  it('mükerrer listesi varsa EK-2 olarak anar', async () => {
+    const text = await docText(await generateCoverLetterDocx({ profile, caseInfo, hasDuplicates: true }))
+
+    expect(text).toContain(
+      'raporun ekleri olan EK-1 ayrıntılı görüşme listesi ve EK-2 mükerrer kayıtlar listesi ekte sunulmuştur.'
+    )
   })
 
   it('sağa hizalı tarih, ad soyad ve unvanla biter', async () => {
