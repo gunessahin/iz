@@ -797,6 +797,15 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const fileDuplicates = criteria.listDuplicates ? duplicateGroups(originalRecords) : []
     if (fileDuplicates.length) {
       const fileExtra = fileDuplicates.reduce((sum, item) => sum + item.count - 1, 0)
+      const duplicateRecords = fileDuplicates.flatMap((item) => item.records)
+      const duplicateRows = duplicateRecords.length
+      const smsDuplicates = duplicateRecords.filter((record) => record.type === 'SMS').length
+      const smsNote =
+        smsDuplicates === 0
+          ? ''
+          : smsDuplicates === duplicateRows
+            ? ' Tamamı SMS kaydıdır.'
+            : ` Bunların ${fmtNumber(smsDuplicates)} satırı SMS, ${fmtNumber(duplicateRows - smsDuplicates)} satırı arama kaydıdır.`
       blocks.push(
         new Paragraph({
           spacing: { before: 200, after: 60 },
@@ -806,7 +815,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           `Bu dosyada, tüm alanları birebir aynı olan ${fmtNumber(fileExtra)} satır ` +
             `(${fmtNumber(fileDuplicates.length)} grup) bulunmaktadır. Dosyadaki toplam satır sayısı ` +
             `${fmtNumber(originalRecords.length)}; bu satırlar tek kayıt sayıldığında geriye ` +
-            `${fmtNumber(dedupeRecords(originalRecords).length)} farklı kayıt kalmaktadır. ` +
+            `${fmtNumber(dedupeRecords(originalRecords).length)} farklı kayıt kalmaktadır.${smsNote} ` +
             (criteria.dedupeDuplicates
               ? 'Rapordaki sayımlar bu satırlar tek kayıt sayılarak yapılmıştır.'
               : 'Rapordaki sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır.')

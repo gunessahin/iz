@@ -40,7 +40,7 @@ export async function downloadDetailReport(input: Omit<ReportInput, 'evidence'>)
 }
 
 export async function downloadControlList(
-  input: Pick<ReportInput, 'profile' | 'caseInfo' | 'records' | 'evidence' | 'timezone'>
+  input: Pick<ReportInput, 'profile' | 'caseInfo' | 'records' | 'evidence' | 'timezone' | 'operators'>
 ): Promise<void> {
   const blob = await generateControlReportDocx(input)
   downloadBlob(blob, fileName('Kontrol-Satirlar', input.caseInfo.fileNo))

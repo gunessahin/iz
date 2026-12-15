@@ -50,6 +50,19 @@ describe('duplicateGroups', () => {
   })
 })
 
+describe('duplicateGroups', () => {
+  it('SMS satırlarındaki tekrarları da bulur', () => {
+    const sms = { direction: 'SMS-MO' as const, type: 'SMS' as const, durationSec: 0 }
+    const groups = duplicateGroups([
+      rec({ id: 'a', start: '2026-12-01T09:00:00.000Z', ...sms }),
+      rec({ id: 'b', start: '2026-12-01T09:00:00.000Z', ...sms })
+    ])
+    expect(groups).toHaveLength(1)
+    expect(groups[0].count).toBe(2)
+    expect(groups[0].records[0].type).toBe('SMS')
+  })
+})
+
 describe('dedupeRecords', () => {
   it('aynı dosyadaki tekrarı atar, farklı dosyadakini korur', () => {
     const records = [
@@ -67,9 +80,11 @@ describe('controlRows', () => {
     const rows = controlRows([rec({ id: 'a' }), rec({ id: 'b' })], [evidence], { timeZone: 'Europe/Istanbul' })
 
     expect(rows.summary).toEqual([['hat.pdf', '3', '2', '2', '1', '1']])
-    expect(rows.duplicates).toHaveLength(2)
-    expect(rows.duplicates[0][1]).toBe('2')
-    expect(rows.duplicates[0][0]).toBe('Tekrar 1')
+    expect(rows.hats).toHaveLength(1)
+    expect(rows.hats[0].rows).toHaveLength(2)
+    expect(rows.hats[0].rows[0][1]).toBe('2')
+    expect(rows.hats[0].rows[0][0]).toBe('Tekrar 1')
+    expect(rows.hats[0].groups).toBe(1)
     expect(rows.skipped).toEqual([['hat.pdf', '5', 'Tarih çözümlenemedi.', '14 · 5393836389']])
   })
 })

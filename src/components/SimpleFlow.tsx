@@ -275,7 +275,8 @@ export function SimpleFlow(props: Props) {
         caseInfo: props.caseInfo,
         records: props.records,
         evidence: props.evidence,
-        timezone: props.timezone
+        timezone: props.timezone,
+        operators: props.operators
       })
       setControlDone('Kontrol listesi indirildi. Rapora eklemeyin; kendi kontrolünüz için saklayın.')
     } catch (e) {

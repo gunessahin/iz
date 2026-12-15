@@ -331,7 +331,8 @@ export function Findings(props: Props) {
         caseInfo: props.caseInfo,
         records: props.records,
         evidence: props.evidence,
-        timezone: props.timezone
+        timezone: props.timezone,
+        operators: props.operators
       })
       setReportMessage({ kind: 'ok', text: 'Kontrol listesi indirildi.' })
     } catch (e) {

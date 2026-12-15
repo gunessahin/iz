@@ -825,6 +825,25 @@ describe('mükerrer kayıtlar', () => {
     expect(text).toContain('SONUÇ')
   })
 
+  it('SMS tekrarlarını ayrıca belirtir', async () => {
+    const sms = { type: 'SMS' as const, direction: 'SMS-MO' as const }
+    const text = await docText(
+      await generateSimpleReportDocx({
+        ...base,
+        records: [
+          rec({ id: 'a', start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart: '05551110001' }),
+          rec({ id: 'b', start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart: '05551110001' }),
+          rec({ id: 's1', start: '2026-12-01T10:00:00.000Z', counterpart: '05551110002', ...sms }),
+          rec({ id: 's2', start: '2026-12-01T10:00:00.000Z', counterpart: '05551110002', ...sms })
+        ],
+        criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
+      })
+    )
+
+    expect(text).toContain('tüm alanları birebir aynı olan 2 satır (2 grup)')
+    expect(text).toContain('Bunların 2 satırı SMS, 2 satırı arama kaydıdır.')
+  })
+
   it('her dosyanın mükerrerlerini kendi bölümünde gösterir', async () => {
     const fileRecords = (file: string, counterpart: string, id: string) => [
       rec({ id: `${id}1`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file }),

@@ -1,7 +1,9 @@
 import { AlignmentType, Document, HeadingLevel, LineRuleType, Packer, Paragraph, TextRun } from 'docx'
 import type { CaseInfo, CommunicationRecord, EvidenceMeta, ExpertProfile } from '../types'
+import { groupByHat, groupBySourceFile, operatorOverridesByHat } from './group'
 import { controlRows } from './importCheck'
-import { caseDate, reportFooter, table } from './simpleReport'
+import { formatMsisdn, operatorOf } from './operator'
+import { HEAD_FILL, caseDate, reportFooter, table } from './simpleReport'
 
 export interface ControlReportInput {
   profile: ExpertProfile
@@ -9,9 +11,12 @@ export interface ControlReportInput {
   records: CommunicationRecord[]
   evidence: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
+  /** Dosya adına göre kullanıcı tarafından seçilen operatör. */
+  operators?: Record<string, string>
 }
 
 const NOTE_SIZE = 18
+const DUPLICATE_HEADERS = ['Grup', 'Grup adedi', 'Tarih/Saat', 'Yön', 'Tür', 'Arayan', 'Aranan', 'Süre (sn)']
 
 function heading(text: string): Paragraph {
   return new Paragraph({
@@ -23,18 +28,31 @@ function heading(text: string): Paragraph {
   })
 }
 
-function para(text: string, opts: { italic?: boolean; after?: number } = {}): Paragraph {
+function hatTitle(text: string): Paragraph {
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_2,
+    spacing: { before: 160, after: 40 },
+    children: [new TextRun({ text, bold: true, size: 20, color: HEAD_FILL })]
+  })
+}
+
+function para(
+  text: string,
+  opts: { italic?: boolean; after?: number; size?: number; color?: string } = {}
+): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.BOTH,
     spacing: { after: opts.after ?? 120, line: 276, lineRule: LineRuleType.AUTO },
-    children: [new TextRun({ text, size: NOTE_SIZE, italics: opts.italic, color: '000000' })]
+    children: [new TextRun({ text, size: opts.size ?? NOTE_SIZE, italics: opts.italic, color: opts.color ?? '000000' })]
   })
 }
 
 export async function generateControlReportDocx(input: ControlReportInput): Promise<Blob> {
-  const { profile, caseInfo, records, evidence, timezone } = input
+  const { profile, caseInfo, records, evidence, timezone, operators } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
-  const { summary, duplicates, skipped } = controlRows(records, evidence, { timeZone: tz })
+  const { summary, hats, skipped } = controlRows(records, evidence, { timeZone: tz })
+  const hatOperators = operatorOverridesByHat(groupBySourceFile(records), operators)
+  const filesByHat = new Map(groupByHat(records).map((group) => [group.number, group.files]))
 
   const children: Array<Paragraph | ReturnType<typeof table>> = [
     new Paragraph({
@@ -76,16 +94,37 @@ export async function generateControlReportDocx(input: ControlReportInput): Prom
     heading('Mükerrer Kayıtlar')
   ]
 
-  if (duplicates.length) {
+  if (hats.length) {
+    hats.forEach((hat, index) => {
+      const number = hat.msisdn === '—' ? '—' : formatMsisdn(hat.msisdn)
+      const operator = hatOperators[hat.msisdn] || (hat.msisdn === '—' ? '—' : operatorOf(hat.msisdn))
+      const files = filesByHat.get(hat.msisdn) || []
+      const breakdown =
+        hat.sms > 0 && hat.voice > 0
+          ? ` Bunların ${hat.voice} satırı arama, ${hat.sms} satırı SMS kaydıdır.`
+          : hat.sms > 0
+            ? ' Tamamı SMS kaydıdır.'
+            : ''
+      children.push(
+        hatTitle(`${index + 1}— ${number} — ${operator}`),
+        para(`Dosya${files.length > 1 ? 'lar' : ''}: ${files.join(', ')}`, {
+          size: 16,
+          color: HEAD_FILL,
+          after: 40
+        }),
+        para(
+          `Bu numaranın kayıtlarında tüm alanları birebir aynı olan ${hat.rows.length} satır ` +
+            `(${hat.groups} grup) bulunmaktadır.${breakdown}`,
+          { after: 60 }
+        ),
+        table(DUPLICATE_HEADERS, hat.rows)
+      )
+    })
     children.push(
-      table(
-        ['Grup', 'Grup adedi', 'Dosya', 'Tarih/Saat', 'Yön', 'Tür', 'Arayan', 'Aranan', 'Süre (sn)'],
-        duplicates
-      ),
       para(
-        'Aynı dosyada tarih, saat, süre ve numaralarla birebir aynı olan satırlar “Tekrar” numarasıyla ' +
-          'gruplandırılmıştır. Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu ' +
-          'dosya içeriğinden tespit edilememektedir.',
+        'Aynı numaranın kayıtlarında tarih, saat, süre ve numaralarla birebir aynı olan satırlar “Tekrar” ' +
+          'numarasıyla gruplandırılmıştır. Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı ' +
+          'olduğu dosya içeriğinden tespit edilememektedir. Arama ve SMS kayıtları ayrı ayrı değerlendirilmiştir.',
         { italic: true, after: 160 }
       )
     )

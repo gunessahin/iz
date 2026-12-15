@@ -1,4 +1,5 @@
 import type { CommunicationRecord, EvidenceMeta } from '../types'
+import { formatMsisdn } from './operator'
 import { fmtDateTime } from './util'
 
 /** Raporun ana metninde gösterilen mükerrer grup sayısı; tamamı ayrıntılı görüşme listesindedir. */
@@ -69,20 +70,28 @@ const TYPE_TEXT: Record<string, string> = {
   OTHER: 'Diğer'
 }
 
+export interface ControlHat {
+  /** Ham hat numarası; eşleştirme için kullanılır. */
+  msisdn: string
+  /** Mükerrer satırlar: grup, adet, tarih/saat, yön, tür, arayan, aranan, süre. */
+  rows: string[][]
+  groups: number
+  sms: number
+  voice: number
+}
+
 export interface ControlRows {
   summary: string[][]
-  duplicates: string[][]
+  hats: ControlHat[]
   skipped: string[][]
 }
 
-/** Kontrol listesi: dosya özeti, mükerrer satırlar ve atlanan satırlar. */
+/** Kontrol listesi: dosya özeti, hat bazında mükerrer satırlar ve atlanan satırlar. */
 export function controlRows(
   records: CommunicationRecord[],
   evidence: EvidenceMeta[],
   opts: { timeZone: string }
 ): ControlRows {
-  const groups = duplicateGroups(records)
-
   const summary = evidence.map((item) => {
     const own = records.filter((record) => record.sourceFile === item.name)
     return [
@@ -95,22 +104,36 @@ export function controlRows(
     ]
   })
 
-  const duplicates: string[][] = []
-  groups.forEach((group, index) => {
-    for (const record of group.records) {
-      duplicates.push([
-        `Tekrar ${index + 1}`,
-        String(group.count),
-        record.sourceFile || '',
-        fmtDateTime(record.start, opts.timeZone),
-        DIRECTION_TEXT[record.direction] || '',
-        TYPE_TEXT[record.type] || '',
-        record.msisdn,
-        record.counterpart,
-        String(record.durationSec || 0)
-      ])
-    }
-  })
+  const byHat = new Map<string, DuplicateGroup[]>()
+  for (const group of duplicateGroups(records)) {
+    const msisdn = group.records[0]?.msisdn || '—'
+    const list = byHat.get(msisdn)
+    if (list) list.push(group)
+    else byHat.set(msisdn, [group])
+  }
+
+  const hats = [...byHat.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([msisdn, groups]) => {
+      const rows: string[][] = []
+      groups.forEach((group, index) => {
+        for (const record of group.records) {
+          rows.push([
+            `Tekrar ${index + 1}`,
+            String(group.count),
+            fmtDateTime(record.start, opts.timeZone),
+            DIRECTION_TEXT[record.direction] || '',
+            TYPE_TEXT[record.type] || '',
+            formatMsisdn(record.msisdn) || record.msisdn,
+            formatMsisdn(record.counterpart) || record.counterpart,
+            String(record.durationSec || 0)
+          ])
+        }
+      })
+      const flat = groups.flatMap((group) => group.records)
+      const sms = flat.filter((record) => record.type === 'SMS').length
+      return { msisdn, rows, groups: groups.length, sms, voice: flat.length - sms }
+    })
 
   const skipped: string[][] = []
   for (const item of evidence) {
@@ -119,5 +142,5 @@ export function controlRows(
     }
   }
 
-  return { summary, duplicates, skipped }
+  return { summary, hats, skipped }
 }

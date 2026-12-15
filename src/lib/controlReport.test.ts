@@ -101,6 +101,47 @@ describe('generateControlReportDocx', () => {
     expect(text).toContain('Raporun eki değildir')
   })
 
+  it('mükerrerleri hat numarasına göre ayırır ve dosya sütunu koymaz', async () => {
+    const recordsOf = (msisdn: string, counterpart: string, id: string) => [
+      rec({ id: `${id}1`, msisdn, start: '2026-12-01T09:00:00.000Z', counterpart }),
+      rec({ id: `${id}2`, msisdn, start: '2026-12-01T09:00:00.000Z', counterpart })
+    ]
+
+    const text = await docText(
+      await generateControlReportDocx({
+        ...input,
+        records: [...recordsOf('05000000001', '05559000001', 'a'), ...recordsOf('05000000002', '05559000002', 'b')],
+        evidence
+      })
+    )
+
+    expect(text).toContain('1— 0500 000 00 01 —')
+    expect(text).toContain('2— 0500 000 00 02 —')
+    expect(text.match(/Dosya: hat\.xlsx/g)).toHaveLength(2)
+    expect(text).toContain('Bu numaranın kayıtlarında tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır.')
+    expect(text).toContain('Grup Grup adedi Tarih/Saat Yön Tür Arayan Aranan Süre (sn)')
+    expect(text).not.toContain('Grup adedi Dosya')
+  })
+
+  it('SMS kayıtlarındaki tekrarları da belirtir', async () => {
+    const sms = { type: 'SMS' as const, direction: 'SMS-MO' as const, durationSec: 0 }
+    const text = await docText(
+      await generateControlReportDocx({
+        ...input,
+        records: [
+          rec({ id: 'v1', start: '2026-12-01T09:00:00.000Z', counterpart: '05559000001' }),
+          rec({ id: 'v2', start: '2026-12-01T09:00:00.000Z', counterpart: '05559000001' }),
+          rec({ id: 's1', start: '2026-12-01T10:00:00.000Z', counterpart: '05559000002', ...sms }),
+          rec({ id: 's2', start: '2026-12-01T10:00:00.000Z', counterpart: '05559000002', ...sms })
+        ],
+        evidence
+      })
+    )
+
+    expect(text).toContain('Bunların 2 satırı arama, 2 satırı SMS kaydıdır.')
+    expect(text).toContain('SMS')
+  })
+
   it('mükerrer ve atlanan satır yoksa bunu yazar', async () => {
     const text = await docText(
       await generateControlReportDocx({

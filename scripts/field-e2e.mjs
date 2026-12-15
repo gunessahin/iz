@@ -282,6 +282,7 @@ try {
       )
     )
     check('Kontrol listesi künyesi', text.includes('Örnek Bilirkişi — Bilgisayar Mühendisi'))
+    check('Kontrol listesi mükerrer yoksa bunu yazar', text.includes('Birebir tekrar eden satır bulunmuyor.'))
     check('Kontrol listesi eki değildir uyarısı', text.includes('Raporun eki değildir'))
   }
 
@@ -572,6 +573,37 @@ try {
   } else {
     check('Mükerrer dökümü indirildi', false)
   }
+  const dupControlStarted = Date.now()
+  await clickText(dup, 'Kontrol listesi indir')
+  let dupControl = ''
+  for (let i = 0; i < 80 && !dupControl; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const fresh = fs
+      .readdirSync(downloadDir)
+      .filter((f) => f.startsWith('Kontrol-Satirlar-') && f.endsWith('.docx'))
+      .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
+      .filter((item) => item.t >= dupControlStarted)
+      .sort((a, b) => b.t - a.t)[0]
+    if (fresh) dupControl = path.join(downloadDir, fresh.f)
+  }
+  check('Kontrol listesi (mükerrer dosya) indirildi', Boolean(dupControl))
+  if (dupControl) {
+    const zip = await JSZip.loadAsync(fs.readFileSync(dupControl))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const text = xml.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+    check('Kontrol listesi hat başlığı', text.includes('1— 0500 000 20 01 — Türk Telekom'))
+    check(
+      'Kontrol listesi hat altında dosyalar',
+      text.includes('Dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
+    )
+    check(
+      'Kontrol listesi mükerrer tablosunda dosya sütunu yok',
+      text.includes('Grup Grup adedi Tarih/Saat Yön Tür Arayan Aranan Süre (sn)') &&
+        !text.includes('Grup adedi Dosya')
+    )
+    check('Kontrol listesi 24 grup', text.includes('tüm alanları birebir aynı olan 48 satır (24 grup)'))
+  }
+
   await dup.browserContext().close()
 
   const pdf = await newPage()
