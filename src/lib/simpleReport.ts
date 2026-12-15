@@ -698,8 +698,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           )} tanesi arama kaydıdır.`
     const listLine =
       'Mükerrer satırların tamamı, dosya numarası, telefon numarası ve dosyadaki satır numarasıyla birlikte ' +
-      'ayrıca düzenlenen Mükerrer Kayıt Listesi’nde gösterilmiştir; bu liste raporun eki değildir ve inceleme ' +
-      'sırasında kontrol amacıyla kullanılır.'
+      'raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
     const doubtLine =
       'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden ' +
       'tespit edilememektedir.'
@@ -860,7 +859,21 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         `gece görüşmesi yapılan ilk ${fmtNumber(NIGHT_TOP_COUNT)} numara belirlenmiştir`
     )
   }
+  const duplicateRowsTotal = duplicates.reduce((sum, item) => sum + item.count - 1, 0)
+  const hasDuplicates = duplicateRowsTotal > 0
+  const duplicateStep = hasDuplicates
+    ? `Dosyada tüm alanları birebir aynı olan ${fmtNumber(duplicateRowsTotal)} satır mükerrer kayıt tespit edilmiş` +
+      (dedupeActive(criteria)
+        ? `, bu satırlar tek kayıt sayılarak ${fmtNumber(dedupeRecords(records).length)} kayıt üzerinden inceleme yapılmıştır.`
+        : `; sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır.`) +
+      ' Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
+    : ''
   const annexItems = ['Her hat için en çok görüşülen ilk 5 numaraya ait ayrıntılı görüşme dökümleri']
+  if (hasDuplicates) {
+    annexItems.push(
+      'Mükerrer kayıtların dosya, telefon numarası ve dosyadaki satır numarasıyla gösterildiği Mükerrer Kayıtlar Listesi'
+    )
+  }
   if (nightExtraHats > 0) {
     annexItems.push(
       `En çok görüşülen ilk ${topCount} numara dışında gece saatlerinde görüşülen numaralara ait ayrıntılı görüşme dökümleri`
@@ -873,6 +886,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       ? [p(`${hatPhrase} kullanım detay raporlarında yer alan bilgiler incelenerek aşağıdaki incelemeler yapılmıştır:`, { indent: true })]
       : []),
     ...steps.map((text) => dashItem(`${text}.`)),
+    ...(duplicateStep ? [p(duplicateStep, { indent: true })] : []),
     p('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:', { indent: true }),
     ...annexItems.map((text) => dashItem(`${text}.`)),
     p(
@@ -907,7 +921,19 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         new TextRun({ text: 'EK: ', bold: true, size: BODY_SIZE, color: TEXT_COLOR }),
         new TextRun({ text: 'Ayrıntılı Görüşme Listesi', size: BODY_SIZE, color: TEXT_COLOR })
       ]
-    })
+    }),
+    ...(hasDuplicates
+      ? [
+          new Paragraph({
+            alignment: AlignmentType.LEFT,
+            spacing: { after: 20 },
+            children: [
+              new TextRun({ text: 'EK: ', bold: true, size: BODY_SIZE, color: TEXT_COLOR }),
+              new TextRun({ text: 'Mükerrer Kayıtlar Listesi', size: BODY_SIZE, color: TEXT_COLOR })
+            ]
+          })
+        ]
+      : [])
   )
 
   const doc = new Document({

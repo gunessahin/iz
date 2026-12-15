@@ -811,15 +811,42 @@ describe('mükerrer kayıtlar', () => {
     const blob = await generateSimpleReportDocx({ ...base, records: duplicatePair, criteria: { ...DEFAULT_CRITERIA } })
     const text = await docText(blob)
 
-    expect(text).not.toContain('Mükerrer kayıtlar')
+    expect(text).not.toContain('Tarih/Saat Arayan Aranan Süre (sn) Adet')
     expect(text).toContain(
       'Dosyada yer alan toplam 3 kaydın 1 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (1 grup).'
     )
     expect(text).toContain('İnceleme, bu satırlar tek kayıt sayılarak 2 kayıt üzerinden yapılmıştır.')
-    expect(text).toContain('ayrıca düzenlenen Mükerrer Kayıt Listesi’nde gösterilmiştir')
-    expect(text).toContain('bu liste raporun eki değildir')
+    expect(text).toContain('raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir')
     expect(text).toContain('aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden')
     expect(text).toContain('SONUÇ')
+  })
+
+  it('sonuç bölümünde mükerrerleri ve eki yazar', async () => {
+    const text = await docText(
+      await generateSimpleReportDocx({ ...base, records: duplicatePair, criteria: { ...DEFAULT_CRITERIA } })
+    )
+
+    expect(text).toContain(
+      'Dosyada tüm alanları birebir aynı olan 1 satır mükerrer kayıt tespit edilmiş, bu satırlar tek kayıt ' +
+        'sayılarak 2 kayıt üzerinden inceleme yapılmıştır.'
+    )
+    expect(text).toContain('Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.')
+    expect(text).toContain('Mükerrer Kayıtlar Listesi')
+    expect(text).toContain('EK: Ayrıntılı Görüşme Listesi')
+    expect(text).toContain('EK: Mükerrer Kayıtlar Listesi')
+  })
+
+  it('mükerrer yoksa ek satırını yazmaz', async () => {
+    const text = await docText(
+      await generateSimpleReportDocx({
+        ...base,
+        records: [rec({ id: 'x', start: '2026-12-01T09:00:00.000Z', durationSec: 30 })],
+        criteria: { ...DEFAULT_CRITERIA }
+      })
+    )
+
+    expect(text).not.toContain('Mükerrer Kayıtlar Listesi')
+    expect(text).toContain('EK: Ayrıntılı Görüşme Listesi')
   })
 
   it('tek sayma kapalıyken tüm satırları sayar', async () => {
@@ -831,7 +858,7 @@ describe('mükerrer kayıtlar', () => {
     const text = await docText(blob)
     expect(text).toContain('Dosyada, tüm alanları birebir aynı olan 1 satır (1 grup) bulunmaktadır.')
     expect(text).toContain('Sayımlar dosyadaki tüm satırlar (3 kayıt) üzerinden yapılmıştır.')
-    expect(text).not.toContain('Mükerrer kayıtlar')
+    expect(text).not.toContain('Tarih/Saat Arayan Aranan Süre (sn) Adet')
   })
 })
 

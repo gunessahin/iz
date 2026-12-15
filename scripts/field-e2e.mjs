@@ -274,16 +274,17 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(control))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
-    check('Mükerrer kayıt listesi başlığı', text.includes('MÜKERRER KAYIT LİSTESİ') && text.includes('2026/1'))
+    check(
+      'Mükerrer kayıt listesi başlığı',
+      text.includes('BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ') && text.includes('2026/1')
+    )
     check(
       'Mükerrer kayıt listesi bölümleri',
-      ['DOSYA ÖZETİ', 'Bildirilen kayıt', 'Okunan kayıt', 'MÜKERRER KAYITLAR', 'ATLANAN SATIRLAR'].every((item) =>
-        text.includes(item)
-      )
+      ['DOSYA ÖZETİ', 'Bildirilen kayıt', 'Okunan kayıt', 'MÜKERRER KAYITLAR'].every((item) => text.includes(item))
     )
     check('Mükerrer kayıt listesi künyesi', text.includes('Örnek Bilirkişi — Bilgisayar Mühendisi'))
     check('Mükerrer kayıt listesi mükerrer yoksa bunu yazar', text.includes('Birebir tekrar eden satır bulunmuyor.'))
-    check('Mükerrer kayıt listesi eki değildir uyarısı', text.includes('Raporun eki değildir'))
+    check('Mükerrer kayıt listesi ek bilgisi', text.includes('Raporun ekidir'))
   }
 
   await clickText(page, 'Üstyazı indir')
@@ -505,11 +506,15 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(dupReport))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    check('Rapor: mükerrer bölümü yok', !text.includes('Mükerrer kayıtlar'))
+    check('Rapor: mükerrer bölümü yok', !text.includes('Tarih/Saat Arayan Aranan Süre (sn) Adet'))
+    check(
+      'Rapor: sonuç bölümünde mükerrer ve ek satırı',
+      text.includes('satır mükerrer kayıt tespit edilmiş') && text.includes('EK: Mükerrer Kayıtlar Listesi')
+    )
     check(
       'Rapor: mükerrer ayrıntısı giriş paragrafında',
       text.includes('tüm alanları birebir aynı olan mükerrer kayıtlardır') &&
-        text.includes('Mükerrer Kayıt Listesi’nde gösterilmiştir') &&
+        text.includes('raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir') &&
         text.includes('tek kayıt sayılarak')
     )
   } else {

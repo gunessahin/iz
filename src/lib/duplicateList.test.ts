@@ -89,16 +89,16 @@ describe('generateDuplicateListDocx', () => {
   it('künye, dosya özeti, mükerrer ve atlanan satır bölümlerini yazar', async () => {
     const text = await docText(await generateDuplicateListDocx({ ...input, records, evidence }))
 
-    expect(text).toContain('MÜKERRER KAYIT LİSTESİ')
+    expect(text).toContain('BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ')
     expect(text).toContain('2026/123')
-    expect(text).toContain('BİLİRKİŞİ: Örnek Bilirkişi — Bilgisayar Mühendisi')
+    expect(text).toContain('Örnek Bilirkişi — Bilgisayar Mühendisi')
     expect(text).toContain('DOSYA ÖZETİ')
     expect(text).toContain('Bildirilen kayıt')
     expect(text).toContain('MÜKERRER KAYITLAR')
     expect(text).toContain('Tekrar 1')
     expect(text).toContain('ATLANAN SATIRLAR')
     expect(text).toContain('Tarih çözümlenemedi.')
-    expect(text).toContain('Raporun eki değildir')
+    expect(text).toContain('Raporun ekidir')
   })
 
   it('mükerrerleri hat numarasına göre ayırır ve dosya sütunu koymaz', async () => {
@@ -171,6 +171,6 @@ describe('generateDuplicateListDocx', () => {
     )
 
     expect(text).toContain('Birebir tekrar eden satır bulunmuyor.')
-    expect(text).toContain('Okunamayan satır bulunmuyor.')
+    expect(text).not.toContain('ATLANAN SATIRLAR')
   })
 })

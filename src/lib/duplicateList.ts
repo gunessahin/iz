@@ -59,7 +59,26 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 100 },
-      children: [new TextRun({ text: 'MÜKERRER KAYIT LİSTESİ', bold: true, size: 22, color: '000000' })]
+      children: [
+        new TextRun({
+          text: 'BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ',
+          bold: true,
+          size: 22,
+          color: '000000'
+        })
+      ]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 160 },
+      children: [
+        new TextRun({
+          text: `${profile.fullName || '—'}${profile.title ? ` — ${profile.title}` : ''}`,
+          bold: true,
+          size: 20,
+          color: '000000'
+        })
+      ]
     }),
     metaLine([
       { text: 'MAHKEME: ', bold: true },
@@ -68,14 +87,12 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       { text: caseInfo.fileNo || '—' }
     ]),
     metaLine([
-      { text: 'BİLİRKİŞİ: ', bold: true },
-      { text: `${profile.fullName || '—'}${profile.title ? ` — ${profile.title}` : ''} — ` },
       { text: 'RAPOR TARİHİ: ', bold: true },
       { text: caseDate(caseInfo.reportDate) }
     ]),
     para(
       'Bu liste, dosyadaki satırların okunup okunmadığını ve birebir tekrar eden satırları göstermek için ' +
-        'düzenlenmiştir. Raporun eki değildir; inceleme sırasında kontrol amacıyla kullanılır.',
+        'düzenlenmiştir. Raporun ekidir.',
       { size: NOTE_SIZE, after: 120 }
     ),
     sectionTitle('DOSYA ÖZETİ'),
@@ -130,15 +147,12 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     children.push(para('Birebir tekrar eden satır bulunmuyor.', { size: NOTE_SIZE }))
   }
 
-  children.push(sectionTitle('ATLANAN SATIRLAR'))
-
   if (skipped.length) {
     children.push(
+      sectionTitle('ATLANAN SATIRLAR'),
       gridTable(SKIPPED_HEADERS, cells(skipped), undefined, true),
       para('Bu satırlar okunamadığı için incelemeye dahil edilmemiştir.', { size: NOTE_SIZE, after: 120 })
     )
-  } else {
-    children.push(para('Okunamayan satır bulunmuyor.', { size: NOTE_SIZE }))
   }
 
   children.push(
