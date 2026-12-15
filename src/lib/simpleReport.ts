@@ -830,7 +830,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
               ? ` (ilk ${fmtNumber(DUPLICATE_PREVIEW)} grup). Kalan gruplar, bu dosyanın ayrıntılı görüşme ` +
                 'listesindeki “Mükerrer Kayıtlar” bölümünde satır satır yer almaktadır.'
               : '.') +
-            ' Tamamı, ayrıca düzenlenen kontrol listesinde (Kontrol-Satirlar.docx) yer almaktadır. ' +
+            ' Tamamı, ayrıca düzenlenen kontrol listesinde yer almaktadır. ' +
             'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden tespit edilememektedir.'
         )
       )
