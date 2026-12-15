@@ -68,18 +68,6 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
         })
       ]
     }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { after: 160 },
-      children: [
-        new TextRun({
-          text: `${profile.fullName || '—'}${profile.title ? ` — ${profile.title}` : ''}`,
-          bold: true,
-          size: 20,
-          color: '000000'
-        })
-      ]
-    }),
     metaLine([
       { text: 'MAHKEME: ', bold: true },
       { text: `${caseInfo.court || '—'} — ` },
@@ -157,11 +145,16 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
   }
 
   children.push(
-    para(
-      'Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır; kayıt içeriği, kimlik veya hukuki ' +
-        'nitelendirme değerlendirilmemiştir.',
-      { size: NOTE_SIZE }
-    )
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { before: 480, after: 20 },
+      children: [new TextRun({ text: profile.fullName || '—', bold: true, size: 20, color: '000000' })]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: { after: 20 },
+      children: [new TextRun({ text: profile.title || '—', size: 20, color: '000000' })]
+    })
   )
 
   const doc = new Document({

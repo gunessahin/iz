@@ -827,9 +827,10 @@ describe('mükerrer kayıtlar', () => {
     )
 
     expect(text).toContain(
-      'Dosyada tüm alanları birebir aynı olan 2 satır mükerrer kayıt tespit edilmiş (1 grup); her gruptan bir ' +
-        'satır bırakılarak 1 satır tekrar sayılmış ve inceleme 2 kayıt üzerinden yapılmıştır.'
+      'Dosyada tüm alanları birebir aynı olan satırlar mükerrer kayıt olarak tespit edilmiş; her gruptan bir ' +
+        'satır bırakılarak inceleme tekrarsız kayıtlar üzerinden yapılmıştır.'
     )
+    expect(text).not.toContain('satır tekrar sayılmış')
     expect(text).toContain('Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.')
     expect(text).toContain('Mükerrer Kayıtlar Listesi')
     expect(text).toContain('EK: Ayrıntılı Görüşme Listesi')

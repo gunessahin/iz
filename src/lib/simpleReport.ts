@@ -861,21 +861,13 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         `gece görüşmesi yapılan ilk ${fmtNumber(NIGHT_TOP_COUNT)} numara belirlenmiştir`
     )
   }
-  const duplicateGroupRowsTotal = duplicates.reduce((sum, item) => sum + item.records.length, 0)
-  const duplicateExtraTotal = duplicates.reduce((sum, item) => sum + item.count - 1, 0)
-  const hasDuplicates = duplicateGroupRowsTotal > 0
+  const hasDuplicates = duplicates.length > 0
   const duplicateStep = hasDuplicates
-    ? `Dosyada tüm alanları birebir aynı olan ${fmtNumber(
-        duplicateGroupRowsTotal
-      )} satır mükerrer kayıt tespit edilmiş (${fmtNumber(duplicates.length)} grup)` +
+    ? 'Dosyada tüm alanları birebir aynı olan satırlar mükerrer kayıt olarak tespit edilmiş; ' +
       (dedupeActive(criteria)
-        ? `; her gruptan bir satır bırakılarak ${fmtNumber(
-            duplicateExtraTotal
-          )} satır tekrar sayılmış ve inceleme ${fmtNumber(
-            dedupeRecords(records).length
-          )} kayıt üzerinden yapılmıştır.`
-        : '; sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır.') +
-      ' Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
+        ? 'her gruptan bir satır bırakılarak inceleme tekrarsız kayıtlar üzerinden yapılmıştır. '
+        : 'sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır. ') +
+      'Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
     : ''
   const annexItems = ['Her hat için en çok görüşülen ilk 5 numaraya ait ayrıntılı görüşme dökümleri']
   if (hasDuplicates) {

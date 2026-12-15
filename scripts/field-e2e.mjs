@@ -282,7 +282,11 @@ try {
       'Mükerrer kayıt listesi bölümleri',
       ['DOSYA ÖZETİ', 'Tabloda bulunan', 'Okunan kayıt', 'MÜKERRER KAYITLAR'].every((item) => text.includes(item))
     )
-    check('Mükerrer kayıt listesi künyesi', text.includes('Örnek Bilirkişi — Bilgisayar Mühendisi'))
+    check(
+      'Mükerrer kayıt listesi imza bloğu',
+      text.trimEnd().endsWith('Örnek Bilirkişi Bilgisayar Mühendisi') &&
+        !text.includes('Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
+    )
     check('Mükerrer kayıt listesi mükerrer yoksa bunu yazar', text.includes('Birebir tekrar eden satır bulunmuyor.'))
     check('Mükerrer kayıt listesi ek bilgisi', text.includes('Raporun ekidir'))
   }
@@ -509,7 +513,7 @@ try {
     check('Rapor: mükerrer bölümü yok', !text.includes('Tarih/Saat Arayan Aranan Süre (sn) Adet'))
     check(
       'Rapor: sonuç bölümünde mükerrer ve ek satırı',
-      text.includes('satır mükerrer kayıt tespit edilmiş') && text.includes('EK: Mükerrer Kayıtlar Listesi')
+      text.includes('satırlar mükerrer kayıt olarak tespit edilmiş') && text.includes('EK: Mükerrer Kayıtlar Listesi')
     )
     check(
       'Rapor: mükerrer ayrıntısı giriş paragrafında',
