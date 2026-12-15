@@ -9,6 +9,7 @@ export const FIXTURE_DIR = path.join(os.tmpdir(), 'iz-test-verisi')
 export const XLSX_NAME = 'test-verisi.xlsx'
 export const ENCRYPTED_NAME = 'test-verisi-sifreli.xlsx'
 export const PDF_NAME = 'test-verisi.pdf'
+export const DUPLICATES_NAME = 'test-verisi-mukerrer.xlsx'
 export const PASSWORD = '1234'
 
 export const ROW_COUNT = 380
@@ -92,6 +93,34 @@ function aoa() {
   return out
 }
 
+/** 12 mükerrer grup (her biri iki kez) ve üç normal satır; rapor eşiği 10 grubu aşar. */
+function duplicatesAoa() {
+  const rows = []
+  for (let i = 0; i < 12; i++) {
+    const row = [
+      rows.length + 1,
+      14,
+      Number(PRIMARY),
+      Number(`05559000${String(i + 1).padStart(3, '0')}`),
+      `${pad(i + 1)}/12/2026 09:${pad(i)}:00`,
+      60
+    ]
+    rows.push(row, [...row])
+  }
+  rows.push([rows.length + 1, 14, Number(PRIMARY), 5551112233, '05/12/2026 10:00:00', 45])
+  rows.push([rows.length + 1, 14, Number(PRIMARY), 5551112244, '06/12/2026 11:00:00', 30])
+  rows.push([rows.length + 1, 14, Number(PRIMARY), 5551112255, '07/12/2026 12:00:00', 15])
+  const out = [
+    ['ARAMA NO :', Number(PRIMARY)],
+    ['TARİH ARALIĞI :', '01/12/2026', '09/12/2026'],
+    [],
+    ['Sıra', 'Tip', 'Arayan', 'Aranan', 'Tarih-zaman', 'Süre']
+  ]
+  for (const row of rows) out.push(row)
+  out.push(['TİP kolonunda 10 ve 30 telefon, 80 ve 90 SMS kayıtlarını göstermektedir.'])
+  return out
+}
+
 function writeXlsx(file, password) {
   const workbook = XLSX.utils.book_new()
   const sheet = XLSX.utils.aoa_to_sheet(aoa())
@@ -152,10 +181,14 @@ export async function ensureFixtures() {
   const xlsx = path.join(FIXTURE_DIR, XLSX_NAME)
   const encrypted = path.join(FIXTURE_DIR, ENCRYPTED_NAME)
   const pdf = path.join(FIXTURE_DIR, PDF_NAME)
+  const duplicates = path.join(FIXTURE_DIR, DUPLICATES_NAME)
   writeXlsx(xlsx)
   writeXlsx(encrypted, PASSWORD)
   await writePdf(pdf)
-  return { dir: FIXTURE_DIR, xlsx, encrypted, pdf }
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(duplicatesAoa()), 'Kayitlar')
+  fs.writeFileSync(duplicates, XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }))
+  return { dir: FIXTURE_DIR, xlsx, encrypted, pdf, duplicates }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

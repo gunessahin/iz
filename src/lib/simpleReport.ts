@@ -38,7 +38,7 @@ import {
 } from './criteria'
 import { groupBySourceFile, groupLine, operatorOverridesByHat } from './group'
 import { formatMsisdn, operatorOf } from './operator'
-import { dedupeRecords, duplicateGroups } from './importCheck'
+import { DUPLICATE_PREVIEW, dedupeRecords, duplicateGroups } from './importCheck'
 import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapData } from './heatmap'
 import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, possessiveSuffix } from './util'
 
@@ -815,7 +815,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       ),
       table(
         ['Tarih/Saat', 'Arayan', 'Aranan', 'Süre (sn)', 'Adet'],
-        duplicates.slice(0, 20).map((group) => {
+        duplicates.slice(0, DUPLICATE_PREVIEW).map((group) => {
           const record = group.records[0]
           return [
             fmtDateTime(record.start, tz),
@@ -828,7 +828,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       ),
       note(
         `Aynı tarih, saat, süre ve numaralarla birden fazla kez yer alan satırlar yukarıda gösterilmiştir` +
-          (duplicates.length > 20 ? ' (ilk 20 grup).' : '.') +
+          (duplicates.length > DUPLICATE_PREVIEW
+            ? ` (ilk ${fmtNumber(DUPLICATE_PREVIEW)} grup). Kalan gruplar ayrıntılı görüşme listesinin sonundaki ` +
+              '“Mükerrer kayıtlar” bölümünde satır satır yer almaktadır.'
+            : '.') +
           ' Tamamı, ayrıca düzenlenen kontrol listesinde (Kontrol-Satirlar.xlsx) yer almaktadır. ' +
           'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden tespit edilememektedir.'
       )

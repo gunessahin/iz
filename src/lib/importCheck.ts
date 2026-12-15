@@ -2,6 +2,9 @@ import * as XLSX from 'xlsx'
 import type { CommunicationRecord, EvidenceMeta } from '../types'
 import { fmtDateTime } from './util'
 
+/** Raporun ana metninde gösterilen mükerrer grup sayısı; tamamı ayrıntılı görüşme listesindedir. */
+export const DUPLICATE_PREVIEW = 10
+
 export interface DuplicateGroup {
   count: number
   records: CommunicationRecord[]

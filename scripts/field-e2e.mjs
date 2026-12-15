@@ -443,6 +443,85 @@ try {
   }
   await multi.browserContext().close()
 
+  const dup = await newPage()
+  await dup.type('input[placeholder="Ad Soyad"]', 'Örnek Bilirkişi')
+  await dup.type('input[placeholder="Bilirkişi sicil numarası"]', 'TEST-1234')
+  await upload(dup, files.duplicates)
+  await dup.waitForFunction(() => document.body.innerText.includes('27 kayıt alındı'), { timeout: 60000 })
+  await dup.evaluate(() => {
+    const box = [...document.querySelectorAll('label')]
+      .find((label) => label.textContent?.includes('Mükerrer bölümünü raporda göster'))
+      ?.querySelector('input[type=checkbox]')
+    box?.click()
+  })
+  check(
+    'Mükerrer: bölüm işaretlendi',
+    await dup.evaluate(
+      () =>
+        [...document.querySelectorAll('label')]
+          .find((label) => label.textContent?.includes('Mükerrer bölümünü raporda göster'))
+          ?.querySelector('input[type=checkbox]')?.checked === true
+    )
+  )
+  const dupStarted = Date.now()
+  await clickText(dup, 'Raporu indir (DOCX)')
+  let dupReport = ''
+  for (let i = 0; i < 80 && !dupReport; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const fresh = fs
+      .readdirSync(downloadDir)
+      .filter((f) => f.startsWith('Bilirkisi-Raporu-') && f.endsWith('.docx'))
+      .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
+      .filter((item) => item.t >= dupStarted)
+      .sort((a, b) => b.t - a.t)[0]
+    if (fresh) dupReport = path.join(downloadDir, fresh.f)
+  }
+  if (dupReport) {
+    const zip = await JSZip.loadAsync(fs.readFileSync(dupReport))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    const section = text.slice(text.indexOf('MÜKERRER KAYITLAR'), text.indexOf('SONUÇ'))
+    check('Rapor: mükerrer bölümü 12 grup', section.includes('(12 grup)'))
+    check(
+      'Rapor: ilk 10 grup gösteriliyor',
+      (section.match(/0555 900 00 \d\d/g) || []).length === 10 &&
+        section.includes('0555 900 00 10') &&
+        !section.includes('0555 900 00 11') &&
+        !section.includes('0555 900 00 12')
+    )
+    check('Rapor: kalan gruplar ayrıntılı listede', section.includes('ayrıntılı görüşme listesinin sonundaki'))
+  } else {
+    check('Mükerrer raporu indirildi', false)
+  }
+  const dupDetailStarted = Date.now()
+  await clickText(dup, 'Ayrıntılı döküm indir')
+  let dupDetail = ''
+  for (let i = 0; i < 80 && !dupDetail; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const fresh = fs
+      .readdirSync(downloadDir)
+      .filter((f) => f.startsWith('Ayrintili-Gorusme-Listesi-') && f.endsWith('.docx'))
+      .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
+      .filter((item) => item.t >= dupDetailStarted)
+      .sort((a, b) => b.t - a.t)[0]
+    if (fresh) dupDetail = path.join(downloadDir, fresh.f)
+  }
+  if (dupDetail) {
+    const zip = await JSZip.loadAsync(fs.readFileSync(dupDetail))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    const start = text.indexOf('MÜKERRER KAYITLAR')
+    check('Döküm: mükerrer bölümü var', start > 0)
+    check('Döküm: tüm 12 grup listeleniyor', (text.match(/M\d+ — Hat:/g) || []).length === 12)
+    check(
+      'Döküm: son grup imza bloğundan önce',
+      text.includes('M12 — Hat: 0500 000 20 01 — Numara: 0555 900 00 12 — 2 kez') && start < text.lastIndexOf('Örnek Bilirkişi')
+    )
+  } else {
+    check('Mükerrer dökümü indirildi', false)
+  }
+  await dup.browserContext().close()
+
   const pdf = await newPage()
   await upload(pdf, files.pdf)
   await pdf.waitForFunction(() => document.body.innerText.includes('3 kayıt alındı'), { timeout: 60000 })

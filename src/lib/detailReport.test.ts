@@ -260,6 +260,43 @@ describe('generateDetailReportDocx', () => {
     expect(text).not.toContain('Turkcell')
   })
 
+  it('mükerrer kayıtların tamamını imza bloğundan önce listeler', async () => {
+    const many = Array.from({ length: 12 }, (_, index) => {
+      const counterpart = `05559000${String(index + 1).padStart(3, '0')}`
+      const start = `2026-12-01T${String(8 + index).padStart(2, '0')}:00:00.000Z`
+      return [
+        rec({ id: `m${index}a`, start, durationSec: 60, counterpart }),
+        rec({ id: `m${index}b`, start, durationSec: 60, counterpart })
+      ]
+    }).flat()
+
+    const blob = await generateDetailReportDocx({
+      ...base,
+      records: [...records, ...many],
+      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
+    })
+    const text = await docText(blob)
+    const start = text.indexOf('MÜKERRER KAYITLAR')
+
+    expect(start).toBeGreaterThan(text.indexOf('GECE İLETİŞİMİ'))
+    expect(start).toBeLessThan(text.lastIndexOf('12.12.2026'))
+    expect(text).toContain('12 grup')
+    expect(text.match(/M\d+ — Hat:/g)).toHaveLength(12)
+    expect(text).toContain('M1 — Hat: 0500 000 00 01 — Numara: 0555 900 00 01 — 2 kez')
+    expect(text).toContain('M12 — Hat: 0500 000 00 01 — Numara: 0555 900 00 12 — 2 kez')
+  })
+
+  it('mükerrer listesi işaretli değilse bölüm eklemez', async () => {
+    const many = [
+      rec({ id: 'm1a', start: '2026-12-01T08:00:00.000Z', durationSec: 60, counterpart: '05559000001' }),
+      rec({ id: 'm1b', start: '2026-12-01T08:00:00.000Z', durationSec: 60, counterpart: '05559000001' })
+    ]
+
+    const text = await docText(await generateDetailReportDocx({ ...base, records: [...records, ...many] }))
+
+    expect(text).not.toContain('MÜKERRER KAYITLAR')
+  })
+
   it('sonunda tarih, bilirkişi adı ve unvanını yazar', async () => {
     const blob = await generateDetailReportDocx({ ...base, records })
     const text = await docText(blob)

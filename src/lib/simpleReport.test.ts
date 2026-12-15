@@ -822,6 +822,32 @@ describe('mükerrer kayıtlar', () => {
     expect(text).toContain('SONUÇ')
   })
 
+  it('ana raporda ilk 10 grubu gösterip kalanı ayrıntılı listeye bırakır', async () => {
+    const many = Array.from({ length: 12 }, (_, index) => {
+      const counterpart = `05559000${String(index + 1).padStart(3, '0')}`
+      const start = `2026-12-01T${String(8 + index).padStart(2, '0')}:00:00.000Z`
+      return [
+        rec({ id: `d${index}a`, start, durationSec: 60, counterpart }),
+        rec({ id: `d${index}b`, start, durationSec: 60, counterpart })
+      ]
+    }).flat()
+
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: many,
+      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
+    })
+    const text = await docText(blob)
+    const section = text.slice(text.indexOf('MÜKERRER KAYITLAR'), text.indexOf('SONUÇ'))
+
+    expect(section).toContain('(12 grup)')
+    expect(section).toContain('ilk 10 grup')
+    expect(section).toContain('ayrıntılı görüşme listesinin sonundaki')
+    expect(section).toContain('0555 900 00 10')
+    expect(section).not.toContain('0555 900 00 11')
+    expect(section).not.toContain('0555 900 00 12')
+  })
+
   it('işaretlenmemişse mükerrer bölümünü eklemez ve satırları tek saymaz', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
