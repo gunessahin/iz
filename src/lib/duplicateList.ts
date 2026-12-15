@@ -54,6 +54,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
   const hatOperators = operatorOverridesByHat(groupBySourceFile(records), operators)
   const filesByHat = new Map(groupByHat(records).map((group) => [group.number, group.files]))
   const orderedHats = orderHats(hats, filesByHat, evidence)
+  const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
   const children: Array<Paragraph | ReturnType<typeof gridTable>> = [
     new Paragraph({
@@ -78,7 +79,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       { text: 'BİLİRKİŞİ: ', bold: true },
       { text: `${profile.fullName || '—'} — ` },
       { text: 'RAPOR TARİHİ: ', bold: true },
-      { text: caseDate(caseInfo.reportDate) }
+      { text: reportDate }
     ]),
     para(
       'Bu liste, dosyadaki satırların okunup okunmadığını ve birebir tekrar eden satırları göstermek için ' +
@@ -150,7 +151,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     new Paragraph({
       alignment: AlignmentType.RIGHT,
       spacing: { before: 480, after: 60 },
-      children: [new TextRun({ text: caseDate(caseInfo.reportDate), size: BODY_SIZE, color: TEXT_COLOR })]
+      children: [new TextRun({ text: reportDate, size: BODY_SIZE, color: TEXT_COLOR })]
     }),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
