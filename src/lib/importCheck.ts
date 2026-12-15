@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx'
 import type { CommunicationRecord, EvidenceMeta } from '../types'
 import { fmtDateTime } from './util'
 
@@ -70,12 +69,18 @@ const TYPE_TEXT: Record<string, string> = {
   OTHER: 'Diğer'
 }
 
-/** Eksik ve tekrar eden satırları incelemek için üç sayfalık kontrol dosyası. */
-export function checkWorkbook(
+export interface ControlRows {
+  summary: string[][]
+  duplicates: string[][]
+  skipped: string[][]
+}
+
+/** Kontrol listesi: dosya özeti, mükerrer satırlar ve atlanan satırlar. */
+export function controlRows(
   records: CommunicationRecord[],
   evidence: EvidenceMeta[],
   opts: { timeZone: string }
-): Blob {
+): ControlRows {
   const groups = duplicateGroups(records)
 
   const summary = evidence.map((item) => {
@@ -114,28 +119,5 @@ export function checkWorkbook(
     }
   }
 
-  const book = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(
-    book,
-    XLSX.utils.aoa_to_sheet([
-      ['Dosya', 'Bildirilen kayıt', 'Tabloda bulunan', 'Okunan kayıt', 'Atlanan satır', 'Eksik'],
-      ...summary
-    ]),
-    'Ozet'
-  )
-  XLSX.utils.book_append_sheet(
-    book,
-    XLSX.utils.aoa_to_sheet([
-      ['Grup', 'Grup adedi', 'Dosya', 'Tarih/Saat', 'Yön', 'Tür', 'Arayan', 'Aranan', 'Süre (sn)'],
-      ...duplicates
-    ]),
-    'Tekrarlar'
-  )
-  XLSX.utils.book_append_sheet(
-    book,
-    XLSX.utils.aoa_to_sheet([['Dosya', 'Satır', 'Neden', 'Satır içeriği'], ...skipped]),
-    'Atlanan'
-  )
-  const data = XLSX.write(book, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer
-  return new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  return { summary, duplicates, skipped }
 }

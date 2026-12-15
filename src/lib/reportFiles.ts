@@ -1,5 +1,6 @@
 import type { CaseInfo, CommunicationRecord, EvidenceMeta, ExpertProfile } from '../types'
 import type { ReportCriteria } from './criteria'
+import { generateControlReportDocx } from './controlReport'
 import { generateCoverLetterDocx } from './coverLetter'
 import { generateDetailReportDocx } from './detailReport'
 import { groupBySourceFile } from './group'
@@ -36,6 +37,13 @@ export async function downloadSimpleReport(input: ReportInput): Promise<void> {
 export async function downloadDetailReport(input: Omit<ReportInput, 'evidence'>): Promise<void> {
   const blob = await generateDetailReportDocx(input)
   downloadBlob(blob, fileName('Ayrintili-Gorusme-Listesi', input.caseInfo.fileNo))
+}
+
+export async function downloadControlList(
+  input: Pick<ReportInput, 'profile' | 'caseInfo' | 'records' | 'evidence' | 'timezone'>
+): Promise<void> {
+  const blob = await generateControlReportDocx(input)
+  downloadBlob(blob, fileName('Kontrol-Satirlar', input.caseInfo.fileNo))
 }
 
 export async function downloadCoverLetter(input: Pick<ReportInput, 'profile' | 'caseInfo'>): Promise<void> {

@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord, EvidenceMeta } from '../types'
-import * as XLSX from 'xlsx'
-import { checkWorkbook, dedupeRecords, duplicateGroups } from './importCheck'
-
-function readBlob(blob: Blob): Promise<ArrayBuffer> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as ArrayBuffer)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsArrayBuffer(blob)
-  })
-}
+import { controlRows, dedupeRecords, duplicateGroups } from './importCheck'
 
 function rec(part: Partial<CommunicationRecord>): CommunicationRecord {
   return {
@@ -72,20 +62,14 @@ describe('dedupeRecords', () => {
   })
 })
 
-describe('checkWorkbook', () => {
-  it('özet, tekrar ve atlanan sayfalarını üretir', async () => {
-    const blob = checkWorkbook([rec({ id: 'a' }), rec({ id: 'b' })], [evidence], { timeZone: 'Europe/Istanbul' })
-    const book = XLSX.read(await readBlob(blob), { type: 'array' })
-    expect(book.SheetNames).toEqual(['Ozet', 'Tekrarlar', 'Atlanan'])
+describe('controlRows', () => {
+  it('özet, tekrar ve atlanan satırları üretir', () => {
+    const rows = controlRows([rec({ id: 'a' }), rec({ id: 'b' })], [evidence], { timeZone: 'Europe/Istanbul' })
 
-    const summary = XLSX.utils.sheet_to_json<string[]>(book.Sheets.Ozet, { header: 1 })
-    expect(summary[1]).toEqual(['hat.pdf', '3', '2', '2', '1', '1'])
-
-    const duplicates = XLSX.utils.sheet_to_json<string[]>(book.Sheets.Tekrarlar, { header: 1 })
-    expect(duplicates).toHaveLength(3)
-    expect(duplicates[1][1]).toBe('2')
-
-    const skipped = XLSX.utils.sheet_to_json<string[]>(book.Sheets.Atlanan, { header: 1 })
-    expect(skipped[1]).toEqual(['hat.pdf', '5', 'Tarih çözümlenemedi.', '14 · 5393836389'])
+    expect(rows.summary).toEqual([['hat.pdf', '3', '2', '2', '1', '1']])
+    expect(rows.duplicates).toHaveLength(2)
+    expect(rows.duplicates[0][1]).toBe('2')
+    expect(rows.duplicates[0][0]).toBe('Tekrar 1')
+    expect(rows.skipped).toEqual([['hat.pdf', '5', 'Tarih çözümlenemedi.', '14 · 5393836389']])
   })
 })

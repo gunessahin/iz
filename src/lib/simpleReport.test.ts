@@ -815,6 +815,9 @@ describe('mükerrer kayıtlar', () => {
     })
     const text = await docText(blob)
     expect(text).toContain('Mükerrer kayıtlar')
+    expect(text).toContain(
+      'Dosyada yer alan toplam 3 kaydın 1 satırı mükerrer olup, inceleme mükerrer kayıtlar hariç 2 kayıt üzerinden yapılmıştır.'
+    )
     expect(text).toContain('tüm alanları birebir aynı olan 1 satır (1 grup)')
     expect(text).toContain('Dosyadaki toplam satır sayısı 3')
     expect(text).toContain('geriye 2 farklı kayıt')

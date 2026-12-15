@@ -19,8 +19,13 @@ import { formatMsisdn, operatorOf } from '../lib/operator'
 import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
 import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
 import { rawWorkbook } from '../lib/exportRaw'
-import { checkWorkbook, dedupeRecords, duplicateGroups } from '../lib/importCheck'
-import { downloadCoverLetter, downloadDetailReport, downloadSimpleReport } from '../lib/reportFiles'
+import { dedupeRecords, duplicateGroups } from '../lib/importCheck'
+import {
+  downloadControlList,
+  downloadCoverLetter,
+  downloadDetailReport,
+  downloadSimpleReport
+} from '../lib/reportFiles'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
 
@@ -319,9 +324,19 @@ export function Findings(props: Props) {
     downloadBlob(blob, `Anonim-Kayitlar-${stamp}.xlsx`)
   }
 
-  function downloadCheck() {
-    const blob = checkWorkbook(props.records, props.evidence, { timeZone: tz })
-    downloadBlob(blob, 'Kontrol-Satirlar.xlsx')
+  async function downloadCheck() {
+    try {
+      await downloadControlList({
+        profile: props.profile,
+        caseInfo: props.caseInfo,
+        records: props.records,
+        evidence: props.evidence,
+        timezone: props.timezone
+      })
+      setReportMessage({ kind: 'ok', text: 'Kontrol listesi indirildi.' })
+    } catch (e) {
+      setReportMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Kontrol listesi üretilemedi.' })
+    }
   }
 
   function downloadRaw() {
@@ -604,7 +619,7 @@ export function Findings(props: Props) {
         collapsible
         actions={
           <button className="btn" onClick={downloadCheck}>
-            Kontrol listesini indir (XLSX)
+            Kontrol listesini indir (DOCX)
           </button>
         }
       >

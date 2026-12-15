@@ -1,0 +1,116 @@
+import JSZip from 'jszip'
+import { describe, expect, it } from 'vitest'
+import type { CommunicationRecord, EvidenceMeta } from '../types'
+import { generateControlReportDocx } from './controlReport'
+
+function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
+  return {
+    id: part.start + (part.counterpart || ''),
+    msisdn: '05000000001',
+    counterpart: '05551112233',
+    direction: 'MO',
+    type: 'VOICE',
+    durationSec: 60,
+    cellId: '',
+    lac: '',
+    mcc: '286',
+    mnc: '01',
+    imei: '',
+    imsi: '',
+    ip: '',
+    port: '',
+    roaming: false,
+    sourceRow: 2,
+    sourceFile: 'hat.xlsx',
+    ...part
+  }
+}
+
+const evidence: EvidenceMeta[] = [
+  {
+    id: 'e1',
+    name: 'hat.xlsx',
+    kind: 'xlsx',
+    size: 1024,
+    sha256: 'abc',
+    importedAt: '2026-12-12T09:00:00.000Z',
+    declaredCount: 5,
+    parsedRows: 4,
+    skippedRows: [{ row: 7, reason: 'Tarih çözümlenemedi.', preview: '14 · 5393836389' }]
+  }
+]
+
+const input = {
+  profile: { fullName: 'Örnek Bilirkişi', sicilNo: '1234', title: 'Bilgisayar Mühendisi', field: '', institution: '' },
+  caseInfo: {
+    court: 'Ankara 5. Asliye Hukuk Mahkemesi',
+    fileNo: '2026/123',
+    plaintiff: '',
+    plaintiffRep: '',
+    defendant: '',
+    defendantRep: '',
+    caseDate: '',
+    caseSubject: '',
+    assignmentDate: '',
+    deadline: '',
+    reportDate: '2026-12-12',
+    assignmentSubject: '',
+    material: ''
+  },
+  timezone: 'UTC+3' as const
+}
+
+function readBlob(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as ArrayBuffer)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsArrayBuffer(blob)
+  })
+}
+
+async function docText(blob: Blob): Promise<string> {
+  const zip = await JSZip.loadAsync(await readBlob(blob))
+  const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+  return xml
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&apos;/g, "'")
+    .replace(/\s+/g, ' ')
+}
+
+describe('generateControlReportDocx', () => {
+  const records = [
+    rec({ id: 'a', start: '2026-12-01T09:00:00.000Z' }),
+    rec({ id: 'b', start: '2026-12-01T09:00:00.000Z' }),
+    rec({ id: 'c', start: '2026-12-01T11:00:00.000Z', counterpart: '05551112244' })
+  ]
+
+  it('künye, dosya özeti, mükerrer ve atlanan satır bölümlerini yazar', async () => {
+    const text = await docText(await generateControlReportDocx({ ...input, records, evidence }))
+
+    expect(text).toContain('KONTROL LİSTESİ')
+    expect(text).toContain('2026/123')
+    expect(text).toContain('Örnek Bilirkişi — Bilgisayar Mühendisi')
+    expect(text).toContain('DOSYA ÖZETİ')
+    expect(text).toContain('Bildirilen kayıt')
+    expect(text).toContain('MÜKERRER KAYITLAR')
+    expect(text).toContain('Tekrar 1')
+    expect(text).toContain('ATLANAN SATIRLAR')
+    expect(text).toContain('Tarih çözümlenemedi.')
+    expect(text).toContain('Raporun eki değildir')
+  })
+
+  it('mükerrer ve atlanan satır yoksa bunu yazar', async () => {
+    const text = await docText(
+      await generateControlReportDocx({
+        ...input,
+        records: [rec({ id: 'a', start: '2026-12-01T09:00:00.000Z' })],
+        evidence: [{ ...evidence[0], declaredCount: 1, parsedRows: 1, skippedRows: [] }]
+      })
+    )
+
+    expect(text).toContain('Birebir tekrar eden satır bulunmuyor.')
+    expect(text).toContain('Okunamayan satır bulunmuyor.')
+  })
+})

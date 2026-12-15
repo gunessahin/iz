@@ -256,6 +256,35 @@ try {
     )
   }
 
+  const controlStarted = Date.now()
+  await clickText(page, 'Kontrol listesi indir')
+  let control = ''
+  for (let i = 0; i < 60 && !control; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const fresh = fs
+      .readdirSync(downloadDir)
+      .filter((f) => f.startsWith('Kontrol-Satirlar-') && f.endsWith('.docx'))
+      .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
+      .filter((item) => item.t >= controlStarted)
+      .sort((a, b) => b.t - a.t)[0]
+    if (fresh) control = path.join(downloadDir, fresh.f)
+  }
+  check('Kontrol listesi indirildi', Boolean(control), control ? path.basename(control) : 'yok')
+  if (control) {
+    const zip = await JSZip.loadAsync(fs.readFileSync(control))
+    const xml = (await zip.file('word/document.xml')?.async('string')) || ''
+    const text = xml.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+    check('Kontrol listesi başlığı', text.includes('KONTROL LİSTESİ') && text.includes('2026/1'))
+    check(
+      'Kontrol listesi bölümleri',
+      ['DOSYA ÖZETİ', 'Bildirilen kayıt', 'Okunan kayıt', 'MÜKERRER KAYITLAR', 'ATLANAN SATIRLAR'].every((item) =>
+        text.includes(item)
+      )
+    )
+    check('Kontrol listesi künyesi', text.includes('Örnek Bilirkişi — Bilgisayar Mühendisi'))
+    check('Kontrol listesi eki değildir uyarısı', text.includes('Raporun eki değildir'))
+  }
+
   await clickText(page, 'Üstyazı indir')
   let cover = ''
   for (let i = 0; i < 60 && !cover; i++) {
@@ -383,6 +412,12 @@ try {
     )
   )
   check('Bulgular: gece kırmızı, uzun sarı', marked.night > 0 && marked.long > 0)
+  check(
+    'Bulgular: kontrol listesi düğmesi DOCX',
+    await multi.evaluate(() =>
+      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Kontrol listesini indir (DOCX)'))
+    )
+  )
   check(
     'Bulgular: anonim ve ham veri düğmeleri',
     await multi.evaluate(() =>

@@ -457,7 +457,7 @@ export function fitColumns(head: string[], body: string[][], flex?: number, widt
   return widths
 }
 
-function table(
+export function table(
   headers: string[],
   rows: string[][],
   opts: {
@@ -683,12 +683,20 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const fileLast = fileSummary.last ? fmtDateTime(fileSummary.last, tz) : '—'
     const counts = bulguCounts(fileRecords, criteria, tz)
 
+    const fileDuplicateRows = duplicateGroups(originalRecords).reduce((sum, item) => sum + item.count - 1, 0)
+    const rangeLine = `Kayıtların tarih aralığı ${fileFirst} – ${fileLast} olarak tespit edilmiştir.`
+    const total = fmtNumber(originalRecords.length)
+    const intro =
+      dedupeActive(criteria) && fileDuplicateRows > 0
+        ? `Dosyada yer alan toplam ${total} kaydın ${fmtNumber(
+            fileDuplicateRows
+          )} satırı mükerrer olup, inceleme mükerrer kayıtlar hariç ${fmtNumber(
+            dedupeRecords(originalRecords).length
+          )} kayıt üzerinden yapılmıştır. ${rangeLine}`
+        : `İnceleme, dosyada yer alan ${total} kayıt üzerinden yapılmıştır. ${rangeLine}`
+
     blocks.push(
-      p(
-        `İnceleme, dosyada yer alan ${fmtNumber(fileSummary.total)} kayıt üzerinden yapılmıştır. ` +
-        `Kayıtların tarih aralığı ${fileFirst} – ${fileLast} olarak tespit edilmiştir.`,
-        { indent: true }
-      ),
+      p(intro, { indent: true }),
       table(
         ['Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [[
@@ -822,7 +830,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
               ? ` (ilk ${fmtNumber(DUPLICATE_PREVIEW)} grup). Kalan gruplar, bu dosyanın ayrıntılı görüşme ` +
                 'listesindeki “Mükerrer Kayıtlar” bölümünde satır satır yer almaktadır.'
               : '.') +
-            ' Tamamı, ayrıca düzenlenen kontrol listesinde (Kontrol-Satirlar.xlsx) yer almaktadır. ' +
+            ' Tamamı, ayrıca düzenlenen kontrol listesinde (Kontrol-Satirlar.docx) yer almaktadır. ' +
             'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden tespit edilememektedir.'
         )
       )

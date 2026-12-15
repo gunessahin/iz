@@ -4,7 +4,12 @@ import { autoMap, normalizeTable, parseFile } from '../lib/import'
 import { extractPdf, ocrImage } from '../lib/pdf'
 import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
-import { downloadCoverLetter, downloadDetailReport, downloadSimpleReport } from '../lib/reportFiles'
+import {
+  downloadControlList,
+  downloadCoverLetter,
+  downloadDetailReport,
+  downloadSimpleReport
+} from '../lib/reportFiles'
 import { MAX_TOP_COUNT, dedupeActive, fmtHour, type ReportCriteria } from '../lib/criteria'
 import { duplicateRecordCount } from '../lib/group'
 import { downloadBlob, fmtDateTime, fmtNumber, newId, sha256Hex } from '../lib/util'
@@ -49,6 +54,9 @@ export function SimpleFlow(props: Props) {
   const [password, setPassword] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [reportBusy, setReportBusy] = useState(false)
+  const [controlBusy, setControlBusy] = useState(false)
+  const [controlError, setControlError] = useState('')
+  const [controlDone, setControlDone] = useState('')
   const [reportDone, setReportDone] = useState('')
   const [reportError, setReportError] = useState('')
   const [detailBusy, setDetailBusy] = useState(false)
@@ -254,6 +262,26 @@ export function SimpleFlow(props: Props) {
       setCoverError(e instanceof Error ? e.message : 'Üstyazı üretilemedi.')
     } finally {
       setCoverBusy(false)
+    }
+  }
+
+  async function downloadControl() {
+    setControlBusy(true)
+    setControlError('')
+    setControlDone('')
+    try {
+      await downloadControlList({
+        profile: props.profile,
+        caseInfo: props.caseInfo,
+        records: props.records,
+        evidence: props.evidence,
+        timezone: props.timezone
+      })
+      setControlDone('Kontrol listesi indirildi. Rapora eklemeyin; kendi kontrolünüz için saklayın.')
+    } catch (e) {
+      setControlError(e instanceof Error ? e.message : 'Kontrol listesi üretilemedi.')
+    } finally {
+      setControlBusy(false)
     }
   }
 
@@ -602,6 +630,9 @@ export function SimpleFlow(props: Props) {
           <button className="btn" onClick={() => void downloadCover()} disabled={!ready || coverBusy}>
             {coverBusy ? 'Üstyazı hazırlanıyor…' : 'Üstyazı indir (DOCX)'}
           </button>
+          <button className="btn" onClick={() => void downloadControl()} disabled={!props.records.length || controlBusy}>
+            {controlBusy ? 'Kontrol listesi hazırlanıyor…' : 'Kontrol listesi indir (DOCX)'}
+          </button>
           <button className="btn" onClick={props.onOpenFindings} disabled={!props.records.length}>
             Bulguları gör
           </button>
@@ -615,6 +646,8 @@ export function SimpleFlow(props: Props) {
         {detailDone && <div style={{ marginTop: 10 }}><Notice kind="info">{detailDone}</Notice></div>}
         {coverError && <div style={{ marginTop: 10 }}><Notice kind="danger">{coverError}</Notice></div>}
         {coverDone && <div style={{ marginTop: 10 }}><Notice kind="info">{coverDone}</Notice></div>}
+        {controlError && <div style={{ marginTop: 10 }}><Notice kind="danger">{controlError}</Notice></div>}
+        {controlDone && <div style={{ marginTop: 10 }}><Notice kind="info">{controlDone}</Notice></div>}
       </Card>
 
       {props.evidence.length > 0 && (
