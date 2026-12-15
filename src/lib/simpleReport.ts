@@ -827,8 +827,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         note(
           `Aynı tarih, saat, süre ve numaralarla birden fazla kez yer alan satırlar yukarıda gösterilmiştir` +
             (fileDuplicates.length > DUPLICATE_PREVIEW
-              ? ` (ilk ${fmtNumber(DUPLICATE_PREVIEW)} grup). Kalan gruplar, bu dosyanın ayrıntılı görüşme ` +
-                'listesindeki “Mükerrer Kayıtlar” bölümünde satır satır yer almaktadır.'
+              ? ` (ilk ${fmtNumber(DUPLICATE_PREVIEW)} grup). Kalan gruplar, ayrıntılı görüşme listesindeki ` +
+                '“Mükerrer Kayıtlar” bölümünde satır satır yer almaktadır.'
               : '.') +
             ' Tamamı, ayrıca düzenlenen kontrol listesinde yer almaktadır. ' +
             'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden tespit edilememektedir.'

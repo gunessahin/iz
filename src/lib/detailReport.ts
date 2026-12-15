@@ -407,7 +407,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       children.push(
         subTitle('Mükerrer Kayıtlar'),
         para(
-          `Bu dosyada tüm alanları birebir aynı olan ${fmtNumber(fileExtra)} satır ` +
+          `Bu numaranın kayıtlarında tüm alanları birebir aynı olan ${fmtNumber(fileExtra)} satır ` +
             `(${fmtNumber(fileDuplicates.length)} grup) bulunmaktadır. Ana raporda ilk ` +
             `${fmtNumber(DUPLICATE_PREVIEW)} grup özetlenmiş; aşağıda tüm grupların satırları verilmiştir. ` +
             (criteria.dedupeDuplicates
