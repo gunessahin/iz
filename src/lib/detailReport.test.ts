@@ -188,24 +188,23 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('1 — Numara: 0555 111 00 00 — 2 arama — Toplam süre 90 sn (1 dk 30 sn)')
   })
 
-  it('mükerrer listesi istenmedikçe satırları tek saymaz ve not yazmaz', async () => {
+  it('tek sayma açıkken not yazar, mükerrer bölümü açmaz', async () => {
     const dup = [
       rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' }),
       rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' })
     ]
-    const silent = await docText(await generateDetailReportDocx({ ...base, records: dup }))
-    const listed = await docText(
-      await generateDetailReportDocx({
-        ...base,
-        records: dup,
-        criteria: { ...DEFAULT_CRITERIA, listDuplicates: true }
-      })
+    const silent = await docText(
+      await generateDetailReportDocx({ ...base, records: dup, criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: false } })
+    )
+    const deduped = await docText(
+      await generateDetailReportDocx({ ...base, records: dup, criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true } })
     )
 
     expect(silent).not.toContain('tek kayıt sayılmıştır')
     expect(silent).toContain('1 — Numara: 0555 111 00 00 — 2 arama — Toplam süre 60 sn')
-    expect(listed).toContain('Dosyada tüm alanları birebir aynı olan 1 satır tek kayıt sayılmıştır.')
-    expect(listed).toContain('1 — Numara: 0555 111 00 00 — 1 arama — Toplam süre 30 sn')
+    expect(deduped).toContain('Dosyada tüm alanları birebir aynı olan 1 satır tek kayıt sayılmıştır.')
+    expect(deduped).toContain('1 — Numara: 0555 111 00 00 — 1 arama — Toplam süre 30 sn')
+    expect(deduped).not.toContain('Mükerrer Kayıtlar')
   })
 
   it('gece bölümünde ilk 5 dışındaki numaraların gece kayıtlarını gruplar', async () => {
@@ -260,32 +259,6 @@ describe('generateDetailReportDocx', () => {
     expect(text).not.toContain('Turkcell')
   })
 
-  it('mükerrer kayıtların tamamını imza bloğundan önce listeler', async () => {
-    const many = Array.from({ length: 12 }, (_, index) => {
-      const counterpart = `05559000${String(index + 1).padStart(3, '0')}`
-      const start = `2026-12-01T${String(8 + index).padStart(2, '0')}:00:00.000Z`
-      return [
-        rec({ id: `m${index}a`, start, durationSec: 60, counterpart }),
-        rec({ id: `m${index}b`, start, durationSec: 60, counterpart })
-      ]
-    }).flat()
-
-    const blob = await generateDetailReportDocx({
-      ...base,
-      records: [...records, ...many],
-      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
-    })
-    const text = await docText(blob)
-    const start = text.indexOf('Mükerrer Kayıtlar')
-
-    expect(start).toBeGreaterThan(text.indexOf('GECE İLETİŞİMİ'))
-    expect(start).toBeLessThan(text.lastIndexOf('12.12.2026'))
-    expect(text).toContain('12 grup')
-    expect(text.match(/M\d+ — Numara:/g)).toHaveLength(12)
-    expect(text).toContain('M1 — Numara: 0555 900 00 01 — 2 kez')
-    expect(text).toContain('M12 — Numara: 0555 900 00 12 — 2 kez')
-  })
-
   it('aynı hattın dosyalarını tek bölümde toplar', async () => {
     const fileRecords = (file: string, counterpart: string, id: string) => [
       rec({ id: `${id}1`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file }),
@@ -295,7 +268,7 @@ describe('generateDetailReportDocx', () => {
     const blob = await generateDetailReportDocx({
       ...base,
       records: [...fileRecords('a.xlsx', '05559000001', 'a'), ...fileRecords('b.xlsx', '05559000002', 'b')],
-      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
+      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true }
     })
     const text = await docText(blob)
     const xml = await docXml(blob)
@@ -305,10 +278,7 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('Dosyalar: a.xlsx, b.xlsx')
     expect(text).toContain('0555 900 00 01')
     expect(text).toContain('0555 900 00 02')
-    expect(text.match(/M\d+ — Numara:/g)).toHaveLength(2)
-
-    const heading = xml.match(/<w:p>(?:(?!<\/w:p>)[\s\S])*Mükerrer Kayıtlar[\s\S]*?<\/w:p>/)?.[0] || ''
-    expect(heading).not.toContain('pageBreakBefore')
+    expect(text).not.toContain('Mükerrer Kayıtlar')
   })
 
   it('farklı hatları ayrı bölümlerde gösterir', async () => {
@@ -321,7 +291,7 @@ describe('generateDetailReportDocx', () => {
       await generateDetailReportDocx({
         ...base,
         records: [...recordsOf('05000000001', '05559000001', 'a'), ...recordsOf('05000000002', '05559000002', 'b')],
-        criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
+        criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true }
       })
     )
 
@@ -329,23 +299,28 @@ describe('generateDetailReportDocx', () => {
     const second = text.slice(text.indexOf('2 — Telefon:'))
 
     expect(first).toContain('0500 000 00 01')
-    expect(first).toContain('Mükerrer Kayıtlar')
     expect(first).toContain('0555 900 00 01')
     expect(first).not.toContain('0555 900 00 02')
     expect(second).toContain('0500 000 00 02')
-    expect(second).toContain('Mükerrer Kayıtlar')
     expect(second).toContain('0555 900 00 02')
   })
 
-  it('mükerrer listesi işaretli değilse bölüm eklemez', async () => {
+  it('mükerrer bölümünü hiçbir durumda eklemez', async () => {
     const many = [
       rec({ id: 'm1a', start: '2026-12-01T08:00:00.000Z', durationSec: 60, counterpart: '05559000001' }),
       rec({ id: 'm1b', start: '2026-12-01T08:00:00.000Z', durationSec: 60, counterpart: '05559000001' })
     ]
 
-    const text = await docText(await generateDetailReportDocx({ ...base, records: [...records, ...many] }))
+    const text = await docText(
+      await generateDetailReportDocx({
+        ...base,
+        records: [...records, ...many],
+        criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true }
+      })
+    )
 
     expect(text).not.toContain('Mükerrer Kayıtlar')
+    expect(text).not.toContain('M1 — Numara:')
   })
 
   it('sonunda tarih, bilirkişi adı ve unvanını yazar', async () => {

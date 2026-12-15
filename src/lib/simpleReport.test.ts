@@ -781,7 +781,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       records,
-      criteria: { topCount: 2, nightStart: 0, nightEnd: 6, longCallSec: 30, dedupeDuplicates: true, listDuplicates: false }
+      criteria: { topCount: 2, nightStart: 0, nightEnd: 6, longCallSec: 30, dedupeDuplicates: true }
     })
     const text = await docText(blob)
 
@@ -807,103 +807,14 @@ describe('mükerrer kayıtlar', () => {
     rec({ id: 'c', start: '2026-12-01T10:00:00.000Z', durationSec: 30, counterpart: '05551110002' })
   ]
 
-  it('işaretlenince mükerrer bölümünü ve iki sayıyı yazar', async () => {
-    const blob = await generateSimpleReportDocx({
-      ...base,
-      records: duplicatePair,
-      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
-    })
+  it('mükerrer bölümü açmaz, sayı farkını giriş cümlesinde yazar', async () => {
+    const blob = await generateSimpleReportDocx({ ...base, records: duplicatePair, criteria: { ...DEFAULT_CRITERIA } })
     const text = await docText(blob)
-    expect(text).toContain('Mükerrer kayıtlar')
+
+    expect(text).not.toContain('Mükerrer kayıtlar')
     expect(text).toContain(
       'Dosyada yer alan toplam 3 kaydın 1 satırı mükerrer olup, inceleme mükerrer kayıtlar hariç 2 kayıt üzerinden yapılmıştır.'
     )
-    expect(text).toContain('tüm alanları birebir aynı olan 1 satır (1 grup)')
-    expect(text).toContain('Dosyadaki toplam satır sayısı 3')
-    expect(text).toContain('geriye 2 farklı kayıt')
-    expect(text).toContain('tek kayıt sayılarak yapılmıştır')
-    expect(text).toContain('SONUÇ')
-  })
-
-  it('SMS tekrarlarını ayrıca belirtir', async () => {
-    const sms = { type: 'SMS' as const, direction: 'SMS-MO' as const }
-    const text = await docText(
-      await generateSimpleReportDocx({
-        ...base,
-        records: [
-          rec({ id: 'a', start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart: '05551110001' }),
-          rec({ id: 'b', start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart: '05551110001' }),
-          rec({ id: 's1', start: '2026-12-01T10:00:00.000Z', counterpart: '05551110002', ...sms }),
-          rec({ id: 's2', start: '2026-12-01T10:00:00.000Z', counterpart: '05551110002', ...sms })
-        ],
-        criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
-      })
-    )
-
-    expect(text).toContain('tüm alanları birebir aynı olan 2 satır (2 grup)')
-    expect(text).toContain('Bunların 2 satırı SMS, 2 satırı arama kaydıdır.')
-  })
-
-  it('her dosyanın mükerrerlerini kendi bölümünde gösterir', async () => {
-    const fileRecords = (file: string, counterpart: string, id: string) => [
-      rec({ id: `${id}1`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file }),
-      rec({ id: `${id}2`, start: '2026-12-01T09:00:00.000Z', durationSec: 60, counterpart, sourceFile: file }),
-      rec({ id: `${id}3`, start: '2026-12-01T11:00:00.000Z', durationSec: 30, counterpart: '05551112233', sourceFile: file })
-    ]
-
-    const text = await docText(
-      await generateSimpleReportDocx({
-        ...base,
-        records: [...fileRecords('a.xlsx', '05559000001', 'a'), ...fileRecords('b.xlsx', '05559000002', 'b')],
-        criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
-      })
-    )
-
-    const first = text.slice(text.indexOf('1—'), text.indexOf('2—'))
-    const second = text.slice(text.indexOf('2—'))
-
-    expect(first).toContain('Mükerrer kayıtlar')
-    expect(first).toContain('0555 900 00 01')
-    expect(first).not.toContain('0555 900 00 02')
-    expect(second).toContain('Mükerrer kayıtlar')
-    expect(second).toContain('0555 900 00 02')
-  })
-
-  it('ana raporda ilk 10 grubu gösterip kalanı ayrıntılı listeye bırakır', async () => {
-    const many = Array.from({ length: 12 }, (_, index) => {
-      const counterpart = `05559000${String(index + 1).padStart(3, '0')}`
-      const start = `2026-12-01T${String(8 + index).padStart(2, '0')}:00:00.000Z`
-      return [
-        rec({ id: `d${index}a`, start, durationSec: 60, counterpart }),
-        rec({ id: `d${index}b`, start, durationSec: 60, counterpart })
-      ]
-    }).flat()
-
-    const blob = await generateSimpleReportDocx({
-      ...base,
-      records: many,
-      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: true, listDuplicates: true }
-    })
-    const text = await docText(blob)
-    const section = text.slice(text.indexOf('Mükerrer kayıtlar'), text.indexOf('SONUÇ'))
-
-    expect(section).toContain('(12 grup)')
-    expect(section).toContain('ilk 10 grup')
-    expect(section).toContain('ayrıntılı görüşme listesindeki “Mükerrer Kayıtlar” bölümünde')
-    expect(section).toContain('0555 900 00 10')
-    expect(section).not.toContain('0555 900 00 11')
-    expect(section).not.toContain('0555 900 00 12')
-  })
-
-  it('işaretlenmemişse mükerrer bölümünü eklemez ve satırları tek saymaz', async () => {
-    const blob = await generateSimpleReportDocx({
-      ...base,
-      records: duplicatePair,
-      criteria: { ...DEFAULT_CRITERIA }
-    })
-    const text = await docText(blob)
-    expect(text).not.toContain('Mükerrer kayıtlar')
-    expect(text).toContain('3 kayıt üzerinden yapılmıştır')
     expect(text).toContain('SONUÇ')
   })
 
@@ -911,11 +822,11 @@ describe('mükerrer kayıtlar', () => {
     const blob = await generateSimpleReportDocx({
       ...base,
       records: duplicatePair,
-      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: false, listDuplicates: true }
+      criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: false }
     })
     const text = await docText(blob)
-    expect(text).toContain('tüm satırlar üzerinden yapılmıştır')
-    expect(text).toContain('3 kayıt üzerinden yapılmıştır')
+    expect(text).toContain('İnceleme, dosyada yer alan 3 kayıt üzerinden yapılmıştır.')
+    expect(text).not.toContain('Mükerrer kayıtlar')
   })
 })
 

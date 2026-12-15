@@ -5,7 +5,7 @@ import { extractPdf, ocrImage } from '../lib/pdf'
 import { isEncryptedFileError } from '../lib/parseTable'
 import { parseTextTable } from '../lib/textTable'
 import {
-  downloadControlList,
+  downloadDuplicateList,
   downloadCoverLetter,
   downloadDetailReport,
   downloadSimpleReport
@@ -270,7 +270,7 @@ export function SimpleFlow(props: Props) {
     setControlError('')
     setControlDone('')
     try {
-      await downloadControlList({
+      await downloadDuplicateList({
         profile: props.profile,
         caseInfo: props.caseInfo,
         records: props.records,
@@ -278,9 +278,9 @@ export function SimpleFlow(props: Props) {
         timezone: props.timezone,
         operators: props.operators
       })
-      setControlDone('Kontrol listesi indirildi. Rapora eklemeyin; kendi kontrolünüz için saklayın.')
+      setControlDone('Mükerrer kayıt listesi indirildi. Raporun eki değildir; kendi kontrolünüz için saklayın.')
     } catch (e) {
-      setControlError(e instanceof Error ? e.message : 'Kontrol listesi üretilemedi.')
+      setControlError(e instanceof Error ? e.message : 'Mükerrer kayıt listesi üretilemedi.')
     } finally {
       setControlBusy(false)
     }
@@ -578,24 +578,15 @@ export function SimpleFlow(props: Props) {
               <input
                 type="checkbox"
                 checked={dedupeActive(props.criteria)}
-                disabled={!props.criteria.listDuplicates}
                 onChange={(e) => props.setCriteria({ ...props.criteria, dedupeDuplicates: e.target.checked })}
               />
               <span className="small">Birebir aynı satırları tek kayıt say</span>
             </label>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 400 }}>
-              <input
-                type="checkbox"
-                checked={props.criteria.listDuplicates}
-                onChange={(e) => props.setCriteria({ ...props.criteria, listDuplicates: e.target.checked })}
-              />
-              <span className="small">Mükerrer bölümünü raporda göster</span>
-            </label>
           </div>
           <span className="help">
-            {props.criteria.listDuplicates
-              ? 'Tek sayma yalnızca bu bölüm açıkken yapılır; sayım farkı raporda açıklanır.'
-              : 'Bölüm işaretsizken dosyadaki tüm satırlar sayılır, mükerrer bilgisi yazılmaz.'}
+            {props.criteria.dedupeDuplicates
+              ? 'Tekrarlar tek kayıt sayılır; satır sayısı farkı raporda açıklanır ve tüm tekrarlar mükerrer kayıt listesinde yer alır.'
+              : 'Dosyadaki tüm satırlar sayılır; tekrarlar yalnızca mükerrer kayıt listesinde gösterilir.'}
           </span>
         </div>
         <p className="small" style={{ margin: 0 }}>
@@ -632,7 +623,7 @@ export function SimpleFlow(props: Props) {
             {coverBusy ? 'Üstyazı hazırlanıyor…' : 'Üstyazı indir (DOCX)'}
           </button>
           <button className="btn" onClick={() => void downloadControl()} disabled={!props.records.length || controlBusy}>
-            {controlBusy ? 'Kontrol listesi hazırlanıyor…' : 'Kontrol listesi indir (DOCX)'}
+            {controlBusy ? 'Mükerrer kayıt listesi hazırlanıyor…' : 'Mükerrer kayıt listesi indir (DOCX)'}
           </button>
           <button className="btn" onClick={props.onOpenFindings} disabled={!props.records.length}>
             Bulguları gör

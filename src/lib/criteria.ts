@@ -7,8 +7,6 @@ export interface ReportCriteria {
   longCallSec: number
   /** Tüm alanları birebir aynı olan satırları tek kayıt say. */
   dedupeDuplicates: boolean
-  /** Mükerrer kayıtları raporda ayrı bölüm olarak listele. */
-  listDuplicates: boolean
 }
 
 export const DEFAULT_CRITERIA: ReportCriteria = {
@@ -16,13 +14,12 @@ export const DEFAULT_CRITERIA: ReportCriteria = {
   nightStart: 22,
   nightEnd: 7,
   longCallSec: 100,
-  dedupeDuplicates: true,
-  listDuplicates: false
+  dedupeDuplicates: true
 }
 
-/** Tek sayma yalnızca mükerrer bölümü gösterildiğinde uygulanır; aksi hâlde sayımlar ham satırlarla uyuşur. */
+/** Birebir aynı satırlar tek kayıt sayıldığında rapor sayımları buna göre yapılır. */
 export function dedupeActive(criteria: ReportCriteria): boolean {
-  return criteria.dedupeDuplicates && criteria.listDuplicates
+  return criteria.dedupeDuplicates
 }
 
 export const MAX_TOP_COUNT = 50

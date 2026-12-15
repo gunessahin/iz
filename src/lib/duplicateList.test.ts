@@ -1,7 +1,7 @@
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord, EvidenceMeta } from '../types'
-import { generateControlReportDocx } from './controlReport'
+import { generateDuplicateListDocx } from './duplicateList'
 
 function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
   return {
@@ -79,7 +79,7 @@ async function docText(blob: Blob): Promise<string> {
     .replace(/\s+/g, ' ')
 }
 
-describe('generateControlReportDocx', () => {
+describe('generateDuplicateListDocx', () => {
   const records = [
     rec({ id: 'a', start: '2026-12-01T09:00:00.000Z' }),
     rec({ id: 'b', start: '2026-12-01T09:00:00.000Z' }),
@@ -87,11 +87,11 @@ describe('generateControlReportDocx', () => {
   ]
 
   it('künye, dosya özeti, mükerrer ve atlanan satır bölümlerini yazar', async () => {
-    const text = await docText(await generateControlReportDocx({ ...input, records, evidence }))
+    const text = await docText(await generateDuplicateListDocx({ ...input, records, evidence }))
 
-    expect(text).toContain('KONTROL LİSTESİ')
+    expect(text).toContain('MÜKERRER KAYIT LİSTESİ')
     expect(text).toContain('2026/123')
-    expect(text).toContain('Örnek Bilirkişi — Bilgisayar Mühendisi')
+    expect(text).toContain('BİLİRKİŞİ: Örnek Bilirkişi — Bilgisayar Mühendisi')
     expect(text).toContain('DOSYA ÖZETİ')
     expect(text).toContain('Bildirilen kayıt')
     expect(text).toContain('MÜKERRER KAYITLAR')
@@ -108,7 +108,7 @@ describe('generateControlReportDocx', () => {
     ]
 
     const text = await docText(
-      await generateControlReportDocx({
+      await generateDuplicateListDocx({
         ...input,
         records: [...recordsOf('05000000001', '05559000001', 'a'), ...recordsOf('05000000002', '05559000002', 'b')],
         evidence
@@ -124,10 +124,28 @@ describe('generateControlReportDocx', () => {
     expect(text).not.toContain('Grup adedi Dosya')
   })
 
+  it('hatları dosya özetindeki sıraya göre dizer', async () => {
+    const second: EvidenceMeta = { ...evidence[0], id: 'e2', name: 'ikinci.xlsx' }
+    const text = await docText(
+      await generateDuplicateListDocx({
+        ...input,
+        records: [
+          rec({ id: 'b1', msisdn: '05000000009', start: '2026-12-01T09:00:00.000Z', sourceFile: 'ikinci.xlsx' }),
+          rec({ id: 'b2', msisdn: '05000000009', start: '2026-12-01T09:00:00.000Z', sourceFile: 'ikinci.xlsx' }),
+          rec({ id: 'a1', msisdn: '05000000002', start: '2026-12-01T09:00:00.000Z' }),
+          rec({ id: 'a2', msisdn: '05000000002', start: '2026-12-01T09:00:00.000Z' })
+        ],
+        evidence: [evidence[0], second]
+      })
+    )
+
+    expect(text.indexOf('1— 0500 000 00 02')).toBeLessThan(text.indexOf('2— 0500 000 00 09'))
+  })
+
   it('SMS kayıtlarındaki tekrarları da belirtir', async () => {
     const sms = { type: 'SMS' as const, direction: 'SMS-MO' as const, durationSec: 0 }
     const text = await docText(
-      await generateControlReportDocx({
+      await generateDuplicateListDocx({
         ...input,
         records: [
           rec({ id: 'v1', start: '2026-12-01T09:00:00.000Z', counterpart: '05559000001' }),
@@ -145,7 +163,7 @@ describe('generateControlReportDocx', () => {
 
   it('mükerrer ve atlanan satır yoksa bunu yazar', async () => {
     const text = await docText(
-      await generateControlReportDocx({
+      await generateDuplicateListDocx({
         ...input,
         records: [rec({ id: 'a', start: '2026-12-01T09:00:00.000Z' })],
         evidence: [{ ...evidence[0], declaredCount: 1, parsedRows: 1, skippedRows: [] }]

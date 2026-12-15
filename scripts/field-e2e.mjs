@@ -257,33 +257,33 @@ try {
   }
 
   const controlStarted = Date.now()
-  await clickText(page, 'Kontrol listesi indir')
+  await clickText(page, 'Mükerrer kayıt listesi indir')
   let control = ''
   for (let i = 0; i < 60 && !control; i++) {
     await new Promise((r) => setTimeout(r, 250))
     const fresh = fs
       .readdirSync(downloadDir)
-      .filter((f) => f.startsWith('Kontrol-Satirlar-') && f.endsWith('.docx'))
+      .filter((f) => f.startsWith('Mukerrer-Kayit-Listesi-') && f.endsWith('.docx'))
       .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
       .filter((item) => item.t >= controlStarted)
       .sort((a, b) => b.t - a.t)[0]
     if (fresh) control = path.join(downloadDir, fresh.f)
   }
-  check('Kontrol listesi indirildi', Boolean(control), control ? path.basename(control) : 'yok')
+  check('Mükerrer kayıt listesi indirildi', Boolean(control), control ? path.basename(control) : 'yok')
   if (control) {
     const zip = await JSZip.loadAsync(fs.readFileSync(control))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
-    check('Kontrol listesi başlığı', text.includes('KONTROL LİSTESİ') && text.includes('2026/1'))
+    check('Mükerrer kayıt listesi başlığı', text.includes('MÜKERRER KAYIT LİSTESİ') && text.includes('2026/1'))
     check(
-      'Kontrol listesi bölümleri',
+      'Mükerrer kayıt listesi bölümleri',
       ['DOSYA ÖZETİ', 'Bildirilen kayıt', 'Okunan kayıt', 'MÜKERRER KAYITLAR', 'ATLANAN SATIRLAR'].every((item) =>
         text.includes(item)
       )
     )
-    check('Kontrol listesi künyesi', text.includes('Örnek Bilirkişi — Bilgisayar Mühendisi'))
-    check('Kontrol listesi mükerrer yoksa bunu yazar', text.includes('Birebir tekrar eden satır bulunmuyor.'))
-    check('Kontrol listesi eki değildir uyarısı', text.includes('Raporun eki değildir'))
+    check('Mükerrer kayıt listesi künyesi', text.includes('Örnek Bilirkişi — Bilgisayar Mühendisi'))
+    check('Mükerrer kayıt listesi mükerrer yoksa bunu yazar', text.includes('Birebir tekrar eden satır bulunmuyor.'))
+    check('Mükerrer kayıt listesi eki değildir uyarısı', text.includes('Raporun eki değildir'))
   }
 
   await clickText(page, 'Üstyazı indir')
@@ -414,9 +414,9 @@ try {
   )
   check('Bulgular: gece kırmızı, uzun sarı', marked.night > 0 && marked.long > 0)
   check(
-    'Bulgular: kontrol listesi düğmesi DOCX',
+    'Bulgular: mükerrer kayıt listesi düğmesi DOCX',
     await multi.evaluate(() =>
-      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Kontrol listesini indir (DOCX)'))
+      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Mükerrer kayıt listesini indir (DOCX)'))
     )
   )
   check(
@@ -488,21 +488,6 @@ try {
   await dup.waitForFunction(() => document.body.innerText.includes('27 kayıt alındı'), { timeout: 60000 })
   await upload(dup, dupCopy)
   await dup.waitForFunction(() => document.body.innerText.includes('54 kayıt'), { timeout: 60000 })
-  await dup.evaluate(() => {
-    const box = [...document.querySelectorAll('label')]
-      .find((label) => label.textContent?.includes('Mükerrer bölümünü raporda göster'))
-      ?.querySelector('input[type=checkbox]')
-    box?.click()
-  })
-  check(
-    'Mükerrer: bölüm işaretlendi',
-    await dup.evaluate(
-      () =>
-        [...document.querySelectorAll('label')]
-          .find((label) => label.textContent?.includes('Mükerrer bölümünü raporda göster'))
-          ?.querySelector('input[type=checkbox]')?.checked === true
-    )
-  )
   const dupStarted = Date.now()
   await clickText(dup, 'Raporu indir (DOCX)')
   let dupReport = ''
@@ -520,15 +505,8 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(dupReport))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    const first = text.slice(text.indexOf('1—'), text.indexOf('2—'))
-    const second = text.slice(text.indexOf('2—'))
-    check('Rapor: her dosyada mükerrer bölümü', (text.match(/Mükerrer kayıtlar/g) || []).length === 2)
-    check(
-      'Rapor: 1. dosyanın mükerrerleri kendi bölümünde',
-      first.includes('Mükerrer kayıtlar') && first.includes('0555 900 00 10') && !first.includes('0555 900 00 11')
-    )
-    check('Rapor: 2. dosyanın mükerrerleri kendi bölümünde', second.includes('Mükerrer kayıtlar'))
-    check('Rapor: kalan gruplar ayrıntılı listede', first.includes('ayrıntılı görüşme listesindeki'))
+    check('Rapor: mükerrer bölümü yok', !text.includes('Mükerrer kayıtlar'))
+    check('Rapor: mükerrer sayısı giriş cümlesinde', text.includes('mükerrer kayıtlar hariç'))
   } else {
     check('Mükerrer raporu indirildi', false)
   }
@@ -555,54 +533,40 @@ try {
       'Döküm: iki dosya tek bölümde listeleniyor',
       text.includes('Dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
-    check('Döküm: tek mükerrer bölümü', (text.match(/Mükerrer Kayıtlar/g) || []).length === 1)
-    check(
-      'Döküm: mükerrerler gece bölümünden sonra',
-      text.indexOf('Mükerrer Kayıtlar') > text.indexOf('Dışındaki Gece İletişimi')
-    )
-    check('Döküm: iki dosyada 24 grup', (text.match(/M\d+ — Numara:/g) || []).length === 24)
-    check(
-      'Döküm: mükerrer bölümü yeni sayfadan başlamıyor',
-      !/<w:p>(?:(?!<\/w:p>)[\s\S])*Mükerrer Kayıtlar[\s\S]*?<\/w:p>/.exec(xml)?.[0]?.includes('pageBreakBefore')
-    )
-    check(
-      'Döküm: son grup imza bloğundan önce',
-      text.includes('M24 — Numara: 0555 900 00 12 — 2 kez') &&
-        text.indexOf('Mükerrer Kayıtlar') < text.lastIndexOf('Örnek Bilirkişi')
-    )
+    check('Döküm: mükerrer bölümü yok', !text.includes('Mükerrer Kayıtlar') && !/M\d+ — Numara:/.test(text))
   } else {
     check('Mükerrer dökümü indirildi', false)
   }
   const dupControlStarted = Date.now()
-  await clickText(dup, 'Kontrol listesi indir')
+  await clickText(dup, 'Mükerrer kayıt listesi indir')
   let dupControl = ''
   for (let i = 0; i < 80 && !dupControl; i++) {
     await new Promise((r) => setTimeout(r, 250))
     const fresh = fs
       .readdirSync(downloadDir)
-      .filter((f) => f.startsWith('Kontrol-Satirlar-') && f.endsWith('.docx'))
+      .filter((f) => f.startsWith('Mukerrer-Kayit-Listesi-') && f.endsWith('.docx'))
       .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
       .filter((item) => item.t >= dupControlStarted)
       .sort((a, b) => b.t - a.t)[0]
     if (fresh) dupControl = path.join(downloadDir, fresh.f)
   }
-  check('Kontrol listesi (mükerrer dosya) indirildi', Boolean(dupControl))
+  check('Mükerrer kayıt listesi (mükerrer dosya) indirildi', Boolean(dupControl))
   if (dupControl) {
     const zip = await JSZip.loadAsync(fs.readFileSync(dupControl))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
-    check('Kontrol listesi hat başlığı', text.includes('1— 0500 000 20 01 — Türk Telekom'))
+    check('Mükerrer listesi hat başlığı', text.includes('1— 0500 000 20 01 — Türk Telekom'))
     check(
-      'Kontrol listesi hat altında dosyalar',
+      'Mükerrer listesi hat altında dosyalar',
       text.includes('Dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
     check(
-      'Kontrol listesi mükerrer tablosunda dosya sütunu yok',
+      'Mükerrer listesi tablosunda dosya ve arayan sütunu yok',
       text.includes('Grup Grup adedi Satır Tarih/Saat Yön Tür Aranan Süre (sn)') &&
         !text.includes('Grup adedi Dosya') &&
         !text.includes('Arayan')
     )
-    check('Kontrol listesi 24 grup', text.includes('tüm alanları birebir aynı olan 48 satır (24 grup)'))
+    check('Mükerrer listesi 24 grup', text.includes('tüm alanları birebir aynı olan 48 satır (24 grup)'))
   }
 
   await dup.browserContext().close()

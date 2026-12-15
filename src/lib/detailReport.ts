@@ -26,7 +26,7 @@ import {
   type ReportCriteria
 } from './criteria'
 import { groupByHat, groupBySourceFile, operatorOverridesByHat } from './group'
-import { DUPLICATE_PREVIEW, dedupeRecords, duplicateGroups } from './importCheck'
+import { dedupeRecords, duplicateGroups } from './importCheck'
 import { formatMsisdn, operatorOf } from './operator'
 import {
   BODY_SIZE,
@@ -56,44 +56,44 @@ export interface DetailReportInput {
 }
 
 /** Künye satırları 9 punto. */
-const META_SIZE = 18
+export const META_SIZE = 18
 
-const PAGE_WIDTH = 11906
-const MARGIN_X = 850
-const MARGIN_Y = 900
-const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2
+export const PAGE_WIDTH = 11906
+export const MARGIN_X = 850
+export const MARGIN_Y = 900
+export const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2
 
-const NIGHT_FILL = 'FFD9D9'
-const LONG_FILL = 'FFF2CC'
+export const NIGHT_FILL = 'FFD9D9'
+export const LONG_FILL = 'FFF2CC'
 const TOP_COUNT = 5
 /** Ek tablolarında satır yüksekliğini düşürmek için 7 punto. */
-const DETAIL_TABLE_SIZE = 14
+export const DETAIL_TABLE_SIZE = 14
 /** Satırları sıkılaştırmak için 0,9 satır aralığı. */
-const DETAIL_ROW_LINE = 216
-const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
-const DETAIL_RATIOS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
+export const DETAIL_ROW_LINE = 216
+export const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
+export const DETAIL_RATIOS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
 
-function fitToPage(ratios: number[]): number[] {
+export function fitToPage(ratios: number[]): number[] {
   const total = ratios.reduce((sum, value) => sum + value, 0)
   const widths = ratios.map((value) => Math.max(280, Math.round((value * CONTENT_WIDTH) / total)))
   widths[widths.length - 1] += CONTENT_WIDTH - widths.reduce((sum, value) => sum + value, 0)
   return widths
 }
 
-const DETAIL_WIDTHS = fitToPage(DETAIL_RATIOS)
+export const DETAIL_WIDTHS = fitToPage(DETAIL_RATIOS)
 
-interface GridCell {
+export interface GridCell {
   text: string
   fill?: string
 }
 
-function typeLabel(record: CommunicationRecord): string {
+export function typeLabel(record: CommunicationRecord): string {
   if (record.type === 'VOICE') return 'Arama'
   if (record.type === 'SMS') return 'SMS'
   return 'Veri'
 }
 
-function para(text: string, opts: { size?: number; bold?: boolean; color?: string; after?: number } = {}): Paragraph {
+export function para(text: string, opts: { size?: number; bold?: boolean; color?: string; after?: number } = {}): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.BOTH,
     spacing: { after: opts.after ?? 100, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
@@ -104,7 +104,7 @@ function para(text: string, opts: { size?: number; bold?: boolean; color?: strin
 }
 
 /** Künye satırı: alan adları kalın, değerler normal. */
-function metaLine(parts: Array<{ text: string; bold?: boolean }>): Paragraph {
+export function metaLine(parts: Array<{ text: string; bold?: boolean }>): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.BOTH,
     spacing: { after: 20, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
@@ -114,7 +114,7 @@ function metaLine(parts: Array<{ text: string; bold?: boolean }>): Paragraph {
   })
 }
 
-function sectionTitle(text: string, breakPage = false): Paragraph {
+export function sectionTitle(text: string, breakPage = false): Paragraph {
   return new Paragraph({
     heading: HeadingLevel.HEADING_1,
     pageBreakBefore: breakPage,
@@ -123,21 +123,21 @@ function sectionTitle(text: string, breakPage = false): Paragraph {
   })
 }
 
-function subTitle(text: string): Paragraph {
+export function subTitle(text: string): Paragraph {
   return new Paragraph({
     spacing: { before: 160, after: 40 },
     children: [new TextRun({ text, bold: true, size: 18, color: '000000' })]
   })
 }
 
-function groupTitle(text: string): Paragraph {
+export function groupTitle(text: string): Paragraph {
   return new Paragraph({
     spacing: { before: 120, after: 30 },
     children: [new TextRun({ text, bold: true, size: 18, color: HEAD_FILL })]
   })
 }
 
-function gridTable(headers: string[], rows: GridCell[][], widths?: number[], compact = Boolean(widths)): Table {
+export function gridTable(headers: string[], rows: GridCell[][], widths?: number[], compact = Boolean(widths)): Table {
   const border = { style: BorderStyle.SINGLE, size: 2, color: BORDER_COLOR }
   const size = compact ? DETAIL_TABLE_SIZE : TABLE_SIZE
   const pad = compact ? 4 : 60
@@ -193,7 +193,7 @@ function gridTable(headers: string[], rows: GridCell[][], widths?: number[], com
   })
 }
 
-function timeRange(record: CommunicationRecord, tz: string): string {
+export function timeRange(record: CommunicationRecord, tz: string): string {
   const start = fmtTime(record.start, tz)
   if (!(record.durationSec > 0)) return start
   const end = new Date(new Date(record.start).getTime() + record.durationSec * 1000).toISOString()
@@ -202,11 +202,11 @@ function timeRange(record: CommunicationRecord, tz: string): string {
 }
 
 // sourceRow, sayfadaki satır numarasıdır (başlık satırı 1); dökümde başlık sayılmaz.
-function dataRowOf(record: CommunicationRecord): number {
+export function dataRowOf(record: CommunicationRecord): number {
   return record.sourceRow > 1 ? record.sourceRow - 1 : 0
 }
 
-function firstDataRow(list: CommunicationRecord[]): number {
+export function firstDataRow(list: CommunicationRecord[]): number {
   const rows = list.map(dataRowOf).filter((row) => row > 0)
   return rows.length ? Math.min(...rows) : 0
 }
@@ -218,7 +218,6 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
   const analysis = dedupeActive(criteria) && extraDuplicates > 0 ? dedupeRecords(records) : records
   const groups = groupByHat(analysis)
-  const originalByHat = new Map(groupByHat(records).map((group) => [group.number, group.records]))
   const hatOperators = operatorOverridesByHat(groupBySourceFile(records), operators)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
@@ -288,7 +287,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         'Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.',
       { size: NOTE_SIZE, after: 80 }
     ),
-    ...(criteria.listDuplicates && analysis !== records
+    ...(criteria.dedupeDuplicates && analysis !== records
       ? [
           para(
             `Dosyada tüm alanları birebir aynı olan ${fmtNumber(extraDuplicates)} satır tek kayıt sayılmıştır.`,
@@ -401,33 +400,6 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       )
     }
 
-    const fileDuplicates = criteria.listDuplicates ? duplicateGroups(originalByHat.get(group.number) || []) : []
-    if (fileDuplicates.length) {
-      const fileExtra = fileDuplicates.reduce((sum, item) => sum + item.count - 1, 0)
-      children.push(
-        subTitle('Mükerrer Kayıtlar'),
-        para(
-          `Bu numaranın kayıtlarında tüm alanları birebir aynı olan ${fmtNumber(fileExtra)} satır ` +
-            `(${fmtNumber(fileDuplicates.length)} grup) bulunmaktadır. Ana raporda ilk ` +
-            `${fmtNumber(DUPLICATE_PREVIEW)} grup özetlenmiş; aşağıda tüm grupların satırları verilmiştir. ` +
-            (criteria.dedupeDuplicates
-              ? 'Her gruptaki ilk satır analizde bırakılmış, diğer satırlar tekrar sayılmıştır.'
-              : 'Analizde dosyadaki tüm satırlar sayılmıştır.'),
-          { size: NOTE_SIZE, after: 120 }
-        )
-      )
-
-      fileDuplicates.forEach((item, itemIndex) => {
-        const first = item.records[0]
-        children.push(
-          groupTitle(
-            `M${fmtNumber(itemIndex + 1)} — Numara: ${first.counterpart ? formatMsisdn(first.counterpart) : '—'} — ` +
-              `${fmtNumber(item.count)} kez — ${fmtDateTime(first.start, tz)}`
-          ),
-          gridTable(DETAIL_HEADERS, detailRows(item.records), DETAIL_WIDTHS)
-        )
-      })
-    }
   })
 
   children.push(

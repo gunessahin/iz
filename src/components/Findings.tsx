@@ -21,7 +21,7 @@ import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/ano
 import { rawWorkbook } from '../lib/exportRaw'
 import { dedupeRecords, duplicateGroups } from '../lib/importCheck'
 import {
-  downloadControlList,
+  downloadDuplicateList,
   downloadCoverLetter,
   downloadDetailReport,
   downloadSimpleReport
@@ -191,7 +191,7 @@ export function Findings(props: Props) {
   const tz = props.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const analysisRecords = useMemo(
     () => (dedupeActive(props.criteria) ? dedupeRecords(props.records) : props.records),
-    [props.records, props.criteria.dedupeDuplicates, props.criteria.listDuplicates]
+    [props.records, props.criteria.dedupeDuplicates]
   )
   const groups = groupBySourceFile(analysisRecords)
   const [fileIndex, setFileIndex] = useState(0)
@@ -326,7 +326,7 @@ export function Findings(props: Props) {
 
   async function downloadCheck() {
     try {
-      await downloadControlList({
+      await downloadDuplicateList({
         profile: props.profile,
         caseInfo: props.caseInfo,
         records: props.records,
@@ -334,9 +334,9 @@ export function Findings(props: Props) {
         timezone: props.timezone,
         operators: props.operators
       })
-      setReportMessage({ kind: 'ok', text: 'Kontrol listesi indirildi.' })
+      setReportMessage({ kind: 'ok', text: 'Mükerrer kayıt listesi indirildi.' })
     } catch (e) {
-      setReportMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Kontrol listesi üretilemedi.' })
+      setReportMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Mükerrer kayıt listesi üretilemedi.' })
     }
   }
 
@@ -615,12 +615,12 @@ export function Findings(props: Props) {
       </Card>
 
       <Card
-        title="Kontrol: eksik ve tekrar eden satırlar"
+        title="Mükerrer kayıt listesi"
         hint="Dosyada okunamayan ya da iki kez yazılmış satırlar"
         collapsible
         actions={
           <button className="btn" onClick={downloadCheck}>
-            Kontrol listesini indir (DOCX)
+            Mükerrer kayıt listesini indir (DOCX)
           </button>
         }
       >

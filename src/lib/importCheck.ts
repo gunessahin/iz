@@ -86,7 +86,7 @@ export interface ControlRows {
   skipped: string[][]
 }
 
-/** Kontrol listesi: dosya özeti, hat bazında mükerrer satırlar ve atlanan satırlar. */
+/** Mükerrer kayıt listesi: dosya özeti, hat bazında mükerrer satırlar ve atlanan satırlar. */
 export function controlRows(
   records: CommunicationRecord[],
   evidence: EvidenceMeta[],

@@ -38,7 +38,7 @@ import {
 } from './criteria'
 import { groupBySourceFile, groupLine, operatorOverridesByHat } from './group'
 import { formatMsisdn, operatorOf } from './operator'
-import { DUPLICATE_PREVIEW, dedupeRecords, duplicateGroups } from './importCheck'
+import { dedupeRecords, duplicateGroups } from './importCheck'
 import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapData } from './heatmap'
 import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, possessiveSuffix } from './util'
 
@@ -790,57 +790,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
           `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç). ` +
           'Ayrıntılar ekte yer almaktadır.'
-        )
-      )
-    }
-
-    const fileDuplicates = criteria.listDuplicates ? duplicateGroups(originalRecords) : []
-    if (fileDuplicates.length) {
-      const fileExtra = fileDuplicates.reduce((sum, item) => sum + item.count - 1, 0)
-      const duplicateRecords = fileDuplicates.flatMap((item) => item.records)
-      const duplicateRows = duplicateRecords.length
-      const smsDuplicates = duplicateRecords.filter((record) => record.type === 'SMS').length
-      const smsNote =
-        smsDuplicates === 0
-          ? ''
-          : smsDuplicates === duplicateRows
-            ? ' Tamamı SMS kaydıdır.'
-            : ` Bunların ${fmtNumber(smsDuplicates)} satırı SMS, ${fmtNumber(duplicateRows - smsDuplicates)} satırı arama kaydıdır.`
-      blocks.push(
-        new Paragraph({
-          spacing: { before: 200, after: 60 },
-          children: [new TextRun({ text: 'Mükerrer kayıtlar', bold: true, size: 20, color: '000000' })]
-        }),
-        p(
-          `Bu dosyada, tüm alanları birebir aynı olan ${fmtNumber(fileExtra)} satır ` +
-            `(${fmtNumber(fileDuplicates.length)} grup) bulunmaktadır. Dosyadaki toplam satır sayısı ` +
-            `${fmtNumber(originalRecords.length)}; bu satırlar tek kayıt sayıldığında geriye ` +
-            `${fmtNumber(dedupeRecords(originalRecords).length)} farklı kayıt kalmaktadır.${smsNote} ` +
-            (criteria.dedupeDuplicates
-              ? 'Rapordaki sayımlar bu satırlar tek kayıt sayılarak yapılmıştır.'
-              : 'Rapordaki sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır.')
-        ),
-        table(
-          ['Tarih/Saat', 'Arayan', 'Aranan', 'Süre (sn)', 'Adet'],
-          fileDuplicates.slice(0, DUPLICATE_PREVIEW).map((group) => {
-            const record = group.records[0]
-            return [
-              fmtDateTime(record.start, tz),
-              formatMsisdn(record.msisdn) || '—',
-              record.counterpart ? formatMsisdn(record.counterpart) : '—',
-              fmtNumber(record.durationSec),
-              fmtNumber(group.count)
-            ]
-          })
-        ),
-        note(
-          `Aynı tarih, saat, süre ve numaralarla birden fazla kez yer alan satırlar yukarıda gösterilmiştir` +
-            (fileDuplicates.length > DUPLICATE_PREVIEW
-              ? ` (ilk ${fmtNumber(DUPLICATE_PREVIEW)} grup). Kalan gruplar, ayrıntılı görüşme listesindeki ` +
-                '“Mükerrer Kayıtlar” bölümünde satır satır yer almaktadır.'
-              : '.') +
-            ' Tamamı, ayrıca düzenlenen kontrol listesinde yer almaktadır. ' +
-            'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden tespit edilememektedir.'
         )
       )
     }
