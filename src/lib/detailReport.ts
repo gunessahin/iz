@@ -286,15 +286,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +
         'Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.',
       { size: NOTE_SIZE, after: 80 }
-    ),
-    ...(criteria.dedupeDuplicates && analysis !== records
-      ? [
-          para(
-            `Dosyada tüm alanları birebir aynı olan ${fmtNumber(extraDuplicates)} satır tek kayıt sayılmıştır.`,
-            { size: NOTE_SIZE, after: 80 }
-          )
-        ]
-      : [])
+    )
   ]
 
   groups.forEach((group, index) => {

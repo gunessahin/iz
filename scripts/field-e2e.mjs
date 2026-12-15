@@ -506,7 +506,12 @@ try {
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     check('Rapor: mükerrer bölümü yok', !text.includes('Mükerrer kayıtlar'))
-    check('Rapor: mükerrer sayısı giriş cümlesinde', text.includes('mükerrer kayıtlar hariç'))
+    check(
+      'Rapor: mükerrer ayrıntısı giriş paragrafında',
+      text.includes('tüm alanları birebir aynı olan mükerrer kayıtlardır') &&
+        text.includes('Mükerrer Kayıt Listesi’nde gösterilmiştir') &&
+        text.includes('tek kayıt sayılarak')
+    )
   } else {
     check('Mükerrer raporu indirildi', false)
   }
@@ -533,7 +538,10 @@ try {
       'Döküm: iki dosya tek bölümde listeleniyor',
       text.includes('Dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
-    check('Döküm: mükerrer bölümü yok', !text.includes('Mükerrer Kayıtlar') && !/M\d+ — Numara:/.test(text))
+    check(
+      'Döküm: mükerrer bölümü ve tek sayma notu yok',
+      !text.includes('Mükerrer Kayıtlar') && !/M\d+ — Numara:/.test(text) && !text.includes('tek kayıt sayılmıştır')
+    )
   } else {
     check('Mükerrer dökümü indirildi', false)
   }

@@ -683,17 +683,41 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const fileLast = fileSummary.last ? fmtDateTime(fileSummary.last, tz) : '—'
     const counts = bulguCounts(fileRecords, criteria, tz)
 
-    const fileDuplicateRows = duplicateGroups(originalRecords).reduce((sum, item) => sum + item.count - 1, 0)
+    const duplicateGroupsOfFile = duplicateGroups(originalRecords)
+    const fileDuplicateRows = duplicateGroupsOfFile.reduce((sum, item) => sum + item.count - 1, 0)
     const rangeLine = `Kayıtların tarih aralığı ${fileFirst} – ${fileLast} olarak tespit edilmiştir.`
     const total = fmtNumber(originalRecords.length)
+    const smsDuplicateRows = duplicateGroupsOfFile
+      .flatMap((item) => item.records)
+      .filter((record) => record.type === 'SMS').length
+    const duplicateBreakdown =
+      smsDuplicateRows === 0
+        ? ''
+        : ` Bu satırların ${fmtNumber(smsDuplicateRows)} tanesi SMS, ${fmtNumber(
+            duplicateGroupsOfFile.flatMap((item) => item.records).length - smsDuplicateRows
+          )} tanesi arama kaydıdır.`
+    const listLine =
+      'Mükerrer satırların tamamı, dosya numarası, telefon numarası ve dosyadaki satır numarasıyla birlikte ' +
+      'ayrıca düzenlenen Mükerrer Kayıt Listesi’nde gösterilmiştir; bu liste raporun eki değildir ve inceleme ' +
+      'sırasında kontrol amacıyla kullanılır.'
+    const doubtLine =
+      'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden ' +
+      'tespit edilememektedir.'
     const intro =
-      dedupeActive(criteria) && fileDuplicateRows > 0
-        ? `Dosyada yer alan toplam ${total} kaydın ${fmtNumber(
-            fileDuplicateRows
-          )} satırı mükerrer olup, inceleme mükerrer kayıtlar hariç ${fmtNumber(
-            dedupeRecords(originalRecords).length
-          )} kayıt üzerinden yapılmıştır. ${rangeLine}`
-        : `İnceleme, dosyada yer alan ${total} kayıt üzerinden yapılmıştır. ${rangeLine}`
+      fileDuplicateRows === 0
+        ? `İnceleme, dosyada yer alan ${total} kayıt üzerinden yapılmıştır. ${rangeLine}`
+        : dedupeActive(criteria)
+          ? `Dosyada yer alan toplam ${total} kaydın ${fmtNumber(
+              fileDuplicateRows
+            )} satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (${fmtNumber(
+              duplicateGroupsOfFile.length
+            )} grup).${duplicateBreakdown} İnceleme, bu satırlar tek kayıt sayılarak ${fmtNumber(
+              dedupeRecords(originalRecords).length
+            )} kayıt üzerinden yapılmıştır. ${listLine} ${doubtLine} ${rangeLine}`
+          : `Dosyada, tüm alanları birebir aynı olan ${fmtNumber(
+              fileDuplicateRows
+            )} satır (${fmtNumber(duplicateGroupsOfFile.length)} grup) bulunmaktadır.${duplicateBreakdown} ` +
+            `Sayımlar dosyadaki tüm satırlar (${total} kayıt) üzerinden yapılmıştır. ${listLine} ${doubtLine} ${rangeLine}`
 
     blocks.push(
       p(intro, { indent: true }),

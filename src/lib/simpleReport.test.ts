@@ -813,8 +813,12 @@ describe('mükerrer kayıtlar', () => {
 
     expect(text).not.toContain('Mükerrer kayıtlar')
     expect(text).toContain(
-      'Dosyada yer alan toplam 3 kaydın 1 satırı mükerrer olup, inceleme mükerrer kayıtlar hariç 2 kayıt üzerinden yapılmıştır.'
+      'Dosyada yer alan toplam 3 kaydın 1 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (1 grup).'
     )
+    expect(text).toContain('İnceleme, bu satırlar tek kayıt sayılarak 2 kayıt üzerinden yapılmıştır.')
+    expect(text).toContain('ayrıca düzenlenen Mükerrer Kayıt Listesi’nde gösterilmiştir')
+    expect(text).toContain('bu liste raporun eki değildir')
+    expect(text).toContain('aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden')
     expect(text).toContain('SONUÇ')
   })
 
@@ -825,7 +829,8 @@ describe('mükerrer kayıtlar', () => {
       criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: false }
     })
     const text = await docText(blob)
-    expect(text).toContain('İnceleme, dosyada yer alan 3 kayıt üzerinden yapılmıştır.')
+    expect(text).toContain('Dosyada, tüm alanları birebir aynı olan 1 satır (1 grup) bulunmaktadır.')
+    expect(text).toContain('Sayımlar dosyadaki tüm satırlar (3 kayıt) üzerinden yapılmıştır.')
     expect(text).not.toContain('Mükerrer kayıtlar')
   })
 })

@@ -188,7 +188,7 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('1 — Numara: 0555 111 00 00 — 2 arama — Toplam süre 90 sn (1 dk 30 sn)')
   })
 
-  it('tek sayma açıkken not yazar, mükerrer bölümü açmaz', async () => {
+  it('tek sayma notu ve mükerrer bölümü yazmaz', async () => {
     const dup = [
       rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' }),
       rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' })
@@ -202,7 +202,7 @@ describe('generateDetailReportDocx', () => {
 
     expect(silent).not.toContain('tek kayıt sayılmıştır')
     expect(silent).toContain('1 — Numara: 0555 111 00 00 — 2 arama — Toplam süre 60 sn')
-    expect(deduped).toContain('Dosyada tüm alanları birebir aynı olan 1 satır tek kayıt sayılmıştır.')
+    expect(deduped).not.toContain('tek kayıt sayılmıştır')
     expect(deduped).toContain('1 — Numara: 0555 111 00 00 — 1 arama — Toplam süre 30 sn')
     expect(deduped).not.toContain('Mükerrer Kayıtlar')
   })
