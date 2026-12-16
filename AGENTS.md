@@ -77,7 +77,8 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Mahkeme adı ve rapor başlığı siyah ve büyük harf (rapor başlığı 12 punto); açıklama notları 8 punto, düz (italik değil).
 - Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü ve 4. Sonuç yeni sayfada başlar. Bir dosyada birden çok hat varsa her hat ayrı bölüm olur; aynı hat farklı dosyalarda da ayrı bölümde kalır. Hat bölümü başlığı "numara · operatör" (tek dosyada numarasız, çok dosyada 3.x) her zaman yazılır. Künye tablosunda zemin yok, sütunlar %30/%70.
 - Başla ekranında "Alınan dosyalar" kartından dosya Kaldır (onaylı) ile silinebilir; kayıtlar da silinir.
-- Sonda tablo yok; sağa dayalı satırlar: rapor tarihi, bilirkişi adı soyadı, unvanı; Sicil No ve Ek alan doluysa bunların altına eklenir.
+- Sonda tablo yok; sağa dayalı satırlar: rapor tarihi, bilirkişi adı soyadı, unvanı; Sicil No ve Ek alan doluysa bunların altına eklenir. Bu imza bloğu ana rapor, EK-1, EK-2 ve üstyazıda aynıdır.
+- Başla ve Bulgular indirme alanlarında sıra: Rapor, Ayrıntılı liste, Mükerrer kayıt listesi, Üstyazı.
 - Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.
 
 ## Sürümleme

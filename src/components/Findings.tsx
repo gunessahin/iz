@@ -195,9 +195,8 @@ export function Findings(props: Props) {
   const fileCount = useMemo(() => new Set(sections.map((section) => section.fileId)).size, [sections])
   const [sectionIndex, setSectionIndex] = useState(0)
   const [tab, setTab] = useState<TabKey>('records')
-  const [reportBusy, setReportBusy] = useState<'report' | 'detail' | 'cover' | null>(null)
+  const [reportBusy, setReportBusy] = useState<'report' | 'detail' | 'duplicate' | 'cover' | null>(null)
   const [reportMessage, setReportMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
-  const [checkMessage, setCheckMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [visible, setVisible] = useState(ROW_PAGE)
   const [groupsVisible, setGroupsVisible] = useState(GROUP_PAGE)
   const [anonymizedOpen, setAnonymizedOpen] = useState(false)
@@ -301,7 +300,7 @@ export function Findings(props: Props) {
     )
   }
 
-  async function downloadReport(kind: 'report' | 'detail' | 'cover') {
+  async function downloadReport(kind: 'report' | 'detail' | 'duplicate' | 'cover') {
     setReportBusy(kind)
     setReportMessage(null)
     try {
@@ -316,12 +315,15 @@ export function Findings(props: Props) {
       if (kind === 'report') {
         await downloadSimpleReport({ ...input, evidence: props.evidence })
         setReportMessage({ kind: 'ok', text: 'Rapor indirildi. Açıp gözden geçirin ve imzalayın.' })
-      } else if (kind === 'cover') {
+      } else if (kind === 'detail') {
+        await downloadDetailReport({ ...input, evidence: props.evidence })
+        setReportMessage({ kind: 'ok', text: 'Ayrıntılı liste indirildi. Ana raporun eki olarak kullanabilirsiniz.' })
+      } else if (kind === 'duplicate') {
+        await downloadDuplicateList({ ...input, evidence: props.evidence })
+        setReportMessage({ kind: 'ok', text: 'Mükerrer kayıt listesi indirildi.' })
+      } else {
         await downloadCoverLetter({ profile: props.profile, caseInfo: props.caseInfo, records: props.records })
         setReportMessage({ kind: 'ok', text: 'Üstyazı indirildi. Mahkemeye sunacağınız yazıya ekleyebilirsiniz.' })
-      } else {
-        await downloadDetailReport({ ...input, evidence: props.evidence })
-        setReportMessage({ kind: 'ok', text: 'Ayrıntılı döküm indirildi. Ana raporun eki olarak kullanabilirsiniz.' })
       }
     } catch (e) {
       setReportMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Rapor üretilemedi.' })
@@ -338,23 +340,6 @@ export function Findings(props: Props) {
     setAnonymized(preview)
     const stamp = new Date().toISOString().slice(0, 10)
     downloadBlob(blob, `Anonim-Kayitlar-${stamp}.xlsx`)
-  }
-
-  async function downloadCheck() {
-    setCheckMessage(null)
-    try {
-      await downloadDuplicateList({
-        profile: props.profile,
-        caseInfo: props.caseInfo,
-        records: props.records,
-        evidence: props.evidence,
-        timezone: props.timezone,
-        operators: props.operators
-      })
-      setCheckMessage({ kind: 'ok', text: 'Tekrar eden kayıt listesi indirildi.' })
-    } catch (e) {
-      setCheckMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Tekrar eden kayıt listesi üretilemedi.' })
-    }
   }
 
   async function downloadRaw() {
@@ -383,18 +368,21 @@ export function Findings(props: Props) {
       </Notice>
 
       <Card
-        title="Rapor indir"
-        hint="Başla ekranındaki bilirkişi, dosya ve ölçüt bilgileriyle aynı rapor üretilir."
+        title="Rapor ve ekleri indir"
+        hint="Sıra: bilirkişi raporu, ayrıntılı liste, mükerrer kayıt listesi, üstyazı."
         actions={
           <>
             <button className="btn" disabled={reportBusy !== null || !reportReady} onClick={() => void downloadReport('report')}>
               {reportBusy === 'report' ? 'Hazırlanıyor…' : 'Raporu indir (DOCX)'}
             </button>
             <button className="btn" disabled={reportBusy !== null || !reportReady} onClick={() => void downloadReport('detail')}>
-              {reportBusy === 'detail' ? 'Hazırlanıyor…' : 'Ayrıntılı döküm indir (DOCX)'}
+              {reportBusy === 'detail' ? 'Hazırlanıyor…' : 'Ayrıntılı listeyi indir (DOCX)'}
+            </button>
+            <button className="btn" disabled={reportBusy !== null || !reportReady} onClick={() => void downloadReport('duplicate')}>
+              {reportBusy === 'duplicate' ? 'Hazırlanıyor…' : 'Mükerrer kayıt listesini indir (DOCX)'}
             </button>
             <button className="btn" disabled={reportBusy !== null || !reportReady} onClick={() => void downloadReport('cover')}>
-              {reportBusy === 'cover' ? 'Hazırlanıyor…' : 'Üstyazı indir (DOCX)'}
+              {reportBusy === 'cover' ? 'Hazırlanıyor…' : 'Üstyazıyı indir (DOCX)'}
             </button>
           </>
         }
@@ -652,17 +640,7 @@ export function Findings(props: Props) {
         title="Tekrar eden kayıtlar (mükerrer)"
         hint="Dosyada okunamayan veya aynı bilgilerle tekrar eden satırlar"
         collapsible
-        actions={
-          <button className="btn" onClick={downloadCheck}>
-            Tekrar eden kayıtları indir (DOCX)
-          </button>
-        }
       >
-        {checkMessage && (
-          <div style={{ marginBottom: 8 }}>
-            <Notice kind={checkMessage.kind === 'ok' ? 'info' : 'danger'}>{checkMessage.text}</Notice>
-          </div>
-        )}
         <p className="small" style={{ margin: '0 0 6px' }}>
           Sayımlar:{' '}
           {dedupeActive(props.criteria)

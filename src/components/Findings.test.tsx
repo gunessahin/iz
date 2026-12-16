@@ -55,11 +55,18 @@ function renderFindings(overrides: { operators?: Record<string, string>; records
 }
 
 describe('Findings rapor indirme alanı', () => {
-  it('üstte rapor ve ayrıntılı döküm indirme düğmelerini sunar', () => {
+  it('rapor ve ekleri sırayla indirme düğmeleri olarak sunar', () => {
     renderFindings()
-    expect(screen.getByText('Rapor indir')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Raporu indir (DOCX)' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Ayrıntılı döküm indir (DOCX)' })).toBeTruthy()
+    expect(screen.getByText('Rapor ve ekleri indir')).toBeTruthy()
+    const labels = screen.getAllByRole('button')
+      .map((button) => button.textContent?.trim())
+      .filter((label) => label?.endsWith('(DOCX)'))
+    expect(labels).toEqual([
+      'Raporu indir (DOCX)',
+      'Ayrıntılı listeyi indir (DOCX)',
+      'Mükerrer kayıt listesini indir (DOCX)',
+      'Üstyazıyı indir (DOCX)'
+    ])
   })
 })
 

@@ -361,7 +361,7 @@ describe('generateDetailReportDocx', () => {
     const text = await docText(blob)
     const xml = await docXml(blob)
 
-    expect(text.trimEnd().endsWith('12.12.2026 Örnek Bilirkişi Bilgisayar Mühendisi')).toBe(true)
+    expect(text.trimEnd().endsWith('12.12.2026 Örnek Bilirkişi Bilgisayar Mühendisi Sicil No: 1234')).toBe(true)
     expect(xml).toMatch(/<w:jc w:val="right"\/>[^]{0,400}Örnek Bilirkişi/)
   })
 

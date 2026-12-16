@@ -200,7 +200,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
         'konum veya hukuki nitelendirme değerlendirilmemiştir.',
       { size: NOTE_SIZE, after: 120 }
     ),
-    ...signatureParagraphs(profile, reportDate, 480)
+    ...signatureParagraphs(profile, reportDate, 480, BODY_SIZE, true)
   )
 
   const doc = new Document({

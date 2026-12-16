@@ -64,6 +64,20 @@ try {
   const page = await newPage()
   check('Başla ekranı', (await page.evaluate(() => document.querySelector('h1')?.textContent)) === 'Başla')
   check(
+    'Başla indirme sırası',
+    await page.evaluate(() => {
+      const labels = [...document.querySelectorAll('button')]
+        .map((button) => button.textContent?.trim())
+        .filter((label) => label?.endsWith('(DOCX)'))
+      return JSON.stringify(labels) === JSON.stringify([
+        'Raporu indir (DOCX)',
+        'Ayrıntılı listeyi indir (DOCX)',
+        'Mükerrer kayıt listesini indir (DOCX)',
+        'Üstyazıyı indir (DOCX)'
+      ])
+    })
+  )
+  check(
     'Sürüm gösteriliyor',
     await page.evaluate(() => /^v\d+\.\d+\.\d+$/.test(document.body.innerText.match(/v\d+\.\d+\.\d+/)?.[0] || ''))
   )
@@ -217,14 +231,14 @@ try {
     )
   }
 
-  await clickText(page, 'Ayrıntılı döküm indir')
+  await clickText(page, 'Ayrıntılı listeyi indir')
   let detail = ''
   for (let i = 0; i < 60 && !detail; i++) {
     await new Promise((r) => setTimeout(r, 250))
     const found = fs.readdirSync(downloadDir).find((f) => f.startsWith('Ayrintili-Gorusme-Listesi-') && f.endsWith('.docx'))
     if (found) detail = path.join(downloadDir, found)
   }
-  check('Ayrıntılı döküm indirildi', Boolean(detail), detail ? path.basename(detail) : 'yok')
+  check('Ayrıntılı liste indirildi', Boolean(detail), detail ? path.basename(detail) : 'yok')
   if (detail) {
     const zip = await JSZip.loadAsync(fs.readFileSync(detail))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
@@ -259,6 +273,10 @@ try {
       ) && text.includes('# Numara Tür Tarih Saat Süre (sn) Görüşme aralığı Gece Uzun')
     )
     check(
+      'Döküm imza bloğu',
+      text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi Sicil No: TEST-1234 Oda sicil 77')
+    )
+    check(
       'Döküm numara grubu satırı',
       /1 — Numara: 0500 000 30 01 — \d+ Kayıt Sayısı \(\d+ Arama, \d+ SMS\) · Toplam [\d.]+ sn/.test(text) &&
         /# Numara Tür Tarih Saat Süre \(sn\) Görüşme aralığı Gece Uzun 1 0500 000 30 01/.test(text)
@@ -266,7 +284,7 @@ try {
   }
 
   const controlStarted = Date.now()
-  await clickText(page, 'Tekrar eden kayıtları indir')
+  await clickText(page, 'Mükerrer kayıt listesini indir')
   let control = ''
   for (let i = 0; i < 60 && !control; i++) {
     await new Promise((r) => setTimeout(r, 250))
@@ -301,14 +319,14 @@ try {
     )
     check(
       'Mükerrer kayıt listesi imza bloğu',
-      text.trimEnd().endsWith('Örnek Bilirkişi Bilgisayar Mühendisi') &&
+      text.trimEnd().endsWith('Örnek Bilirkişi Bilgisayar Mühendisi Sicil No: TEST-1234 Oda sicil 77') &&
         text.includes('Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
     )
     check('Mükerrer kayıt listesi mükerrer yoksa bunu yazar', text.includes('Tekrar eden satır bulunmuyor.'))
     check('Mükerrer kayıt listesi ek bilgisi', text.includes('Raporun eki değildir'))
   }
 
-  await clickText(page, 'Üstyazı indir')
+  await clickText(page, 'Üstyazıyı indir')
   let cover = ''
   for (let i = 0; i < 60 && !cover; i++) {
     await new Promise((r) => setTimeout(r, 250))
@@ -326,7 +344,7 @@ try {
       text.includes('raporun ekleri olan EK-1 ayrıntılı görüşme listesi ekte sunulmuştur') &&
         text.includes('Bilgilerinize arz ederim.')
     )
-    check('Üstyazı imza bloğu', text.includes('Örnek Bilirkişi') && text.includes('Bilgisayar Mühendisi'))
+    check('Üstyazı imza bloğu', text.includes('Örnek Bilirkişi') && text.includes('Bilgisayar Mühendisi') && text.includes('Sicil No: TEST-1234') && text.includes('Oda sicil 77'))
   }
 
   await page.reload({ waitUntil: 'networkidle2' })
@@ -438,7 +456,7 @@ try {
   check(
     'Bulgular: mükerrer kayıt listesi düğmesi DOCX',
     await multi.evaluate(() =>
-      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Tekrar eden kayıtları indir (DOCX)'))
+      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Mükerrer kayıt listesini indir (DOCX)'))
     )
   )
   check(
@@ -542,7 +560,7 @@ try {
     check('Mükerrer raporu indirildi', false)
   }
   const dupDetailStarted = Date.now()
-  await clickText(dup, 'Ayrıntılı döküm indir')
+  await clickText(dup, 'Ayrıntılı listeyi indir')
   let dupDetail = ''
   for (let i = 0; i < 80 && !dupDetail; i++) {
     await new Promise((r) => setTimeout(r, 250))
@@ -577,7 +595,7 @@ try {
     check('Mükerrer dökümü indirildi', false)
   }
   const dupControlStarted = Date.now()
-  await clickText(dup, 'Tekrar eden kayıtları indir')
+  await clickText(dup, 'Mükerrer kayıt listesini indir')
   let dupControl = ''
   for (let i = 0; i < 80 && !dupControl; i++) {
     await new Promise((r) => setTimeout(r, 250))

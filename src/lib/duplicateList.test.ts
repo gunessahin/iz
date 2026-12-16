@@ -101,7 +101,7 @@ describe('generateDuplicateListDocx', () => {
     expect(text).toContain('EK-2 — BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ')
     expect(text).toContain('2026/123')
     expect(text).toContain('BİLİRKİŞİ: Örnek Bilirkişi — RAPOR TARİHİ: 12.12.2026')
-    expect(text.trimEnd().endsWith('12.12.2026 Örnek Bilirkişi Bilgisayar Mühendisi')).toBe(true)
+    expect(text.trimEnd().endsWith('12.12.2026 Örnek Bilirkişi Bilgisayar Mühendisi Sicil No: 1234')).toBe(true)
     expect(text).toContain('Sınırlılık: Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
     expect(text).toContain('DOSYA ÖZETİ')
     expect(text).toContain('Dosyada yazan')

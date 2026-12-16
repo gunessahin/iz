@@ -1,6 +1,6 @@
 import { AlignmentType, Document, LineRuleType, Packer, Paragraph, TextRun } from 'docx'
 import type { CaseInfo, ExpertProfile } from '../types'
-import { BODY_SIZE, LINE_SPACING, TEXT_COLOR, caseDate } from './simpleReport'
+import { BODY_SIZE, LINE_SPACING, TEXT_COLOR, caseDate, signatureParagraphs } from './simpleReport'
 
 export interface CoverLetterInput {
   profile: ExpertProfile
@@ -69,21 +69,7 @@ export async function generateCoverLetterDocx(input: CoverLetterInput): Promise<
             spacing: { after: 480, line: LINE_SPACING, lineRule: LineRuleType.AUTO },
             children: [new TextRun({ text: 'Bilgilerinize arz ederim.' })]
           }),
-          new Paragraph({
-            alignment: AlignmentType.RIGHT,
-            spacing: { after: 60 },
-            children: [new TextRun({ text: reportDate })]
-          }),
-          new Paragraph({
-            alignment: AlignmentType.RIGHT,
-            spacing: { after: 20 },
-            children: [new TextRun({ text: profile.fullName || '—', bold: true })]
-          }),
-          new Paragraph({
-            alignment: AlignmentType.RIGHT,
-            spacing: { after: 20 },
-            children: [new TextRun({ text: profile.title || '—' })]
-          })
+          ...signatureParagraphs(profile, reportDate, 0, BODY_SIZE, true)
         ]
       }
     ]

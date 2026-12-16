@@ -289,11 +289,11 @@ export function SimpleFlow(props: Props) {
       })
       setControlDone(
         duplicateRecordCount(props.records) > 0
-          ? 'Tekrar eden kayıt listesi indirildi. Raporun EK-2’si olarak ekleyebilirsiniz.'
-          : 'Tekrar eden kayıt listesi indirildi. Tekrar eden satır bulunmadığı için bu liste kontrol amaçlıdır.'
+          ? 'Mükerrer kayıt listesi indirildi. Raporun EK-2’si olarak ekleyebilirsiniz.'
+          : 'Mükerrer kayıt listesi indirildi. Tekrar eden satır bulunmadığı için bu liste kontrol amaçlıdır.'
       )
     } catch (e) {
-      setControlError(e instanceof Error ? e.message : 'Tekrar eden kayıt listesi üretilemedi.')
+      setControlError(e instanceof Error ? e.message : 'Mükerrer kayıt listesi üretilemedi.')
     } finally {
       setControlBusy(false)
     }
@@ -313,9 +313,9 @@ export function SimpleFlow(props: Props) {
         criteria: props.criteria,
         operators: props.operators
       })
-      setDetailDone('Ayrıntılı döküm indirildi. Ana raporun eki olarak kullanabilirsiniz.')
+      setDetailDone('Ayrıntılı liste indirildi. Ana raporun eki olarak kullanabilirsiniz.')
     } catch (e) {
-      setDetailError(e instanceof Error ? e.message : 'Ayrıntılı döküm üretilemedi.')
+      setDetailError(e instanceof Error ? e.message : 'Ayrıntılı liste üretilemedi.')
     } finally {
       setDetailBusy(false)
     }
@@ -625,19 +625,22 @@ export function SimpleFlow(props: Props) {
         </Card>
       )}
 
-      <Card title="5. Raporu indir" hint="Bilirkişi raporu, ayrıntılı görüşme listesi, üstyazı ve tekrar eden kayıt listesi.">
+      <Card
+        title="5. Rapor ve ekleri indir"
+        hint="Sıra: bilirkişi raporu, ayrıntılı liste, mükerrer kayıt listesi, üstyazı."
+      >
         <div className="row">
           <button className="btn btn-accent btn-lg" onClick={() => void downloadReport()} disabled={!ready || reportBusy}>
             {reportBusy ? 'Rapor hazırlanıyor…' : 'Raporu indir (DOCX)'}
           </button>
           <button className="btn" onClick={() => void downloadDetail()} disabled={!ready || detailBusy}>
-            {detailBusy ? 'Döküm hazırlanıyor…' : 'Ayrıntılı döküm indir (DOCX)'}
-          </button>
-          <button className="btn" onClick={() => void downloadCover()} disabled={!ready || coverBusy}>
-            {coverBusy ? 'Üstyazı hazırlanıyor…' : 'Üstyazı indir (DOCX)'}
+            {detailBusy ? 'Liste hazırlanıyor…' : 'Ayrıntılı listeyi indir (DOCX)'}
           </button>
           <button className="btn" onClick={() => void downloadControl()} disabled={!props.records.length || controlBusy}>
-            {controlBusy ? 'Tekrar eden kayıt listesi hazırlanıyor…' : 'Tekrar eden kayıtları indir (DOCX)'}
+            {controlBusy ? 'Mükerrer liste hazırlanıyor…' : 'Mükerrer kayıt listesini indir (DOCX)'}
+          </button>
+          <button className="btn" onClick={() => void downloadCover()} disabled={!ready || coverBusy}>
+            {coverBusy ? 'Üstyazı hazırlanıyor…' : 'Üstyazıyı indir (DOCX)'}
           </button>
           <button className="btn" onClick={props.onOpenFindings} disabled={!props.records.length}>
             Bulguları gör
@@ -650,10 +653,10 @@ export function SimpleFlow(props: Props) {
         {reportDone && <div style={{ marginTop: 10 }}><Notice kind="info">{reportDone}</Notice></div>}
         {detailError && <div style={{ marginTop: 10 }}><Notice kind="danger">{detailError}</Notice></div>}
         {detailDone && <div style={{ marginTop: 10 }}><Notice kind="info">{detailDone}</Notice></div>}
-        {coverError && <div style={{ marginTop: 10 }}><Notice kind="danger">{coverError}</Notice></div>}
-        {coverDone && <div style={{ marginTop: 10 }}><Notice kind="info">{coverDone}</Notice></div>}
         {controlError && <div style={{ marginTop: 10 }}><Notice kind="danger">{controlError}</Notice></div>}
         {controlDone && <div style={{ marginTop: 10 }}><Notice kind="info">{controlDone}</Notice></div>}
+        {coverError && <div style={{ marginTop: 10 }}><Notice kind="danger">{coverError}</Notice></div>}
+        {coverDone && <div style={{ marginTop: 10 }}><Notice kind="info">{coverDone}</Notice></div>}
       </Card>
 
       {props.evidence.length > 0 && (
