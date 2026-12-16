@@ -80,6 +80,50 @@ export function duplicateRecordCount(records: CommunicationRecord[]): number {
   return extra
 }
 
+export interface ReportSection {
+  /** Dosya ve hat numarasından oluşan benzersiz bölüm kimliği. */
+  id: string
+  fileId: string
+  fileName: string
+  /** Ham hat numarası; kayıt eşleştirmesinde kullanılır. */
+  msisdn: string
+  /** Görünen hat numarası. */
+  number: string
+  operator: string
+  records: CommunicationRecord[]
+}
+
+/** Aynı dosyadaki her hattı ayrı rapor bölümüne ayırır; ana hat önce gelir. */
+export function reportSections(
+  records: CommunicationRecord[],
+  operators?: Record<string, string>
+): ReportSection[] {
+  return groupBySourceFile(records).flatMap((group) => {
+    const byHat = new Map<string, CommunicationRecord[]>()
+    for (const record of group.records) {
+      const number = record.msisdn || '—'
+      const list = byHat.get(number)
+      if (list) list.push(record)
+      else byHat.set(number, [record])
+    }
+    const chosen = operators?.[group.id] || operators?.[group.name]
+    return [...byHat.entries()]
+      .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+      .map(([number, hatRecords]) => {
+        const hasNumber = number !== '—'
+        return {
+          id: `${group.id}::${number}`,
+          fileId: group.id,
+          fileName: group.name,
+          msisdn: number,
+          number: hasNumber ? formatMsisdn(number) : '—',
+          operator: hasNumber ? chosen || operatorOf(number) : '—',
+          records: hatRecords
+        }
+      })
+  })
+}
+
 export interface HatGroup {
   number: string
   records: CommunicationRecord[]

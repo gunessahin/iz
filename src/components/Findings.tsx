@@ -14,9 +14,9 @@ import {
   type CounterpartRow,
   type ReportCriteria
 } from '../lib/criteria'
-import { groupBySourceFile, groupHat, groupLine } from '../lib/group'
+import { reportSections } from '../lib/group'
 import { directionLabel, typeLabel } from '../lib/labels'
-import { formatMsisdn } from '../lib/operator'
+import { formatMsisdn, operatorOf } from '../lib/operator'
 import { downloadBlob, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime } from '../lib/util'
 import { DATE_SHIFT_DAYS, anonymizedTable, anonymizedWorkbook } from '../lib/anonymize'
 import { rawWorkbook } from '../lib/exportRaw'
@@ -191,8 +191,9 @@ export function Findings(props: Props) {
     () => (dedupeActive(props.criteria) ? dedupeRecords(props.records) : props.records),
     [props.records, props.criteria.dedupeDuplicates]
   )
-  const groups = useMemo(() => groupBySourceFile(analysisRecords), [analysisRecords])
-  const [fileIndex, setFileIndex] = useState(0)
+  const sections = useMemo(() => reportSections(analysisRecords, props.operators), [analysisRecords, props.operators])
+  const fileCount = useMemo(() => new Set(sections.map((section) => section.fileId)).size, [sections])
+  const [sectionIndex, setSectionIndex] = useState(0)
   const [tab, setTab] = useState<TabKey>('records')
   const [reportBusy, setReportBusy] = useState<'report' | 'detail' | 'cover' | null>(null)
   const [reportMessage, setReportMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
@@ -204,15 +205,15 @@ export function Findings(props: Props) {
   useEffect(() => {
     setVisible(ROW_PAGE)
     setGroupsVisible(GROUP_PAGE)
-  }, [fileIndex, tab])
+  }, [sectionIndex, tab])
 
   useEffect(() => {
-    if (fileIndex > groups.length - 1) setFileIndex(0)
-  }, [fileIndex, groups.length])
+    if (sectionIndex > sections.length - 1) setSectionIndex(0)
+  }, [sectionIndex, sections.length])
 
-  const group = useMemo(
-    () => groups[Math.min(fileIndex, Math.max(groups.length - 1, 0))],
-    [groups, fileIndex]
+  const section = useMemo(
+    () => sections[Math.min(sectionIndex, Math.max(sections.length - 1, 0))],
+    [sections, sectionIndex]
   )
   const summary = useMemo(() => summarize(analysisRecords), [analysisRecords])
 
@@ -264,12 +265,12 @@ export function Findings(props: Props) {
   const tabs = useMemo(() => tabsFor(topCount), [topCount])
 
   const data = useMemo(() => {
-    if (!group) return null
+    if (!section) return null
     const criteria = props.criteria
-    const counterparts = allCounterpartRows(group.records, criteria, tz)
+    const counterparts = allCounterpartRows(section.records, criteria, tz)
     const topNumbers = counterparts.slice(0, topCount)
     const topSet = new Set(topNumbers.map((row) => row.number))
-    const nightNumbers = nightCounterpartRows(group.records, criteria, tz).filter(
+    const nightNumbers = nightCounterpartRows(section.records, criteria, tz).filter(
       (row) => !topSet.has(row.number)
     )
     const nightTopNumbers = nightNumbers.slice(0, NIGHT_TOP_COUNT)
@@ -277,19 +278,19 @@ export function Findings(props: Props) {
     const byStart = (a: CommunicationRecord, b: CommunicationRecord) => a.start.localeCompare(b.start)
 
     return {
-      counts: bulguCounts(group.records, criteria, tz),
+      counts: bulguCounts(section.records, criteria, tz),
       topNumbers,
-      topRecords: group.records.filter((record) => topSet.has(record.counterpart)).sort(byStart),
+      topRecords: section.records.filter((record) => topSet.has(record.counterpart)).sort(byStart),
       nightNumbers,
       nightTopNumbers,
-      nightRecords: group.records
+      nightRecords: section.records
         .filter((record) => nightSet.has(record.counterpart) && isNightRecord(record, criteria, tz))
         .sort(byStart),
-      records: [...group.records].sort(byStart)
+      records: [...section.records].sort(byStart)
     }
-  }, [group, props.criteria, tz, topCount])
+  }, [section, props.criteria, tz, topCount])
 
-  if (!props.records.length || !group || !data) {
+  if (!props.records.length || !section || !data) {
     return (
       <Card title="Bulgular" hint="Yüklediğiniz dosyaların analizi burada görünür.">
         <Notice kind="info">
@@ -357,17 +358,20 @@ export function Findings(props: Props) {
   }
 
   async function downloadRaw() {
-    const all = props.records.filter(
-      (record) => record.evidenceId === group.id || (!record.evidenceId && record.sourceFile === group.name)
-    )
+    const all = props.records.filter((record) => {
+      const sameFile =
+        record.evidenceId === section.fileId || (!record.evidenceId && record.sourceFile === section.fileName)
+      const sameHat = section.msisdn === '—' ? !record.msisdn : record.msisdn === section.msisdn
+      return sameFile && sameHat
+    })
     const blob = await rawWorkbook(all, { timeZone: tz })
-    const base = (group.name || 'kayitlar').replace(/\.[^.]+$/, '')
+    const base = (section.fileName || 'kayitlar').replace(/\.[^.]+$/, '')
     downloadBlob(blob, `Ham-Veri-${base}.xlsx`)
   }
 
-  const autoOperator = groupHat(group)?.operator || 'Bilinmiyor'
-  const chosen = props.operators[group.id] || props.operators[group.name] || ''
-  const fileSummary = useMemo(() => (group ? summarize(group.records) : null), [group])
+  const autoOperator = section.msisdn === '—' ? 'Bilinmiyor' : operatorOf(section.msisdn)
+  const chosen = props.operators[section.fileId] || props.operators[section.fileName] || ''
+  const sectionSummary = useMemo(() => (section ? summarize(section.records) : null), [section])
   const reportReady = Boolean(props.profile.fullName.trim())
 
   return (
@@ -412,7 +416,7 @@ export function Findings(props: Props) {
 
       <Card
         title="Genel özet"
-        hint={`${fmtNumber(groups.length)} dosya · ${fmtNumber(summary.total)} kayıt`}
+        hint={`${fmtNumber(fileCount)} dosya · ${fmtNumber(sections.length)} hat · ${fmtNumber(summary.total)} kayıt`}
         collapsible
         defaultOpen
       >
@@ -436,25 +440,26 @@ export function Findings(props: Props) {
         collapsible
         defaultOpen
       >
-        {groups.length > 1 && (
-          <div className="tabs" role="tablist" aria-label="Dosyalar">
-            {groups.map((item, index) => (
+        {sections.length > 1 && (
+          <div className="tabs" role="tablist" aria-label="Dosyalar ve hatlar">
+            {sections.map((item, index) => (
               <button
                 key={item.id}
                 role="tab"
-                aria-selected={index === fileIndex}
-                className={`tab${index === fileIndex ? ' active' : ''}`}
-                onClick={() => setFileIndex(index)}
+                title={`${item.fileName} · ${item.number}`}
+                aria-selected={index === sectionIndex}
+                className={`tab${index === sectionIndex ? ' active' : ''}`}
+                onClick={() => setSectionIndex(index)}
               >
-                {index + 1}. {groupLine(item, props.operators[item.id] || props.operators[item.name] || undefined)}
+                {index + 1}. {item.number} — {item.operator}
               </button>
             ))}
           </div>
         )}
         <div className="row" style={{ marginBottom: 10 }}>
           <div style={{ minWidth: 0 }}>
-            <h3>{groupLine(group, chosen || undefined)}</h3>
-            <p className="hint" style={{ margin: '4px 0 0' }}>Kaynak dosya: {group.name}</p>
+            <h3>{section.number} — {section.operator}</h3>
+            <p className="hint" style={{ margin: '4px 0 0' }}>Kaynak dosya: {section.fileName}</p>
           </div>
           <div className="spacer" />
           <label className="row" style={{ gap: 8 }}>
@@ -466,7 +471,7 @@ export function Findings(props: Props) {
               className="input"
               style={{ width: 'auto' }}
               value={chosen}
-              onChange={(event) => props.setOperator(group.id, event.target.value)}
+              onChange={(event) => props.setOperator(section.fileId, event.target.value)}
             >
               <option value="">Otomatik ({autoOperator})</option>
               {OPERATORS.map((operator) => (
@@ -494,7 +499,7 @@ export function Findings(props: Props) {
               `Uzun (> ${fmtNumber(props.criteria.longCallSec)} sn)`
             ]}
             rows={[[
-              fmtNumber(fileIndex + 1),
+              fmtNumber(sectionIndex + 1),
               fmtNumber(data.counts.total),
               fmtNumber(data.counts.voice),
               fmtNumber(data.counts.sms),
@@ -524,8 +529,8 @@ export function Findings(props: Props) {
           <>
             <p className="small" style={{ margin: '0 0 10px' }}>
               Dosyadaki tüm kayıtlar (en eskiden yeniye). Tarih aralığı{' '}
-              {fileSummary?.first ? fmtDateTime(fileSummary.first, tz) : '—'} –{' '}
-              {fileSummary?.last ? fmtDateTime(fileSummary.last, tz) : '—'}.
+              {sectionSummary?.first ? fmtDateTime(sectionSummary.first, tz) : '—'} –{' '}
+              {sectionSummary?.last ? fmtDateTime(sectionSummary.last, tz) : '—'}.
             </p>
             <RecordList
               rows={data.records}
@@ -539,7 +544,7 @@ export function Findings(props: Props) {
 
         {tab === 'heat' && (
           <>
-            <Heatmap records={group.records} timezone={props.timezone} />
+            <Heatmap records={section.records} timezone={props.timezone} />
             <p className="small" style={{ marginTop: 10 }}>
               Koyu hücre, o gün ve saatte daha çok arama yapıldığını gösterir. Gece{' '}
               {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığındaki yoğunluk bu

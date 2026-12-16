@@ -60,13 +60,13 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Bölüm başlıkları siyah 11 punto, kalın, büyük harf; 3.x altındaki alt başlıklar siyah 10 punto; yalnızca "3.x numara · operatör" başlıkları #1F4E78.
 - Alt başlıkların açıklaması tablonun/grafiğin altında, 8 punto #666666 tablo açıklaması olarak durur.
 - Tablo içi yazılar siyah (11 punto gövde #666666'dır).
-- Bulgular ekranında her hat kartı, açıklama metninin altında raporla aynı sayı tablosunu (# · Toplam kayıt · Arama · SMS · Veri · Gece · Uzun) gösterir.
+- Bulgular ekranında “Telefon bazında döküm” sekmeleri dosya + hat bazındadır; aynı dosyadaki her hat ayrı sekme olur. Her hat kartı, açıklama metninin altında raporla aynı sayı tablosunu (# · Toplam kayıt · Arama · SMS · Veri · Gece · Uzun) gösterir.
 - Her iki raporda da sayfa kenar boşlukları dar tutulur (üst/alt 900, sağ/sol 850 twips) ve tablolar kalan metin genişliğini (10206 twips) tam doldurur.
 - Ayrıntılı döküm ayrı DOCX'tir: künye + kriter satırı, hat başlığı (numara/operatör) ve dosya adı, sayı tablosu, en çok konuşulan N numara, numara bazında döküm (ilk N), ilk N dışındaki numaralarla gece görüşmeleri ve numara dökümüne girmeyen veri/diğer kayıtları. Her numara grubunun üstünde "S - Numara: …" satırı bulunur; S her bölümde 1'den başlayan sıradır. İlk N bölümünde "— N Kayıt Sayısı (A Arama, S SMS[, V Veri]) · Toplam D sn", gece bölümünde "— N Gece Kaydı (A Arama, S SMS) · Toplam D sn" yazar.
 - En Çok Konuşulan N Numara tablosu da 8 punto, sayfa genişliğinde ve ince satırlıdır; "#" sütunu 1'den başlayan sıradır. Sütunlar: # · Numara · Arama · SMS · Veri · Toplam sn · Gece (Arama / SMS) · Uzun · İlk · Son. Ana raporda da aynı sütunlar kullanılır; numara varsa en fazla ilk N gösterilir.
 - Tablo başlık satırları açık mavi zeminlidir (`DEEBF7`); dökümdeki hat başlığı ("1 — Telefon: … Operatör: …") arka plansız, koyu mavi (`1F4E78`) yazıdır.
 - Bulgular (Toplam kayıt · Arama · SMS · Veri · Gece · Uzun) tablosu her iki raporda da ince satırlıdır.
-- Döküm tabloları 8 punto, sayfa genişliğinde ve dar satırlıdır: # · Numara · Tür · Tarih · Saat · Süre (sn) · Görüşme aralığı · Gece · Uzun. "#' sütunu yüklenen dosyanın veri sırasıdır (başlık satırı sayılmaz); numara grubu başlığındaki sayı ise hat içinde 1'den başlayan sıradır. Görüşme aralığı yalnızca arama kayıtlarında doludur; SMS, veri ve diğer kayıtlarda "—" yazar. Gece kaydı yumuşak kırmızı zemin (FFD9D9), uzun görüşme sarı zemin (FFF2CC) ile gösterilir; yazılar siyahtır.
+- Döküm tabloları 8 punto, sayfa genişliğinde ve dar satırlıdır; EK-1 ve EK-2 tablolarında ortak 184 twips sabit satır yüksekliği kullanılır: # · Numara · Tür · Tarih · Saat · Süre (sn) · Görüşme aralığı · Gece · Uzun. "#' sütunu yüklenen dosyanın veri sırasıdır (başlık satırı sayılmaz); numara grubu başlığındaki sayı ise hat içinde 1'den başlayan sıradır. Görüşme aralığı yalnızca arama kayıtlarında doludur; SMS, veri ve diğer kayıtlarda "—" yazar. Gece kaydı yumuşak kırmızı zemin (FFD9D9), uzun görüşme sarı zemin (FFF2CC) ile gösterilir; yazılar siyahtır.
 - EK-2 Mükerrer Kayıtlar Listesi'nde tekrar grupları "Grup 1", "Grup 2" biçiminde numaralanır; "#" liste sırası, "Satır" ise dosyadaki satır numarasıdır. "Dosya" sütunu yalnızca aynı hatta birden fazla dosyadan mükerrer satır geliyorsa gösterilir; tek dosyada sütun yer almaz. Hat başlığının altındaki dosya satırı yalnızca tekrar eden satırların dosyalarını "Tekrar eden dosya(lar)" olarak gösterir.
 - EK-2 dosya özeti sade dille dört sayı verir: "Dosyada yazan", "Okunan", "Tekrar eden", "Okunamayan". Dosyada kayıt sayısı yazmıyorsa "Yazmıyor" yazar. Bölüm başlıkları "TEKRAR EDEN SATIRLAR (MÜKERRER)" ve "OKUNAMAYAN SATIRLAR"dır. Aynı sade dil Bulgular ekranındaki "Tekrar eden kayıtlar (mükerrer)" kartında da kullanılır; teknik okuma ayrıntıları "Ayrıntılar" altında kalır.
 - Mükerrer sayısı metinlerinde "fazladan satır" esas alınır: "N satır fazladır; bu satırlar tek kayıt sayılmıştır." EK-2'de grup başına toplam satır ve fazla satır ayrıca yazılır.
@@ -75,9 +75,9 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - DOCX belge özelliklerinde EK-1 "Ayrıntılı Görüşme Listesi"; EK-2 mükerrer varsa "Mükerrer Kayıtlar Listesi", yoksa "Mükerrer Kayıt Kontrol Listesi" başlığını kullanır.
 - Gövde metni iki yana yaslı (JUSTIFY), 11 punto, #666666.
 - Mahkeme adı ve rapor başlığı siyah ve büyük harf (rapor başlığı 12 punto); açıklama notları 8 punto, düz (italik değil).
-- Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü ve 4. Sonuç yeni sayfada başlar. Hat bölümü başlığı "numara · operatör" (tek dosyada numarasız, çok dosyada 3.x) her zaman yazılır. Künye tablosunda zemin yok, sütunlar %30/%70.
+- Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü ve 4. Sonuç yeni sayfada başlar. Bir dosyada birden çok hat varsa her hat ayrı bölüm olur; aynı hat farklı dosyalarda da ayrı bölümde kalır. Hat bölümü başlığı "numara · operatör" (tek dosyada numarasız, çok dosyada 3.x) her zaman yazılır. Künye tablosunda zemin yok, sütunlar %30/%70.
 - Başla ekranında "Alınan dosyalar" kartından dosya Kaldır (onaylı) ile silinebilir; kayıtlar da silinir.
-- Sonda tablo yok; sağa dayalı üç satır: rapor tarihi, bilirkişi adı soyadı, unvanı.
+- Sonda tablo yok; sağa dayalı satırlar: rapor tarihi, bilirkişi adı soyadı, unvanı; Sicil No ve Ek alan doluysa bunların altına eklenir.
 - Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.
 
 ## Sürümleme

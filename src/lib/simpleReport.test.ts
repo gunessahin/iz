@@ -180,6 +180,36 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     )
   })
 
+  it('aynı dosyadaki hatları ayrı bölümlerde ve ayrı ısı haritalarıyla gösterir', async () => {
+    const png = Uint8Array.from(Buffer.from(PNG_1PX, 'base64'))
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [
+        rec({ msisdn: '05000000001', start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx' }),
+        rec({ msisdn: '05000000001', start: '2026-12-01T10:00:00.000Z', sourceFile: 'a.xlsx' }),
+        rec({ msisdn: '05000000002', start: '2026-12-01T11:00:00.000Z', sourceFile: 'a.xlsx' })
+      ],
+      criteria: DEFAULT_CRITERIA,
+      heatmapImages: [png, png]
+    })
+    const text = await docText(blob)
+    const first = text.indexOf('1— 0500 000 00 01 — ')
+    const second = text.indexOf('2— 0500 000 00 02 — ')
+
+    expect(first).toBeGreaterThan(text.indexOf('BULGULAR'))
+    expect(second).toBeGreaterThan(first)
+    expect(text.slice(first, second)).toContain('İnceleme, bu bölümde yer alan 2 kayıt')
+    expect(text.slice(second)).toContain('İnceleme, bu bölümde yer alan 1 kayıt')
+
+    const xml = await docPart(blob, 'word/document.xml')
+    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}2— 0500 000 00 02/)
+
+    const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+    const media = Object.keys(zip.files).filter((name) => name.startsWith('word/media/') && name.endsWith('.png'))
+    expect(media).toHaveLength(2)
+  })
+
   it('hat ve operatör başlığının altına çizgi koymaz', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
@@ -205,7 +235,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const xml = await docPart(blob, 'word/document.xml')
     const paragraph = [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)]
       .map((match) => match[0])
-      .find((item) => item.includes('İnceleme, dosyada yer alan'))
+      .find((item) => item.includes('İnceleme, bu bölümde yer alan'))
     expect(paragraph).toBeTruthy()
     expect(paragraph).toContain('w:firstLine="709"')
     expect(paragraph).toContain('w:jc w:val="both"')
@@ -221,7 +251,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const xml = await docPart(blob, 'word/document.xml')
     const paragraph = [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)]
       .map((match) => match[0])
-      .find((item) => item.includes('İnceleme, dosyada yer alan'))
+      .find((item) => item.includes('İnceleme, bu bölümde yer alan'))
     expect(paragraph).toContain('w:line="324"')
   })
 
@@ -474,7 +504,9 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     const text = await docText(blob)
     const rows = await docRows(blob)
     expect(rows.some((cells) => ['Ad Soyad', 'Unvan', 'Sicil No', 'Ek'].includes(cells[0]))).toBe(false)
-    expect(text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi EK-1: Ayrıntılı Görüşme Listesi')).toBe(true)
+    expect(text.trimEnd().endsWith('05.04.2026 Örnek Bilirkişi Bilgisayar Mühendisi Sicil No: 1234 Oda sicil 77 EK-1: Ayrıntılı Görüşme Listesi')).toBe(true)
+    expect(text).toContain('Sicil No: 1234')
+    expect(text).toContain('Oda sicil 77')
     expect(text).not.toContain('İmza')
 
     const xml = await docPart(blob, 'word/document.xml')
@@ -850,7 +882,7 @@ describe('mükerrer kayıtlar', () => {
 
     expect(text).not.toContain('Tarih/Saat Arayan Aranan Süre (sn) Adet')
     expect(text).toContain(
-      'Dosyada yer alan toplam 3 kaydın 2 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (1 grup).'
+      'Bu bölümde yer alan toplam 3 kaydın 2 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (1 grup).'
     )
     expect(text).toContain('Her gruptan bir satır bırakılmış, kalan 1 satır tekrar sayılmadan inceleme 2 kayıt üzerinden yapılmıştır.')
     expect(text).toContain('Kayıt (tekrarsız)')
@@ -899,7 +931,7 @@ describe('mükerrer kayıtlar', () => {
     )
 
     expect(text).toContain(
-      'Dosyada yer alan toplam 1.916 kaydın 164 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (82 grup).'
+      'Bu bölümde yer alan toplam 1.916 kaydın 164 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (82 grup).'
     )
     expect(text).toContain('Her gruptan bir satır bırakılmış, kalan 82 satır tekrar sayılmadan inceleme 1.834 kayıt')
   })
@@ -924,7 +956,7 @@ describe('mükerrer kayıtlar', () => {
       criteria: { ...DEFAULT_CRITERIA, dedupeDuplicates: false }
     })
     const text = await docText(blob)
-    expect(text).toContain('Dosyada, tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır.')
+    expect(text).toContain('Bu bölümde, tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır.')
     expect(text).toContain('Sayımlar dosyadaki tüm satırlar (3 kayıt) üzerinden yapılmıştır.')
     expect(text).not.toContain('Tarih/Saat Arayan Aranan Süre (sn) Adet')
   })
@@ -1140,8 +1172,12 @@ describe('hat ifadesi', () => {
       criteria: DEFAULT_CRITERIA
     })
     const text = await docText(blob)
+    expect(text).toContain('1— 0500 000 00 01 — Türk Telekom')
+    expect(text).toContain('2— 0500 000 00 02 — Türk Telekom')
+    expect(text).toContain('3— 0500 000 00 03 — Türk Telekom')
     expect(text).toContain(
-      '0500 000 00 01, 0500 000 00 02 ve 0500 000 00 03 numaralı hatlar üzerinden toplam 3 farklı numara'
+      '0500 000 00 01 (Türk Telekom), 0500 000 00 02 (Türk Telekom) ve 0500 000 00 03 (Türk Telekom) ' +
+        'numaralı hatlara ait toplam 3 kayıt'
     )
     expect(text).not.toContain('3 hat üzerinden')
     expect(text).not.toContain('Dosyadaki aramalar')

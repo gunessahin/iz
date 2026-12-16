@@ -2,7 +2,7 @@ import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord, EvidenceMeta } from '../types'
 import { DEFAULT_CRITERIA } from './criteria'
-import { generateDetailReportDocx, timeRange } from './detailReport'
+import { COMPACT_ROW_HEIGHT, DETAIL_ROW_LINE, generateDetailReportDocx, timeRange } from './detailReport'
 import { textTwips } from './simpleReport'
 
 function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
@@ -370,8 +370,8 @@ describe('generateDetailReportDocx', () => {
     const xml = await docXml(blob)
 
     expect(xml).toContain('<w:sz w:val="16"/>')
-    expect(xml).toContain('w:line="216"')
-    expect(xml).toContain('<w:trHeight w:val="224" w:hRule="exact"/>')
+    expect(xml).toContain(`w:line="${DETAIL_ROW_LINE}"`)
+    expect(xml).toContain(`<w:trHeight w:val="${COMPACT_ROW_HEIGHT}" w:hRule="exact"/>`)
   })
 
   it('gece yarısını geçen görüşmede aralığı kısa ve gün farkıyla yazar', () => {

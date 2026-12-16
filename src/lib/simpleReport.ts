@@ -37,7 +37,7 @@ import {
   type CounterpartRow,
   type ReportCriteria
 } from './criteria'
-import { groupBySourceFile, groupLine, operatorOverridesByHat } from './group'
+import { groupBySourceFile, operatorOverridesByHat, reportSections } from './group'
 import { formatMsisdn, operatorOf } from './operator'
 import { dedupeRecords, duplicateGroups } from './importCheck'
 import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapData } from './heatmap'
@@ -313,6 +313,7 @@ export interface SimpleReportInput {
   evidence: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
   criteria: ReportCriteria
+  /** Bölüm sırasına göre ısı haritası görselleri. */
   heatmapImages?: Array<Uint8Array | undefined>
   /** Dosya adına göre kullanıcı tarafından seçilen operatör. */
   operators?: Record<string, string>
@@ -588,12 +589,13 @@ export function table(
   })
 }
 
-/** Sağa dayalı imza bloğu: tarih, ad soyad ve unvan. */
+/** Sağa dayalı imza bloğu: tarih, ad soyad, unvan ve isteğe bağlı sicil/ek alan. */
 export function signatureParagraphs(
   profile: ExpertProfile,
   reportDate: string,
   before = 360,
-  size = BODY_SIZE
+  size = BODY_SIZE,
+  includeProfileDetails = false
 ): Paragraph[] {
   const lines: Paragraph[] = [
     new Paragraph({
@@ -612,6 +614,18 @@ export function signatureParagraphs(
       children: [new TextRun({ text: profile.title || '—', size, color: TEXT_COLOR })]
     })
   ]
+  if (includeProfileDetails) {
+    for (const text of [profile.sicilNo ? `Sicil No: ${profile.sicilNo}` : '', profile.field]) {
+      if (!text) continue
+      lines.push(
+        new Paragraph({
+          alignment: AlignmentType.RIGHT,
+          spacing: { after: 20 },
+          children: [new TextRun({ text, size, color: TEXT_COLOR })]
+        })
+      )
+    }
+  }
   return lines
 }
 
@@ -622,6 +636,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const analysis = dedupeActive(criteria) && duplicates.length ? dedupeRecords(records) : records
   const summary = summarize(analysis)
   const groups = groupBySourceFile(analysis)
+  const sections = reportSections(analysis, operators)
 
   const declaredRanges = evidence
     .map((item) => parsedDeclaredRange(item.declaredRange, timezone))
@@ -946,9 +961,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       'tespit edilememektedir.'
     const intro =
       duplicateGroupRows === 0
-        ? `İnceleme, dosyada yer alan ${total} kayıt üzerinden yapılmıştır. ${rangeLine}`
+        ? `İnceleme, bu bölümde yer alan ${total} kayıt üzerinden yapılmıştır. ${rangeLine}`
         : dedupeActive(criteria)
-          ? `Dosyada yer alan toplam ${total} kaydın ${fmtNumber(
+          ? `Bu bölümde yer alan toplam ${total} kaydın ${fmtNumber(
               duplicateGroupRows
             )} satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (${fmtNumber(
               duplicateGroupsOfFile.length
@@ -957,7 +972,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
             )} satır tekrar sayılmadan inceleme ${fmtNumber(
               dedupeRecords(originalRecords).length
             )} kayıt üzerinden yapılmıştır. ${listLine} ${doubtLine} ${rangeLine}`
-          : `Dosyada, tüm alanları birebir aynı olan ${fmtNumber(
+          : `Bu bölümde, tüm alanları birebir aynı olan ${fmtNumber(
               duplicateGroupRows
             )} satır (${fmtNumber(duplicateGroupsOfFile.length)} grup) bulunmaktadır.${duplicateBreakdown} ` +
             `Sayımlar dosyadaki tüm satırlar (${total} kayıt) üzerinden yapılmıştır. ${listLine} ${doubtLine} ${rangeLine}`
@@ -1070,11 +1085,13 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     return blocks
   }
 
-  const originalById = new Map(groupBySourceFile(records).map((group) => [group.id, group.records]))
+  const originalBySection = new Map(
+    reportSections(records, operators).map((section) => [section.id, section.records])
+  )
 
-  groups.forEach((group, index) => {
+  sections.forEach((section, index) => {
     const prefix = multiFile ? `3.${index + 1} — ` : `${index + 1}— `
-    const title = `${prefix}${groupLine(group, operators?.[group.id] || operators?.[group.name])}`
+    const title = `${prefix}${section.number} — ${section.operator}`
     children.push(
       new Paragraph({
         pageBreakBefore: index > 0,
@@ -1082,9 +1099,18 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         children: [new TextRun({ text: title, bold: true, size: 24, color: HEAD_FILL })]
       })
     )
-    if (multiFile) children.push(p(`Kaynak dosya: ${group.name}`, { italic: true }))
-    const fileEvidence = evidence.find((item) => item.id === group.id || item.name === group.name)
-    children.push(...fileBlocks(group.records, heatmapImages?.[index], originalById.get(group.id), fileEvidence?.declaredRange))
+    if (multiFile) children.push(p(`Kaynak dosya: ${section.fileName}`, { italic: true }))
+    const fileEvidence = evidence.find(
+      (item) => item.id === section.fileId || item.name === section.fileName
+    )
+    children.push(
+      ...fileBlocks(
+        section.records,
+        heatmapImages?.[index],
+        originalBySection.get(section.id) || section.records,
+        fileEvidence?.declaredRange
+      )
+    )
   })
 
   const globalCounts = bulguCounts(analysis, criteria, tz)
@@ -1146,7 +1172,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         `${closingSentence(caseInfo.court)}.`,
       { indent: true }
     ),
-    ...signatureParagraphs(profile, reportDate),
+    ...signatureParagraphs(profile, reportDate, 360, BODY_SIZE, true),
     new Paragraph({
       alignment: AlignmentType.LEFT,
       spacing: { before: 360, after: 20 },

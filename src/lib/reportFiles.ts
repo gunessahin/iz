@@ -1,6 +1,6 @@
 import type { CaseInfo, CommunicationRecord, EvidenceMeta, ExpertProfile } from '../types'
 import type { ReportCriteria } from './criteria'
-import { groupBySourceFile } from './group'
+import { reportSections } from './group'
 import { dedupeRecords, duplicateGroups } from './importCheck'
 import { dedupeActive } from './criteria'
 import { buildHeatmap } from './heatmap'
@@ -25,8 +25,8 @@ export async function downloadSimpleReport(input: ReportInput): Promise<void> {
   const tz = input.timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const analysis = dedupeActive(input.criteria) ? dedupeRecords(input.records) : input.records
   const heatmapImages: Array<Uint8Array | undefined> = []
-  for (const group of groupBySourceFile(analysis)) {
-    const heatmap = buildHeatmap(group.records, tz)
+  for (const section of reportSections(analysis, input.operators)) {
+    const heatmap = buildHeatmap(section.records, tz)
     heatmapImages.push(heatmap.total > 0 ? await heatmapPng(heatmap) : undefined)
   }
   const { generateSimpleReportDocx } = await import('./simpleReport')

@@ -36,13 +36,13 @@ const records = [
   rec({ start: '2026-12-02T10:00:00.000Z', msisdn: '05421234567', type: 'SMS', sourceFile: 'b.xlsx' })
 ]
 
-function renderFindings(overrides: { operators?: Record<string, string> } = {}) {
+function renderFindings(overrides: { operators?: Record<string, string>; records?: CommunicationRecord[] } = {}) {
   const setOperator = vi.fn()
   render(
     <Findings
       profile={PROFILE}
       caseInfo={CASE_INFO}
-      records={records}
+      records={overrides.records || records}
       evidence={[]}
       criteria={DEFAULT_CRITERIA}
       timezone="UTC+3"
@@ -73,6 +73,23 @@ describe('Findings', () => {
     expect(screen.getByRole('tab', { name: 'Tüm kayıtlar' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByText(/3 \/ 3 kayıt gösteriliyor/)).toBeTruthy()
     expect(screen.getByText('Genel özet')).toBeTruthy()
+  })
+
+  it('aynı dosyadaki hatları ayrı sekmelerde gösterir', () => {
+    renderFindings({
+      records: [
+        rec({ start: '2026-12-01T09:00:00.000Z', msisdn: '05321234567', sourceFile: 'a.xlsx' }),
+        rec({ start: '2026-12-01T10:00:00.000Z', msisdn: '05421234567', sourceFile: 'a.xlsx' })
+      ]
+    })
+
+    expect(screen.getByRole('tab', { name: '1. 0532 123 45 67 — Turkcell' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: '2. 0542 123 45 67 — Vodafone' })).toBeTruthy()
+    expect(screen.getByText('1 dosya · 2 hat · 2 kayıt')).toBeTruthy()
+    expect(screen.getByText('Kaynak dosya: a.xlsx')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: '2. 0542 123 45 67 — Vodafone' }))
+    expect(screen.getByText(/1 \/ 1 kayıt gösteriliyor/)).toBeTruthy()
   })
 
   it('hat kartında dosyanın kayıt sayılarını tablo olarak gösterir', () => {

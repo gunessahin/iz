@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord, EvidenceMeta } from '../types'
 import { generateDuplicateListDocx } from './duplicateList'
+import { COMPACT_ROW_HEIGHT } from './detailReport'
 
 function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
   return {
@@ -246,7 +247,7 @@ describe('generateDuplicateListDocx', () => {
   it('tablo satır yüksekliğini ayrıntılı dökümle aynı tutar', async () => {
     const xml = await docXml(await generateDuplicateListDocx({ ...input, records, evidence }))
 
-    expect(xml).toContain('<w:trHeight w:val="224" w:hRule="exact"/>')
+    expect(xml).toContain(`<w:trHeight w:val="${COMPACT_ROW_HEIGHT}" w:hRule="exact"/>`)
   })
 
   it('tekrar eden ve okunamayan satır yoksa bunu yazar', async () => {

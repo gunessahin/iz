@@ -74,8 +74,8 @@ export const LONG_FILL = 'FFF2CC'
 export const DETAIL_TABLE_SIZE = 16
 /** Satırları sıkılaştırmak için 0,9 satır aralığı. */
 export const DETAIL_ROW_LINE = 216
-/** Ayrıntılı döküm ve mükerrer tablolarında ortak, sabit satır yüksekliği. */
-export const COMPACT_ROW_HEIGHT = DETAIL_ROW_LINE + 8
+/** Ayrıntılı döküm ve mükerrer tablolarında ortak, sabit ve sıkı satır yüksekliği. */
+export const COMPACT_ROW_HEIGHT = 184
 export const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
 export const DETAIL_RATIOS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
 

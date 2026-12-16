@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord } from '../types'
-import { duplicateRecordCount, groupBySourceFile, groupLine } from './group'
+import { duplicateRecordCount, groupBySourceFile, groupLine, reportSections } from './group'
 
 function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
   return {
@@ -61,6 +61,33 @@ describe('groupBySourceFile', () => {
 
     expect(groups).toHaveLength(1)
     expect(groups[0].name).toBe('Dosya')
+  })
+})
+
+describe('reportSections', () => {
+  it('aynı dosyadaki her hattı ayrı bölüme ayırır; ana hat önce gelir', () => {
+    const sections = reportSections([
+      rec({ start: '2026-12-01T09:00:00.000Z', msisdn: '05421234567', sourceFile: 'a.xlsx' }),
+      rec({ start: '2026-12-01T10:00:00.000Z', msisdn: '05421234567', sourceFile: 'a.xlsx' }),
+      rec({ start: '2026-12-01T11:00:00.000Z', msisdn: '05321234567', sourceFile: 'a.xlsx' })
+    ])
+
+    expect(sections.map((section) => section.number)).toEqual(['0542 123 45 67', '0532 123 45 67'])
+    expect(sections.map((section) => section.records.length)).toEqual([2, 1])
+    expect(sections.every((section) => section.fileName === 'a.xlsx')).toBe(true)
+  })
+
+  it('aynı hat farklı dosyalarda ayrı bölüm kalır ve dosya operatörünü taşır', () => {
+    const sections = reportSections(
+      [
+        rec({ start: '2026-12-01T09:00:00.000Z', msisdn: '05321234567', sourceFile: 'a.xlsx' }),
+        rec({ start: '2026-12-01T10:00:00.000Z', msisdn: '05321234567', sourceFile: 'b.xlsx' })
+      ],
+      { 'a.xlsx': 'Vodafone' }
+    )
+
+    expect(sections.map((section) => section.fileName)).toEqual(['a.xlsx', 'b.xlsx'])
+    expect(sections.map((section) => section.operator)).toEqual(['Vodafone', 'Turkcell'])
   })
 })
 
