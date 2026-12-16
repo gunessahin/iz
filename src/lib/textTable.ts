@@ -1,4 +1,5 @@
 import type { ParsedTable } from '../types'
+import { extractDeclaredRangeFromLines } from './declaredRange'
 import { autoMap, detectHeaderRow } from './headers'
 import { classifyOperatorCode } from './util'
 
@@ -231,6 +232,7 @@ export function parseTextTable(
     fileName,
     sheetName: 'Metin',
     declaredCount: Number.isFinite(declaredCount) ? declaredCount : undefined,
+    declaredRange: extractDeclaredRangeFromLines(lines),
     mergedRows: splitRows.merged
   }
 }

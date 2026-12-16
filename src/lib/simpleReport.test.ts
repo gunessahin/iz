@@ -999,6 +999,67 @@ describe('özet tablosu altı', () => {
     expect(await docText(single)).toContain('Kayıt tarihi 01.12.2026 12:00:00 olarak tespit edilmiştir.')
   })
 
+  it('dosyanın bildirdiği tarih aralığını kayıtların ilk/son tarihinden ayrı yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: [rec({ id: 'a', start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx' })],
+      evidence: [
+        {
+          id: 'e1',
+          name: 'a.xlsx',
+          size: 10,
+          sha256: 'abc',
+          importedAt: '2026-12-01T09:00:00.000Z',
+          kind: 'XLSX',
+          declaredRange: { start: '17/09/2023', end: '17/09/2025', hasTime: false }
+        }
+      ],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+
+    expect(text).toContain('Dosyada bildirilen tarih aralığı 17.09.2023 – 17.09.2025 olarak tespit edilmiştir.')
+    expect(text).not.toContain('Kayıtların tarih aralığı 01.12.2026')
+  })
+
+  it('farklı dosyaların bildirdiği tarih aralıklarını aynı kabul etmez', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      records: [
+        rec({ id: 'a', start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx' }),
+        rec({ id: 'b', start: '2026-12-02T09:00:00.000Z', sourceFile: 'b.xlsx' })
+      ],
+      evidence: [
+        {
+          id: 'e1',
+          name: 'a.xlsx',
+          size: 10,
+          sha256: 'abc',
+          importedAt: '2026-12-01T09:00:00.000Z',
+          kind: 'XLSX',
+          declaredRange: { start: '17/09/2023', end: '17/09/2025', hasTime: false }
+        },
+        {
+          id: 'e2',
+          name: 'b.xlsx',
+          size: 10,
+          sha256: 'def',
+          importedAt: '2026-12-02T09:00:00.000Z',
+          kind: 'XLSX',
+          declaredRange: { start: '01/12/2026', end: '02/12/2026', hasTime: false }
+        }
+      ],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+
+    expect(text).toContain(
+      'Dosyalarda bildirilen tarih aralıkları farklı veya eksiktir; her dosyanın bildirdiği aralık kendi bölümünde gösterilmiştir.'
+    )
+    expect(text).toContain('Dosyada bildirilen tarih aralığı 17.09.2023 – 17.09.2025 olarak tespit edilmiştir.')
+    expect(text).toContain('Dosyada bildirilen tarih aralığı 01.12.2026 – 02.12.2026 olarak tespit edilmiştir.')
+  })
+
   it('yön dağılımını yazmaz, hat ve numara sayısını yazar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,

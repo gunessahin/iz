@@ -166,6 +166,10 @@ try {
         text.includes('takdir ve değerlendirmelerine saygıyla arz olunur.')
     )
     check('Rapor 380 kayıt', text.includes('380'))
+    check(
+      'Rapor dosyanın bildirdiği tarih aralığını kullanır',
+      text.includes('Dosyada bildirilen tarih aralığı 17.09.2023 – 17.09.2025 olarak tespit edilmiştir.')
+    )
     check('Rapor yazarı bilirkişi', text.includes('Örnek Bilirkişi') && text.includes('Bilgisayar Mühendisi'))
     check('Raporda HTS/56.13 yok', !/HTS|56\.13/.test(text))
     check(

@@ -132,6 +132,7 @@ export function SimpleFlow(props: Props) {
         importedAt: new Date().toISOString(),
         kind: kindOf(file.name),
         declaredCount: table.declaredCount,
+        declaredRange: table.declaredRange,
         parsedRows: table.rows.length,
         skippedRows: result.skippedRows,
         pageStats: table.pageStats,

@@ -21,7 +21,7 @@ import {
   VerticalAlign,
   WidthType
 } from 'docx'
-import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
+import type { CaseInfo, DeclaredRange, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize, type Summary } from './analyze'
 import {
   NIGHT_TOP_COUNT,
@@ -41,7 +41,7 @@ import { groupBySourceFile, groupLine, operatorOverridesByHat } from './group'
 import { formatMsisdn, operatorOf } from './operator'
 import { dedupeRecords, duplicateGroups } from './importCheck'
 import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapData } from './heatmap'
-import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtTime, possessiveSuffix } from './util'
+import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtTime, parseDateTime, possessiveSuffix } from './util'
 
 
 
@@ -74,6 +74,34 @@ function rangeSentence(first: string, last: string, tz: string): string {
       : `Kayıtlar ${firstDay} tarihinde ${start}–${end} aralığındadır.`
   }
   return `Kayıtların tarih aralığı ${fmtDateTime(first, tz)} – ${fmtDateTime(last, tz)} olarak tespit edilmiştir.`
+}
+
+interface ParsedDeclaredRange {
+  first: string
+  last: string
+  hasTime: boolean
+}
+
+function parsedDeclaredRange(
+  range: DeclaredRange | undefined,
+  timezone: 'UTC' | 'UTC+3'
+): ParsedDeclaredRange | null {
+  if (!range) return null
+  const first = parseDateTime(range.start, '', timezone).iso
+  const last = parseDateTime(range.end, '', timezone).iso
+  return first && last ? { first, last, hasTime: range.hasTime } : null
+}
+
+/** Dosyanın kendi bildirdiği sorgu aralığını, kayıtların ilk/son tarihinden ayrı yazar. */
+function declaredRangeSentence(
+  range: ParsedDeclaredRange | null,
+  tz: string,
+  subject = 'Dosyada'
+): string {
+  if (!range) return ''
+  const first = range.hasTime ? fmtDateTime(range.first, tz) : fmtDate(range.first, tz)
+  const last = range.hasTime ? fmtDateTime(range.last, tz) : fmtDate(range.last, tz)
+  return `${subject} bildirilen tarih aralığı ${first} – ${last} olarak tespit edilmiştir.`
 }
 
 /** Hat sayısına göre "X numaralı hat" / "X, Y ve Z numaralı hatlar" / "N hat" ifadesi. */
@@ -595,6 +623,19 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const summary = summarize(analysis)
   const groups = groupBySourceFile(analysis)
 
+  const declaredRanges = evidence
+    .map((item) => parsedDeclaredRange(item.declaredRange, timezone))
+    .filter((range): range is ParsedDeclaredRange => Boolean(range))
+  const uniqueDeclaredRanges = new Set(
+    declaredRanges.map((range) => `${range.first}|${range.last}|${range.hasTime}`)
+  )
+  const globalRangeLine =
+    declaredRanges.length === 0
+      ? rangeSentence(summary.first, summary.last, tz)
+      : declaredRanges.length === evidence.length && uniqueDeclaredRanges.size === 1
+        ? declaredRangeSentence(declaredRanges[0], tz, evidence.length > 1 ? 'Dosyalarda' : 'Dosyada')
+        : 'Dosyalarda bildirilen tarih aralıkları farklı veya eksiktir; her dosyanın bildirdiği aralık kendi bölümünde gösterilmiştir.'
+
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
   const fileRows = groups.map((group) => {
@@ -681,7 +722,12 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       fileRows,
       { pad: 90, numbered: true, flex: 1 }
     ),
-    note(`Tarih ve saatler ${timeZoneLabel(timezone)} dilimine göre gösterilmiştir.`)
+    note(
+      `Tarih ve saatler ${timeZoneLabel(timezone)} dilimine göre gösterilmiştir.` +
+        (evidence.some((item) => item.declaredRange)
+          ? ' İlk/Son, okunan kayıtların ilk ve son tarihini gösterir.'
+          : '')
+    )
   )
 
   const readNotes = evidence.flatMap((item) => {
@@ -820,7 +866,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     p(
       'Kayıtlar tarih/saat, tür ve süre alanlarına göre düzenlenmiştir. ' +
         'İnceleme yalnızca dosyadaki kayıtlara dayanmaktadır; konuşma veya mesaj içeriği incelenmemiştir. ' +
-        (summary.total ? `${rangeSentence(summary.first, summary.last, tz)} ` : '') +
+        (summary.total && globalRangeLine ? `${globalRangeLine} ` : '') +
         `Bulgular, kaynak dosya bazında ayrı ayrı verilmiş; her dosyanın hatları ayrıca belirtilmiştir ` +
         `(${fmtNumber(summary.uniqueHats)} hat).`,
       { indent: true }
@@ -865,7 +911,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const fileBlocks = (
     fileRecords: CommunicationRecord[],
     heatmapImage?: Uint8Array,
-    originalRecords: CommunicationRecord[] = fileRecords
+    originalRecords: CommunicationRecord[] = fileRecords,
+    declaredRange?: DeclaredRange
   ): Array<Paragraph | Table> => {
     const blocks: Array<Paragraph | Table> = []
     const fileSummary = summarize(fileRecords)
@@ -873,7 +920,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
     const duplicateGroupsOfFile = duplicateGroups(originalRecords)
     const fileDuplicateRows = duplicateGroupsOfFile.reduce((sum, item) => sum + item.count - 1, 0)
-    const rangeLine = rangeSentence(fileSummary.first, fileSummary.last, tz)
+    const rangeLine =
+      declaredRangeSentence(parsedDeclaredRange(declaredRange, timezone), tz) ||
+      rangeSentence(fileSummary.first, fileSummary.last, tz)
     const total = fmtNumber(originalRecords.length)
     const duplicateRecordsOfFile = duplicateGroupsOfFile.flatMap((item) => item.records)
     const duplicateGroupRows = duplicateRecordsOfFile.length
@@ -1034,7 +1083,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       })
     )
     if (multiFile) children.push(p(`Kaynak dosya: ${group.name}`, { italic: true }))
-    children.push(...fileBlocks(group.records, heatmapImages?.[index], originalById.get(group.id)))
+    const fileEvidence = evidence.find((item) => item.id === group.id || item.name === group.name)
+    children.push(...fileBlocks(group.records, heatmapImages?.[index], originalById.get(group.id), fileEvidence?.declaredRange))
   })
 
   const globalCounts = bulguCounts(analysis, criteria, tz)
@@ -1053,7 +1103,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       `${hatPhrase ? `${hatPhrase} ` : 'İncelenen kayıtlarda '}toplam ${fmtNumber(globalCounts.total)} kayıt ` +
         `(${categories.join(', ')}) incelenmiştir.`
     )
-    resultSentences.push(rangeSentence(summary.first, summary.last, tz))
+    resultSentences.push(globalRangeLine)
     const nightParts = [
       globalCounts.nightVoice > 0 ? `${fmtNumber(globalCounts.nightVoice)} arama kaydı` : '',
       globalCounts.nightSms > 0 ? `${fmtNumber(globalCounts.nightSms)} SMS kaydı` : ''

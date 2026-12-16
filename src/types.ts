@@ -52,6 +52,15 @@ export interface CaseInfo {
   material: string
 }
 
+export interface DeclaredRange {
+  /** Dosyada yazılı başlangıç tarihi/saati (ham). */
+  start: string
+  /** Dosyada yazılı bitiş tarihi/saati (ham). */
+  end: string
+  /** Aralıkta saat bilgisi varsa true. */
+  hasTime: boolean
+}
+
 export interface EvidenceMeta {
   id: string
   name: string
@@ -61,6 +70,8 @@ export interface EvidenceMeta {
   kind: string
   /** Dosyanın kendi bildirdiği kayıt sayısı (varsa). */
   declaredCount?: number
+  /** Dosyanın kendi bildirdiği sorgu tarih aralığı (varsa). */
+  declaredRange?: DeclaredRange
   /** Dosyadan okunabilen veri satırı sayısı. */
   parsedRows?: number
   /** Okunamayan satırlar; nedenleriyle birlikte. */
@@ -82,6 +93,8 @@ export interface ParsedTable {
   sheetName: string
   /** Dosyanın kendi bildirdiği kayıt sayısı (ör. PDF'teki "tespit edilen kayıt sayısı"). */
   declaredCount?: number
+  /** Dosyanın kendi bildirdiği sorgu tarih aralığı (ör. "TARİH ARALIĞI"). */
+  declaredRange?: DeclaredRange
   /** PDF/OCR'den okunan ham metin (yalnızca PDF için). */
   rawText?: string
   /** PDF sayfa bazında okuma sayıları. */
