@@ -34,7 +34,9 @@ export async function downloadSimpleReport(input: ReportInput): Promise<void> {
   downloadBlob(blob, fileName('Bilirkisi-Raporu', input.caseInfo.fileNo))
 }
 
-export async function downloadDetailReport(input: Omit<ReportInput, 'evidence'>): Promise<void> {
+export async function downloadDetailReport(
+  input: Omit<ReportInput, 'evidence'> & { evidence?: EvidenceMeta[] }
+): Promise<void> {
   const { generateDetailReportDocx } = await import('./detailReport')
   const blob = await generateDetailReportDocx(input)
   downloadBlob(blob, fileName('Ayrintili-Gorusme-Listesi', input.caseInfo.fileNo))

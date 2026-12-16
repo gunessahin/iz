@@ -76,13 +76,13 @@ function rangeSentence(first: string, last: string, tz: string): string {
   return `Kayıtların tarih aralığı ${fmtDateTime(first, tz)} – ${fmtDateTime(last, tz)} olarak tespit edilmiştir.`
 }
 
-interface ParsedDeclaredRange {
+export interface ParsedDeclaredRange {
   first: string
   last: string
   hasTime: boolean
 }
 
-function parsedDeclaredRange(
+export function parsedDeclaredRange(
   range: DeclaredRange | undefined,
   timezone: 'UTC' | 'UTC+3'
 ): ParsedDeclaredRange | null {
@@ -93,7 +93,7 @@ function parsedDeclaredRange(
 }
 
 /** Dosyanın kendi bildirdiği sorgu aralığını, kayıtların ilk/son tarihinden ayrı yazar. */
-function declaredRangeSentence(
+export function declaredRangeSentence(
   range: ParsedDeclaredRange | null,
   tz: string,
   subject = 'Dosyada'

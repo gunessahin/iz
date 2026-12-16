@@ -115,6 +115,18 @@ describe('generateDuplicateListDocx', () => {
     expect(text).toContain('Raporun ekidir')
   })
 
+  it('dosyanın bildirdiği tarih aralığını yazar', async () => {
+    const withRange: EvidenceMeta[] = [
+      {
+        ...evidence[0],
+        declaredRange: { start: '17/09/2023', end: '17/09/2025', hasTime: false }
+      }
+    ]
+    const text = await docText(await generateDuplicateListDocx({ ...input, records, evidence: withRange }))
+
+    expect(text).toContain('Dosyada bildirilen tarih aralığı 17.09.2023 – 17.09.2025 olarak tespit edilmiştir.')
+  })
+
   it('mükerrerleri hat numarasına göre ayırır; tek dosyada dosya sütunu koymaz', async () => {
     const recordsOf = (msisdn: string, counterpart: string, id: string) => [
       rec({ id: `${id}1`, msisdn, start: '2026-12-01T09:00:00.000Z', counterpart }),

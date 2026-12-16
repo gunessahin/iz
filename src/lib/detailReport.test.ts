@@ -1,6 +1,6 @@
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
-import type { CommunicationRecord } from '../types'
+import type { CommunicationRecord, EvidenceMeta } from '../types'
 import { DEFAULT_CRITERIA } from './criteria'
 import { generateDetailReportDocx, timeRange } from './detailReport'
 import { textTwips } from './simpleReport'
@@ -135,6 +135,24 @@ describe('generateDetailReportDocx', () => {
     expect(xml).toMatch(/<w:b\/>[^]{0,200}BİLİRKİŞİ:/)
     expect(xml).toMatch(/<w:b\/>[^]{0,200}RAPOR TARİHİ:/)
     expect(xml).toMatch(/<w:sz w:val="18"\/>[^]{0,200}BİLİRKİŞİ:/)
+  })
+
+  it('dosyanın bildirdiği tarih aralığını kayıtların ilk/son tarihinden ayrı yazar', async () => {
+    const evidence: EvidenceMeta[] = [
+      {
+        id: 'e1',
+        name: 'a.xlsx',
+        kind: 'xlsx',
+        size: 1024,
+        sha256: 'abc',
+        importedAt: '2026-12-12T09:00:00.000Z',
+        declaredRange: { start: '17/09/2023', end: '17/09/2025', hasTime: false }
+      }
+    ]
+    const text = await docText(await generateDetailReportDocx({ ...base, records, evidence }))
+
+    expect(text).toContain('Dosyada bildirilen tarih aralığı 17.09.2023 – 17.09.2025 olarak tespit edilmiştir.')
+    expect(text).toContain('01.12.2026')
   })
 
   it('her dosya için telefon, operatör, dosya adı ve kayıt tablosunu yazar', async () => {

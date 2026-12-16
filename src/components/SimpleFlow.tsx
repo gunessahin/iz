@@ -308,6 +308,7 @@ export function SimpleFlow(props: Props) {
         profile: props.profile,
         caseInfo: props.caseInfo,
         records: props.records,
+        evidence: props.evidence,
         timezone: props.timezone,
         criteria: props.criteria,
         operators: props.operators

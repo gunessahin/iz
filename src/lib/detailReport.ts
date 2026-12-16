@@ -13,7 +13,7 @@ import {
   TextRun,
   WidthType
 } from 'docx'
-import type { CaseInfo, CommunicationRecord, ExpertProfile } from '../types'
+import type { CaseInfo, CommunicationRecord, EvidenceMeta, ExpertProfile } from '../types'
 import {
   fmtHour,
   allCounterpartRows,
@@ -40,7 +40,9 @@ import {
   TEXT_COLOR,
   caseDate,
   cell,
+  declaredRangeSentence,
   fitColumns,
+  parsedDeclaredRange,
   reportFooter,
   reportHeader,
   signatureParagraphs
@@ -51,6 +53,7 @@ export interface DetailReportInput {
   profile: ExpertProfile
   caseInfo: CaseInfo
   records: CommunicationRecord[]
+  evidence?: EvidenceMeta[]
   timezone: 'UTC' | 'UTC+3'
   criteria: ReportCriteria
   /** Dosya adına göre kullanıcı tarafından seçilen operatör. */
@@ -84,6 +87,19 @@ export function fitToPage(ratios: number[]): number[] {
 }
 
 export const DETAIL_WIDTHS = fitToPage(DETAIL_RATIOS)
+
+function declaredRangeNotes(
+  evidence: EvidenceMeta[] | undefined,
+  files: string[],
+  timezone: 'UTC' | 'UTC+3',
+  tz: string
+): string[] {
+  return (evidence || []).flatMap((item) => {
+    if (!item.declaredRange || !files.includes(item.name)) return []
+    const sentence = declaredRangeSentence(parsedDeclaredRange(item.declaredRange, timezone), tz)
+    return sentence ? [files.length > 1 ? `${item.name}: ${sentence}` : sentence] : []
+  })
+}
 
 export interface GridCell {
   text: string
@@ -212,7 +228,7 @@ export function firstDataRow(list: CommunicationRecord[]): number {
 }
 
 export async function generateDetailReportDocx(input: DetailReportInput): Promise<Blob> {
-  const { profile, caseInfo, records, timezone, criteria, operators } = input
+  const { profile, caseInfo, records, evidence, timezone, criteria, operators } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const duplicates = duplicateGroups(records)
   const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
@@ -338,6 +354,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         (record) => (record.counterpart || '—') === number && (!nightOnly || isNightRecord(record, criteria, tz))
       )
 
+    const rangeNotes = declaredRangeNotes(evidence, group.files, timezone, tz)
     children.push(
       sectionTitle(`${index + 1} — Telefon: ${number} — Operatör: ${operator}`, index > 0),
       para(`Dosya${group.files.length > 1 ? 'lar' : ''}: ${group.files.join(', ')}`, {
@@ -345,6 +362,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         color: HEAD_FILL,
         after: 60
       }),
+      ...(rangeNotes.length ? [para(rangeNotes.join(' '), { size: NOTE_SIZE, after: 60 })] : []),
       gridTable(
         ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Diğer', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [

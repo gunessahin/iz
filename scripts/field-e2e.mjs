@@ -234,6 +234,10 @@ try {
     )
     check('Döküm kriter satırı', text.includes('Gece 01:00–05:00') && text.includes('Uzun &gt; 180 sn'))
     check(
+      'Döküm dosyanın bildirdiği tarih aralığını kullanır',
+      text.includes('Dosyada bildirilen tarih aralığı 17.09.2023 – 17.09.2025 olarak tespit edilmiştir.')
+    )
+    check(
       'Döküm hat başlığı',
       /1 — Telefon: 0500 000 20 01 — Operatör: Türk Telekom/.test(text) && text.includes('Dosya: test-verisi.xlsx')
     )
@@ -288,6 +292,10 @@ try {
     check(
       'Mükerrer kayıt listesi sade dosya özeti',
       ['Dosyada yazan', 'Tekrar eden', 'Okunamayan', 'Yazmıyor'].every((item) => text.includes(item))
+    )
+    check(
+      'Mükerrer kayıt listesi dosyanın bildirdiği tarih aralığını kullanır',
+      text.includes('Dosyada bildirilen tarih aralığı 17.09.2023 – 17.09.2025 olarak tespit edilmiştir.')
     )
     check(
       'Mükerrer kayıt listesi imza bloğu',
@@ -555,6 +563,11 @@ try {
       text.includes('Dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
     check(
+      'Döküm: iki dosyanın tarih aralığını ayrı yazar',
+      text.includes('test-verisi-mukerrer.xlsx: Dosyada bildirilen tarih aralığı 01.12.2026 – 09.12.2026') &&
+        text.includes('test-verisi-mukerrer-kopya.xlsx: Dosyada bildirilen tarih aralığı 01.12.2026 – 09.12.2026')
+    )
+    check(
       'Döküm: ayrı mükerrer bölümü yok',
       !text.includes('MÜKERRER KAYITLAR') && !/M\d+ — Numara:/.test(text)
     )
@@ -583,6 +596,11 @@ try {
     check(
       'Mükerrer listesi hat altında dosyalar',
       text.includes('Tekrar eden dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
+    )
+    check(
+      'Mükerrer listesi iki dosyanın aralığını ayrı yazar',
+      text.includes('test-verisi-mukerrer.xlsx: Dosyada bildirilen tarih aralığı 01.12.2026 – 09.12.2026') &&
+        text.includes('test-verisi-mukerrer-kopya.xlsx: Dosyada bildirilen tarih aralığı 01.12.2026 – 09.12.2026')
     )
     check(
       'Mükerrer listesi tablosunda dosya sütunu var, arayan yok',

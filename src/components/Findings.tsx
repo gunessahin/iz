@@ -319,7 +319,7 @@ export function Findings(props: Props) {
         await downloadCoverLetter({ profile: props.profile, caseInfo: props.caseInfo, records: props.records })
         setReportMessage({ kind: 'ok', text: 'Üstyazı indirildi. Mahkemeye sunacağınız yazıya ekleyebilirsiniz.' })
       } else {
-        await downloadDetailReport(input)
+        await downloadDetailReport({ ...input, evidence: props.evidence })
         setReportMessage({ kind: 'ok', text: 'Ayrıntılı döküm indirildi. Ana raporun eki olarak kullanabilirsiniz.' })
       }
     } catch (e) {

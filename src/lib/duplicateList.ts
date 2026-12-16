@@ -20,6 +20,8 @@ import {
   NOTE_SIZE,
   TEXT_COLOR,
   caseDate,
+  declaredRangeSentence,
+  parsedDeclaredRange,
   reportFooter,
   reportHeader,
   signatureParagraphs
@@ -72,6 +74,10 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
   const orderedHats = orderHats(hats, filesByHat, evidence)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
   const hasDuplicates = duplicateGroups(records).length > 0
+  const declaredRangeLines = evidence.flatMap((item) => {
+    const sentence = declaredRangeSentence(parsedDeclaredRange(item.declaredRange, timezone), tz)
+    return sentence ? [evidence.length > 1 ? `${item.name}: ${sentence}` : sentence] : []
+  })
   const title = hasDuplicates
     ? 'EK-2 — BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ'
     : 'MÜKERRER KAYIT KONTROL LİSTESİ'
@@ -123,6 +129,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       size: NOTE_SIZE,
       after: 120
     }),
+    ...(declaredRangeLines.length ? [para(declaredRangeLines.join(' '), { size: NOTE_SIZE, after: 120 })] : []),
     sectionTitle('TEKRAR EDEN SATIRLAR (MÜKERRER)')
   ]
 
