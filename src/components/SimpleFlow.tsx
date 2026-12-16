@@ -286,7 +286,11 @@ export function SimpleFlow(props: Props) {
         timezone: props.timezone,
         operators: props.operators
       })
-      setControlDone('Mükerrer kayıt listesi indirildi. Raporun eki değildir; kendi kontrolünüz için saklayın.')
+      setControlDone(
+        duplicateRecordCount(props.records) > 0
+          ? 'Mükerrer kayıt listesi indirildi. Raporun EK-2’si olarak ekleyebilirsiniz.'
+          : 'Mükerrer kayıt listesi indirildi. Mükerrer kayıt bulunmadığı için bu liste kontrol amaçlıdır.'
+      )
     } catch (e) {
       setControlError(e instanceof Error ? e.message : 'Mükerrer kayıt listesi üretilemedi.')
     } finally {

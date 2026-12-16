@@ -188,7 +188,7 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('1 — Numara: 0555 111 00 00 — 2 Kayıt Sayısı (2 Arama, 0 SMS) · Toplam 90 sn')
   })
 
-  it('tek sayma notu ve mükerrer bölümü yazmaz', async () => {
+  it('tek sayma durumunu açıklar ve ayrı mükerrer bölümü açmaz', async () => {
     const dup = [
       rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' }),
       rec({ start: '2026-12-01T08:00:00.000Z', counterpart: '05551110000', durationSec: 30, sourceFile: 'a.xlsx' })
@@ -201,10 +201,12 @@ describe('generateDetailReportDocx', () => {
     )
 
     expect(silent).not.toContain('tek kayıt sayılmıştır')
+    expect(silent).toContain('Birebir aynı olan 1 satır bulunmaktadır; sayımlar tüm satırlar üzerinden yapılmıştır.')
     expect(silent).toContain('1 — Numara: 0555 111 00 00 — 2 Kayıt Sayısı (2 Arama, 0 SMS) · Toplam 60 sn')
-    expect(deduped).not.toContain('tek kayıt sayılmıştır')
+    expect(deduped).toContain('Birebir aynı olan 1 satır tek kayıt sayılmıştır')
     expect(deduped).toContain('1 — Numara: 0555 111 00 00 — 1 Kayıt Sayısı (1 Arama, 0 SMS) · Toplam 30 sn')
-    expect(deduped).not.toContain('Mükerrer Kayıtlar')
+    expect(deduped).toContain('EK-2 Mükerrer Kayıtlar Listesi')
+    expect(deduped).not.toContain('MÜKERRER KAYITLAR')
   })
 
   it('gece bölümünde ilk 5 dışındaki numaraların gece kayıtlarını gruplar', async () => {
@@ -278,7 +280,8 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('Dosyalar: a.xlsx, b.xlsx')
     expect(text).toContain('0555 900 00 01')
     expect(text).toContain('0555 900 00 02')
-    expect(text).not.toContain('Mükerrer Kayıtlar')
+    expect(text).toContain('Birebir aynı olan 2 satır tek kayıt sayılmıştır')
+    expect(text).not.toContain('MÜKERRER KAYITLAR')
   })
 
   it('farklı hatları ayrı bölümlerde gösterir', async () => {
@@ -305,7 +308,7 @@ describe('generateDetailReportDocx', () => {
     expect(second).toContain('0555 900 00 02')
   })
 
-  it('mükerrer bölümünü hiçbir durumda eklemez', async () => {
+  it('mükerrer bölümü eklemez, yalnızca EK-2 notuna atıf yapar', async () => {
     const many = [
       rec({ id: 'm1a', start: '2026-12-01T08:00:00.000Z', durationSec: 60, counterpart: '05559000001' }),
       rec({ id: 'm1b', start: '2026-12-01T08:00:00.000Z', durationSec: 60, counterpart: '05559000001' })
@@ -319,7 +322,8 @@ describe('generateDetailReportDocx', () => {
       })
     )
 
-    expect(text).not.toContain('Mükerrer Kayıtlar')
+    expect(text).toContain('EK-2 Mükerrer Kayıtlar Listesi')
+    expect(text).not.toContain('MÜKERRER KAYITLAR')
     expect(text).not.toContain('M1 — Numara:')
   })
 
@@ -348,6 +352,59 @@ describe('generateDetailReportDocx', () => {
         'Europe/Istanbul'
       )
     ).toBe('23:59:00 – 00:01:00 (+1 gün)')
+  })
+
+  it('numara dökümüne girmeyen veri ve diğer kayıtları ayrı bölümde gösterir', async () => {
+    const text = await docText(
+      await generateDetailReportDocx({
+        ...base,
+        records: [
+          rec({ start: '2026-12-01T09:00:00.000Z', counterpart: '05551110001', durationSec: 60 }),
+          rec({ start: '2026-12-01T10:00:00.000Z', counterpart: '05551110001', type: 'DATA', durationSec: 0 }),
+          rec({ start: '2026-12-01T11:00:00.000Z', counterpart: '05551110002', type: 'DATA', durationSec: 0 }),
+          rec({ start: '2026-12-01T12:00:00.000Z', counterpart: '', type: 'DATA', durationSec: 0 })
+        ]
+      })
+    )
+
+    expect(text).toContain('1 — Numara: 0555 111 00 01 — 2 Kayıt Sayısı (1 Arama, 0 SMS, 1 Veri)')
+    expect(text).toContain('Veri ve Diğer Kayıtlar — 2')
+    expect(text.indexOf('Veri ve Diğer Kayıtlar')).toBeGreaterThan(text.indexOf('Numara Bazında Döküm'))
+    expect(text).toContain('Bu döküm, her hattın en çok görüşülen ilk 5 numarasını')
+    expect(text).toContain('Tarih ve saatler Europe/Istanbul (UTC+3) dilimine göre gösterilmiştir.')
+    expect(text).toContain('Sınırlılık: Bu döküm yalnızca dosyadaki teknik alanlara dayanmaktadır')
+  })
+
+  it('gece bölümünde üst tabloyla aynı numara sayısını dışlar', async () => {
+    const text = await docText(
+      await generateDetailReportDocx({
+        ...base,
+        criteria: { ...DEFAULT_CRITERIA, topCount: 2 },
+        records: [
+          ...Array.from({ length: 3 }, (_, index) =>
+            rec({
+              id: `a${index}`,
+              start: `2026-12-01T${String(8 + index).padStart(2, '0')}:00:00.000Z`,
+              counterpart: '05551110001',
+              durationSec: 60
+            })
+          ),
+          ...Array.from({ length: 2 }, (_, index) =>
+            rec({
+              id: `b${index}`,
+              start: `2026-12-01T1${index}:00:00.000Z`,
+              counterpart: '05551110002',
+              durationSec: 60
+            })
+          ),
+          rec({ id: 'c', start: '2026-12-01T21:30:00.000Z', counterpart: '05551110003', durationSec: 60 })
+        ]
+      })
+    )
+
+    expect(text).toContain('En Çok Görüşülen 2 Numara')
+    expect(text).toContain('İlk 2 Numara Dışındaki Gece İletişimi')
+    expect(text).toContain('1 — Numara: 0555 111 00 03 — 1 Gece Kaydı')
   })
 
   it('dosya yoksa yalnızca başlık ve künye yazar', async () => {

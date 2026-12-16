@@ -825,7 +825,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text).toContain('Gece: 00:00–06:00 arası arama / SMS adedi')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
     const nextHeading = Math.min(
-      ...[text.indexOf('Gece görüşmeleri (ilk 5 numara hariç)'), text.indexOf('SONUÇ')].filter(
+      ...[text.indexOf('Gece görüşmeleri (ilk 2 numara hariç)'), text.indexOf('SONUÇ')].filter(
         (index) => index > startIdx
       )
     )

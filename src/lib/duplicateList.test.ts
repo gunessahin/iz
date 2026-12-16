@@ -96,10 +96,13 @@ describe('generateDuplicateListDocx', () => {
     expect(text).toContain('2026/123')
     expect(text).toContain('BİLİRKİŞİ: Örnek Bilirkişi — RAPOR TARİHİ: 12.12.2026')
     expect(text.trimEnd().endsWith('12.12.2026 Örnek Bilirkişi Bilgisayar Mühendisi')).toBe(true)
-    expect(text).not.toContain('Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
+    expect(text).toContain('Sınırlılık: Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
     expect(text).toContain('DOSYA ÖZETİ')
-    expect(text).toContain('Tabloda bulunan')
-    expect(text).not.toContain('Bildirilen kayıt')
+    expect(text).toContain('Dosyanın bildirdiği')
+    expect(text).toContain('Okunan satır')
+    expect(text).toContain('Kayda dönüşen')
+    expect(text).toContain('Tarih ve saatler Europe/Istanbul (UTC+3) dilimine göre gösterilmiştir.')
+    expect(text).toContain('1 hat.xlsx 5 4 3 1')
     expect(text).toContain('MÜKERRER KAYITLAR')
     expect(text).toContain('Tekrar 1')
     expect(text).toContain('ATLANAN SATIRLAR')
@@ -107,7 +110,7 @@ describe('generateDuplicateListDocx', () => {
     expect(text).toContain('Raporun ekidir')
   })
 
-  it('mükerrerleri hat numarasına göre ayırır ve dosya sütunu koymaz', async () => {
+  it('mükerrerleri hat numarasına göre ayırır ve dosya sütununu yazar', async () => {
     const recordsOf = (msisdn: string, counterpart: string, id: string) => [
       rec({ id: `${id}1`, msisdn, start: '2026-12-01T09:00:00.000Z', counterpart }),
       rec({ id: `${id}2`, msisdn, start: '2026-12-01T09:00:00.000Z', counterpart })
@@ -124,8 +127,13 @@ describe('generateDuplicateListDocx', () => {
     expect(text).toContain('1— 0500 000 00 01 —')
     expect(text).toContain('2— 0500 000 00 02 —')
     expect(text.match(/Dosya: hat\.xlsx/g)).toHaveLength(2)
-    expect(text).toContain('Bu numaranın kayıtlarında tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır.')
-    expect(text).toContain('# Grup Grup adedi Satır Tarih/Saat Yön Tür Aranan Süre (sn)')
+    expect(text).toContain(
+      'Bu numaranın kayıtlarında tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır. Bunlardan 1 satırı fazladır.'
+    )
+    expect(text).toContain('# Dosya Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
+    expect(text).toContain('1 hat.xlsx Tekrar 1 2 2')
+    expect(text).toContain('Giden Arama 0555 900 00 01')
+    expect(text).not.toContain('Sesli')
     expect(text).not.toContain('Arayan')
     expect(text).not.toContain('Grup adedi Dosya')
   })
@@ -182,7 +190,21 @@ describe('generateDuplicateListDocx', () => {
       })
     )
 
+    expect(text).toContain('MÜKERRER KAYIT KONTROL LİSTESİ')
+    expect(text).toContain('Raporun eki değildir; kontrol amaçlıdır.')
     expect(text).toContain('Birebir tekrar eden satır bulunmuyor.')
     expect(text).not.toContain('ATLANAN SATIRLAR')
+  })
+
+  it('sıfır okunan satırı ve dosyanın bildirdiği sayıyı gösterir', async () => {
+    const text = await docText(
+      await generateDuplicateListDocx({
+        ...input,
+        records: [rec({ id: 'a', start: '2026-12-01T09:00:00.000Z' })],
+        evidence: [{ ...evidence[0], declaredCount: 5, parsedRows: 0, skippedRows: [] }]
+      })
+    )
+
+    expect(text).toContain('hat.xlsx 5 0 1 0')
   })
 })

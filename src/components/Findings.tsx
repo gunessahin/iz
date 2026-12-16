@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import type { CaseInfo, CommunicationRecord, EvidenceMeta, ExpertProfile } from '../types'
 import { summarize } from '../lib/analyze'
 import {
-  NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
   MAX_TOP_COUNT,
   allCounterpartRows,
@@ -268,9 +267,8 @@ export function Findings(props: Props) {
     const counterparts = allCounterpartRows(group.records, criteria, tz)
     const topNumbers = counterparts.slice(0, topCount)
     const topSet = new Set(topNumbers.map((row) => row.number))
-    const busiest = new Set(counterparts.slice(0, NIGHT_EXCLUDE_TOP).map((row) => row.number))
     const nightNumbers = nightCounterpartRows(group.records, criteria, tz).filter(
-      (row) => !busiest.has(row.number)
+      (row) => !topSet.has(row.number)
     )
     const nightTopNumbers = nightNumbers.slice(0, NIGHT_TOP_COUNT)
     const nightSet = new Set(nightNumbers.map((row) => row.number))
@@ -610,7 +608,7 @@ export function Findings(props: Props) {
             </h3>
             <p className="small" style={{ margin: '0 0 10px' }}>
               Gece {fmtHour(props.criteria.nightStart)}–{fmtHour(props.criteria.nightEnd)} aralığında arama veya SMS
-              sayısına göre. En çok görüşülen {NIGHT_EXCLUDE_TOP} numara bu listeye dahil edilmedi;{' '}
+              sayısına göre. En çok görüşülen {topCount} numara bu listeye dahil edilmedi;{' '}
               {fmtNumber(data.nightNumbers.length)} numaradan ilk {fmtNumber(data.nightTopNumbers.length)} tanesi
               gösteriliyor.
             </p>

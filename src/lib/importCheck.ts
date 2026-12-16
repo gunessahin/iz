@@ -1,5 +1,5 @@
 import type { CommunicationRecord, EvidenceMeta } from '../types'
-import { DIRECTION_LABELS, RAW_TYPE_LABELS } from './labels'
+import { DIRECTION_LABELS, typeLabel } from './labels'
 import { formatMsisdn } from './operator'
 import { fmtDateTime, fmtNumber } from './util'
 
@@ -65,7 +65,7 @@ export function dedupeRecords(records: CommunicationRecord[]): CommunicationReco
 export interface ControlHat {
   /** Ham hat numarası; eşleştirme için kullanılır. */
   msisdn: string
-  /** Mükerrer satırlar: sıra, grup, adet, dosya satırı, tarih/saat, yön, tür, aranan, süre. */
+  /** Mükerrer satırlar: sıra, dosya, grup, adet, dosya satırı, tarih/saat, yön, tür, karşı numara, süre. */
   rows: string[][]
   groups: number
   sms: number
@@ -90,9 +90,11 @@ export function controlRows(
     const own = records.filter(
       (record) => record.evidenceId === item.id || (!record.evidenceId && record.sourceFile === item.name)
     )
+    const count = (value: number | undefined) => (value === undefined ? '—' : fmtNumber(value))
     return [
       item.name,
-      item.parsedRows ? fmtNumber(item.parsedRows) : '—',
+      count(item.declaredCount),
+      count(item.parsedRows),
       fmtNumber(own.length),
       fmtNumber(item.skippedRows?.length || 0)
     ]
@@ -114,13 +116,14 @@ export function controlRows(
         for (const record of group.records) {
           rows.push([
             String(rows.length + 1),
+            record.sourceFile || '—',
             `Tekrar ${index + 1}`,
             String(group.count),
             record.sourceRow > 0 ? String(record.sourceRow) : '—',
             fmtDateTime(record.start, opts.timeZone),
             DIRECTION_LABELS[record.direction] || 'Bilinmiyor',
-            RAW_TYPE_LABELS[record.type] || 'Diğer',
-            formatMsisdn(record.counterpart) || record.counterpart,
+            typeLabel(record.type),
+            formatMsisdn(record.counterpart) || record.counterpart || '—',
             String(record.durationSec || 0)
           ])
         }

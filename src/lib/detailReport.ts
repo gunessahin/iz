@@ -15,13 +15,12 @@ import {
 } from 'docx'
 import type { CaseInfo, CommunicationRecord, ExpertProfile } from '../types'
 import {
-  NIGHT_EXCLUDE_TOP,
-  MAX_TOP_COUNT,
   fmtHour,
   allCounterpartRows,
   bulguCounts,
   isNightRecord,
   nightCounterpartRows,
+  nightExcludeCount,
   dedupeActive,
   type CounterpartRow,
   type ReportCriteria
@@ -236,21 +235,33 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
           { text: fmtTime(record.start, tz), fill: night ? NIGHT_FILL : undefined },
           { text: fmtNumber(record.durationSec), fill: long ? LONG_FILL : undefined },
           { text: timeRange(record, tz) },
-          { text: night ? 'Evet' : '', fill: night ? NIGHT_FILL : undefined },
-          { text: long ? 'Evet' : '', fill: long ? LONG_FILL : undefined }
+          { text: night ? 'Evet' : '—', fill: night ? NIGHT_FILL : undefined },
+          { text: long ? 'Evet' : '—', fill: long ? LONG_FILL : undefined }
         ]
       })
 
-  const kindCounts = (list: CommunicationRecord[]): { voice: number; sms: number } => ({
+  const kindCounts = (
+    list: CommunicationRecord[]
+  ): { voice: number; sms: number; data: number; other: number } => ({
     voice: list.filter((record) => record.type === 'VOICE').length,
-    sms: list.filter((record) => record.type === 'SMS').length
+    sms: list.filter((record) => record.type === 'SMS').length,
+    data: list.filter((record) => record.type === 'DATA').length,
+    other: list.filter((record) => record.type !== 'VOICE' && record.type !== 'SMS' && record.type !== 'DATA').length
   })
+
+  const kindText = (counts: ReturnType<typeof kindCounts>): string =>
+    [
+      `${fmtNumber(counts.voice)} Arama`,
+      `${fmtNumber(counts.sms)} SMS`,
+      ...(counts.data > 0 ? [`${fmtNumber(counts.data)} Veri`] : []),
+      ...(counts.other > 0 ? [`${fmtNumber(counts.other)} Diğer`] : [])
+    ].join(', ')
 
   const topLine = (seq: number, row: CounterpartRow, list: CommunicationRecord[]): string => {
     const counts = kindCounts(list)
     return (
       `${seq} — Numara: ${formatMsisdn(row.number)} — ${fmtNumber(list.length)} Kayıt Sayısı ` +
-      `(${fmtNumber(counts.voice)} Arama, ${fmtNumber(counts.sms)} SMS) · Toplam ${fmtNumber(row.totalDuration)} sn`
+      `(${kindText(counts)}) · Toplam ${fmtNumber(row.totalDuration)} sn`
     )
   }
 
@@ -258,9 +269,20 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     const counts = kindCounts(list)
     return (
       `${seq} — Numara: ${formatMsisdn(row.number)} — ${fmtNumber(list.length)} Gece Kaydı ` +
-      `(${fmtNumber(counts.voice)} Arama, ${fmtNumber(counts.sms)} SMS) · Toplam ${fmtNumber(row.nightDuration)} sn`
+      `(${kindText(counts)}) · Toplam ${fmtNumber(row.nightDuration)} sn`
     )
   }
+
+  const topLimit = nightExcludeCount(criteria)
+  const tzLabel = timezone === 'UTC+3' ? 'Europe/Istanbul (UTC+3)' : 'UTC'
+  const duplicateNote =
+    extraDuplicates > 0
+      ? dedupeActive(criteria)
+        ? `Birebir aynı olan ${fmtNumber(extraDuplicates)} satır tek kayıt sayılmıştır; mükerrer satırların ` +
+          'tamamı EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
+        : `Birebir aynı olan ${fmtNumber(extraDuplicates)} satır bulunmaktadır; sayımlar tüm satırlar ` +
+          'üzerinden yapılmıştır. Ayrıntılar EK-2 Mükerrer Kayıtlar Listesi’ndedir.'
+      : ''
 
   const children: Array<Paragraph | Table> = [
     new Paragraph({
@@ -291,18 +313,24 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       `Kriterler: Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} — ` +
         `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +
         'Gece saatleri kırmızı, uzun görüşmeler sarı ile gösterilmiştir.',
-      { size: NOTE_SIZE, after: 80 }
-    )
+      { size: NOTE_SIZE, after: 60 }
+    ),
+    para(
+      `Bu döküm, her hattın en çok görüşülen ilk ${fmtNumber(topLimit)} numarasını, bunlar dışındaki gece ` +
+        'iletişimini ve numara dökümüne girmeyen veri/diğer kayıtlarını kapsar. Diğer numaralara ait arama/SMS ' +
+        'kayıtları ayrıca dökümlenmemiştir.',
+      { size: NOTE_SIZE, after: 60 }
+    ),
+    para(`Tarih ve saatler ${tzLabel} dilimine göre gösterilmiştir.`, { size: NOTE_SIZE, after: 60 }),
+    ...(duplicateNote ? [para(duplicateNote, { size: NOTE_SIZE, after: 80 })] : [])
   ]
-
-  const topLimit = Math.max(1, Math.min(MAX_TOP_COUNT, criteria.topCount || 1))
   groups.forEach((group, index) => {
     const number = group.number === '—' ? '—' : formatMsisdn(group.number)
     const operator = hatOperators[group.number] || (group.number === '—' ? '—' : operatorOf(group.number))
     const counts = bulguCounts(group.records, criteria, tz)
     const counterparts = allCounterpartRows(group.records, criteria, tz)
     const top = counterparts.slice(0, topLimit)
-    const busiest = new Set(counterparts.slice(0, NIGHT_EXCLUDE_TOP).map((row) => row.number))
+    const busiest = new Set(top.map((row) => row.number))
     const nightRows = nightCounterpartRows(group.records, criteria, tz).filter((row) => !busiest.has(row.number))
     let seq = 0
     const recordsOf = (number: string, nightOnly = false) =>
@@ -321,7 +349,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         ['#', 'Toplam kayıt', 'Arama', 'SMS', 'Veri', 'Diğer', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`],
         [
           [
-            { text: firstDataRow(group.records) ? fmtNumber(firstDataRow(group.records)) : '—' },
+            { text: '1' },
             { text: fmtNumber(counts.total) },
             { text: fmtNumber(counts.voice) },
             { text: fmtNumber(counts.sms) },
@@ -333,11 +361,11 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         ],
         undefined,
         true
-      ),
-      subTitle(`En Çok Görüşülen ${Math.min(topLimit, counterparts.length)} Numara`)
+      )
     )
 
     if (top.length) {
+      children.push(subTitle(`En Çok Görüşülen ${top.length} Numara`))
       const topHeaders = [
         '#',
         'Numara',
@@ -378,31 +406,56 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       }
     }
 
-    children.push(
-      subTitle(`İlk ${fmtNumber(NIGHT_EXCLUDE_TOP)} Numara Dışındaki Gece İletişimi`),
-      para('Yalnızca gece saatlerine denk gelen kayıtlar; numaraya göre gruplandırılmıştır.', {
-        size: NOTE_SIZE,
-        after: 120
-      })
-    )
-
-    if (!nightRows.length) {
-      children.push(para('Gece iletişimi bulunmuyor.', { size: NOTE_SIZE }))
+    if (!top.length) {
+      children.push(para('Bu hat için arama/SMS numarası bulunmuyor.', { size: NOTE_SIZE }))
     }
 
-    let nightSeq = 0
-    for (const row of nightRows) {
-      const list = recordsOf(row.number, true)
-      nightSeq += 1
+    if (nightRows.length) {
       children.push(
-        groupTitle(nightLine(nightSeq, row, list)),
-        gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
+        subTitle(`İlk ${fmtNumber(topLimit)} Numara Dışındaki Gece İletişimi`),
+        para('Yalnızca gece saatlerine denk gelen kayıtlar; numaraya göre gruplandırılmıştır.', {
+          size: NOTE_SIZE,
+          after: 120
+        })
+      )
+
+      let nightSeq = 0
+      for (const row of nightRows) {
+        const list = recordsOf(row.number, true)
+        nightSeq += 1
+        children.push(
+          groupTitle(nightLine(nightSeq, row, list)),
+          gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
+        )
+      }
+    }
+
+    const topNumbers = new Set(top.map((row) => row.number))
+    const otherRecords = group.records.filter(
+      (record) =>
+        (record.type === 'DATA' || record.type === 'OTHER') &&
+        !(record.counterpart && topNumbers.has(record.counterpart))
+    )
+    if (otherRecords.length) {
+      children.push(
+        subTitle(`Veri ve Diğer Kayıtlar — ${fmtNumber(otherRecords.length)}`),
+        para('Numara bazında döküme girmeyen veri ve diğer kayıtlar aşağıda listelenmiştir.', {
+          size: NOTE_SIZE,
+          after: 120
+        }),
+        gridTable(DETAIL_HEADERS, detailRows(otherRecords), DETAIL_WIDTHS)
       )
     }
-
   })
 
-  children.push(...signatureParagraphs(profile, reportDate, 480))
+  children.push(
+    para(
+      'Sınırlılık: Bu döküm yalnızca dosyadaki teknik alanlara dayanmaktadır; kayıt içeriği, kimlik, kesin ' +
+        'konum veya hukuki nitelendirme değerlendirilmemiştir.',
+      { size: NOTE_SIZE, after: 120 }
+    ),
+    ...signatureParagraphs(profile, reportDate, 480)
+  )
 
   const doc = new Document({
     styles: {

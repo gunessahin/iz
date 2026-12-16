@@ -24,7 +24,11 @@ export function dedupeActive(criteria: ReportCriteria): boolean {
 
 export const MAX_TOP_COUNT = 50
 export const NIGHT_TOP_COUNT = 10
-export const NIGHT_EXCLUDE_TOP = 5
+
+/** Üst tabloda gösterilen numara sayısı; gece bölümü de aynı kümeyi dışlar. */
+export function nightExcludeCount(criteria: ReportCriteria): number {
+  return Math.max(1, Math.min(MAX_TOP_COUNT, criteria.topCount || 1))
+}
 export interface CounterpartRow {
   number: string
   callCount: number
@@ -222,7 +226,7 @@ export function nightRowsExcludingBusiest(
 ): CounterpartRow[] {
   const listed = new Set(
     sortedCounterparts(records, criteria, timeZone)
-      .slice(0, NIGHT_EXCLUDE_TOP)
+      .slice(0, nightExcludeCount(criteria))
       .map((row) => row.number)
   )
   return nightCounterpartRows(records, criteria, timeZone).filter((row) => !listed.has(row.number))

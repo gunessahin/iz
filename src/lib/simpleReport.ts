@@ -24,11 +24,11 @@ import {
 import type { CaseInfo, EvidenceMeta, ExpertProfile, CommunicationRecord } from '../types'
 import { summarize, type Summary } from './analyze'
 import {
-  NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
   MAX_TOP_COUNT,
   allCounterpartRows,
   bulguCounts,
+  nightExcludeCount,
   nightRowsExcludingBusiest,
   dedupeActive,
   fmtHour,
@@ -271,7 +271,7 @@ function nightParagraph(
   const subject = label ? `${label} üzerinden` : 'İncelenen kayıtlar üzerinden'
   const night = `${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)}`
   return (
-    `${subject} en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara dışında, gece saatlerinde (${night}) ` +
+    `${subject} en çok görüşülen ilk ${fmtNumber(nightExcludeCount(criteria))} numara dışında, gece saatlerinde (${night}) ` +
     `toplam ${fmtNumber(total)} farklı numara ile iletişim kurulduğu tespit edilmiş olup, ` +
     `bu numaralardan en çok görüşülen ${firstNPhrase(rows.length)} ait bilgiler ` +
     'aşağıda listelenmiştir.'
@@ -772,7 +772,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   }
   if (nightExtraHats > 0) {
     steps.push(
-      `En çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara dışında gece saatlerinde görüşülen numaralar incelenerek en fazla ` +
+      `En çok görüşülen ilk ${fmtNumber(nightExcludeCount(criteria))} numara dışında gece saatlerinde görüşülen numaralar incelenerek en fazla ` +
         `gece görüşmesi yapılan ilk ${fmtNumber(NIGHT_TOP_COUNT)} numara belirlenmiştir`
     )
   }
@@ -792,7 +792,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   }
   if (nightExtraHats > 0) {
     annexItems.push(
-      `En çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara dışında gece saatlerinde görüşülen numaralara ait ayrıntılı görüşme dökümleri`
+      `En çok görüşülen ilk ${fmtNumber(nightExcludeCount(criteria))} numara dışında gece saatlerinde görüşülen numaralara ait ayrıntılı görüşme dökümleri`
     )
   }
 
@@ -981,7 +981,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
           spacing: { before: 200, after: 60 },
           children: [
             new TextRun({
-              text: `Gece iletişimi (ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç)`,
+              text: `Gece iletişimi (ilk ${fmtNumber(nightExcludeCount(criteria))} numara hariç)`,
               bold: true,
               size: 20,
               color: '000000'
@@ -992,7 +992,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         nightTable(nightRows),
         note(
           `Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} aralığındaki arama ve SMS toplamına göre ` +
-          `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(NIGHT_EXCLUDE_TOP)} numara hariç). ` +
+          `sıralanan numaralar (en fazla ${fmtNumber(NIGHT_TOP_COUNT)}; en çok görüşülen ilk ${fmtNumber(nightExcludeCount(criteria))} numara hariç). ` +
           'Ayrıntılar ekte yer almaktadır.'
         )
       )

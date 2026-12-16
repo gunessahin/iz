@@ -12,7 +12,7 @@ import {
   type GridCell
 } from './detailReport'
 import { groupByHat, groupBySourceFile, operatorOverridesByHat } from './group'
-import { controlRows } from './importCheck'
+import { controlRows, duplicateGroups } from './importCheck'
 import { formatMsisdn, operatorOf } from './operator'
 import {
   BODY_SIZE,
@@ -35,9 +35,9 @@ export interface DuplicateListInput {
   operators?: Record<string, string>
 }
 
-const DUPLICATE_HEADERS = ['#', 'Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Aranan', 'Süre (sn)']
-const DUPLICATE_WIDTHS = fitToPage([560, 900, 900, 600, 1500, 800, 800, 1500, 900])
-const SUMMARY_HEADERS = ['#', 'Dosya', 'Tabloda bulunan', 'Okunan kayıt', 'Atlanan satır']
+const DUPLICATE_HEADERS = ['#', 'Dosya', 'Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Karşı numara', 'Süre (sn)']
+const DUPLICATE_WIDTHS = fitToPage([500, 1250, 850, 800, 550, 1500, 750, 750, 1400, 850])
+const SUMMARY_HEADERS = ['#', 'Dosya', 'Dosyanın bildirdiği', 'Okunan satır', 'Kayda dönüşen', 'Atlanan satır']
 const SKIPPED_HEADERS = ['#', 'Dosya', 'Satır', 'Neden', 'Satır içeriği']
 
 const cells = (rows: string[][]): GridCell[][] => rows.map((row) => row.map((text) => ({ text })))
@@ -63,11 +63,16 @@ function orderHats<T extends { msisdn: string }>(
 export async function generateDuplicateListDocx(input: DuplicateListInput): Promise<Blob> {
   const { profile, caseInfo, records, evidence, timezone, operators } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
+  const tzLabel = timezone === 'UTC+3' ? 'Europe/Istanbul (UTC+3)' : 'UTC'
   const { summary, hats, skipped } = controlRows(records, evidence, { timeZone: tz })
   const hatOperators = operatorOverridesByHat(groupBySourceFile(records), operators)
   const filesByHat = new Map(groupByHat(records).map((group) => [group.number, group.files]))
   const orderedHats = orderHats(hats, filesByHat, evidence)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
+  const hasDuplicates = duplicateGroups(records).length > 0
+  const title = hasDuplicates
+    ? 'EK-2 — BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ'
+    : 'MÜKERRER KAYIT KONTROL LİSTESİ'
 
   const children: Array<Paragraph | ReturnType<typeof gridTable>> = [
     new Paragraph({
@@ -75,7 +80,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       spacing: { after: 100 },
       children: [
         new TextRun({
-          text: 'EK-2 — BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ',
+          text: title,
           bold: true,
           size: 22,
           color: '000000'
@@ -96,7 +101,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     ]),
     para(
       'Bu liste, dosyadaki satırların okunup okunmadığını ve birebir tekrar eden satırları göstermek için ' +
-        'düzenlenmiştir. Raporun ekidir.',
+        `düzenlenmiştir. ${hasDuplicates ? 'Raporun ekidir.' : 'Raporun eki değildir; kontrol amaçlıdır.'}`,
       { size: NOTE_SIZE, after: 120 }
     ),
     sectionTitle('DOSYA ÖZETİ'),
@@ -107,10 +112,15 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       true
     ),
     para(
-      'Tabloda bulunan, dosyadaki veri satırı sayısıdır. Okunan kayıt, bu satırlardan çözümlenip kayda ' +
-        'dönüşen satır sayısıdır. Atlanan satır, okunamayan satır sayısıdır.',
-      { size: NOTE_SIZE, after: 120 }
+      'Dosyanın bildirdiği, dosyanın kendi beyan ettiği kayıt sayısıdır. Okunan satır, dosyadan okunabilen ' +
+        'veri satırı sayısıdır. Kayda dönüşen, bu satırlardan oluşturulan kayıt sayısıdır (mükerrerler dahil). ' +
+        'Atlanan satır, okunamayan satır sayısıdır.',
+      { size: NOTE_SIZE, after: 60 }
     ),
+    para(`Tarih ve saatler ${tzLabel} dilimine göre gösterilmiştir.`, {
+      size: NOTE_SIZE,
+      after: 120
+    }),
     sectionTitle('MÜKERRER KAYITLAR')
   ]
 
@@ -131,6 +141,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
           : parts.length > 1
             ? ` Bunların ${parts.join(', ')} kaydıdır.`
             : ''
+      const extraRows = hat.rows.length - hat.groups
       children.push(
         groupTitle(`${index + 1}— ${number} — ${operator}`),
         para(`Dosya${files.length > 1 ? 'lar' : ''}: ${files.join(', ')}`, {
@@ -140,7 +151,9 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
         }),
         para(
           `Bu numaranın kayıtlarında tüm alanları birebir aynı olan ${hat.rows.length} satır ` +
-            `(${hat.groups} grup) bulunmaktadır.${breakdown}`,
+            `(${hat.groups} grup) bulunmaktadır.` +
+            (extraRows > 0 ? ` Bunlardan ${extraRows} satırı fazladır.` : '') +
+            breakdown,
           { size: NOTE_SIZE, after: 60 }
         ),
         gridTable(DUPLICATE_HEADERS, cells(hat.rows), DUPLICATE_WIDTHS)
@@ -148,9 +161,10 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     })
     children.push(
       para(
-        'Aynı numaranın kayıtlarında tarih, saat, süre ve numaralarla birebir aynı olan satırlar “Tekrar” ' +
-          'numarasıyla gruplandırılmıştır. Satır, dosyadaki satır numarasıdır. Bu satırların aynı olayın iki kez ' +
-          'kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden tespit edilememektedir.',
+        'Aynı numaranın kayıtlarında tüm alanları birebir aynı olan satırlar “Tekrar” numarasıyla ' +
+          'gruplandırılmıştır. # bu listedeki sıradır; Satır dosyadaki satır numarasıdır; Grup adedi aynı ' +
+          'satırın kaç kez geçtiğini gösterir. Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı ' +
+          'kayıt mı olduğu dosya içeriğinden tespit edilememektedir.',
         { size: NOTE_SIZE, after: 120 }
       )
     )
@@ -166,7 +180,14 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     )
   }
 
-  children.push(...signatureParagraphs(profile, reportDate, 480))
+  children.push(
+    para(
+      'Sınırlılık: Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır; kayıt içeriği, kimlik, kesin ' +
+        'konum veya hukuki nitelendirme değerlendirilmemiştir.',
+      { size: NOTE_SIZE, after: 120 }
+    ),
+    ...signatureParagraphs(profile, reportDate, 480)
+  )
 
   const doc = new Document({
     creator: profile.fullName || 'Bilirkişi',

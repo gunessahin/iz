@@ -154,7 +154,7 @@ describe('topNightRows', () => {
     expect(topNightRows(records, DEFAULT_CRITERIA, TZ).map((r) => r.number)).toEqual(['B', 'A'])
   })
 
-  it('ilk 5 dışındaki numara ilk tabloda da görünebilir', () => {
+  it('üst tabloda gösterilen numarayı gece listesine tekrar koymaz', () => {
     const records = [
       ...fillers,
       rec({ counterpart: 'B', start: '2026-12-01T21:00:00.000Z' }),
@@ -162,7 +162,7 @@ describe('topNightRows', () => {
     ]
     const wide = { ...DEFAULT_CRITERIA, topCount: 8 }
     expect(topCounterpartRows(records, wide, TZ).map((r) => r.number)).toContain('B')
-    expect(topNightRows(records, wide, TZ).map((r) => r.number)).toEqual(['B'])
+    expect(topNightRows(records, wide, TZ)).toEqual([])
   })
 
   it('gece SMS’ini de sayar', () => {

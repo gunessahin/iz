@@ -83,13 +83,14 @@ describe('controlRows', () => {
       { timeZone: 'Europe/Istanbul' }
     )
 
-    expect(rows.summary).toEqual([['hat.pdf', '2', '2', '1']])
+    expect(rows.summary).toEqual([['hat.pdf', '3', '2', '2', '1']])
     expect(rows.hats).toHaveLength(1)
     expect(rows.hats[0].rows).toHaveLength(2)
     expect(rows.hats[0].rows[0][0]).toBe('1')
-    expect(rows.hats[0].rows[0][1]).toBe('Tekrar 1')
-    expect(rows.hats[0].rows[0][2]).toBe('2')
-    expect(rows.hats[0].rows.map((row) => row[3])).toEqual(['7', '8'])
+    expect(rows.hats[0].rows[0][1]).toBe('hat.pdf')
+    expect(rows.hats[0].rows[0][2]).toBe('Tekrar 1')
+    expect(rows.hats[0].rows[0][3]).toBe('2')
+    expect(rows.hats[0].rows.map((row) => row[4])).toEqual(['7', '8'])
     expect(rows.hats[0].groups).toBe(1)
     expect(rows.skipped).toEqual([['1', 'hat.pdf', '5', 'Tarih çözümlenemedi.', '14 · 5393836389']])
   })
@@ -106,6 +107,6 @@ describe('controlRows', () => {
       { timeZone: 'Europe/Istanbul' }
     )
 
-    expect(rows.summary.map((row) => row[2])).toEqual(['1', '2'])
+    expect(rows.summary.map((row) => row[3])).toEqual(['1', '2'])
   })
 })
