@@ -289,11 +289,11 @@ export function SimpleFlow(props: Props) {
       })
       setControlDone(
         duplicateRecordCount(props.records) > 0
-          ? 'Mükerrer kayıt listesi indirildi. Raporun EK-2’si olarak ekleyebilirsiniz.'
-          : 'Mükerrer kayıt listesi indirildi. Mükerrer kayıt bulunmadığı için bu liste kontrol amaçlıdır.'
+          ? 'Tekrar eden kayıt listesi indirildi. Raporun EK-2’si olarak ekleyebilirsiniz.'
+          : 'Tekrar eden kayıt listesi indirildi. Tekrar eden satır bulunmadığı için bu liste kontrol amaçlıdır.'
       )
     } catch (e) {
-      setControlError(e instanceof Error ? e.message : 'Mükerrer kayıt listesi üretilemedi.')
+      setControlError(e instanceof Error ? e.message : 'Tekrar eden kayıt listesi üretilemedi.')
     } finally {
       setControlBusy(false)
     }
@@ -624,7 +624,7 @@ export function SimpleFlow(props: Props) {
         </Card>
       )}
 
-      <Card title="5. Raporu indir" hint="Bilirkişi raporu, ek ayrıntılı görüşme listesi ve üstyazı.">
+      <Card title="5. Raporu indir" hint="Bilirkişi raporu, ayrıntılı görüşme listesi, üstyazı ve tekrar eden kayıt listesi.">
         <div className="row">
           <button className="btn btn-accent btn-lg" onClick={() => void downloadReport()} disabled={!ready || reportBusy}>
             {reportBusy ? 'Rapor hazırlanıyor…' : 'Raporu indir (DOCX)'}
@@ -636,7 +636,7 @@ export function SimpleFlow(props: Props) {
             {coverBusy ? 'Üstyazı hazırlanıyor…' : 'Üstyazı indir (DOCX)'}
           </button>
           <button className="btn" onClick={() => void downloadControl()} disabled={!props.records.length || controlBusy}>
-            {controlBusy ? 'Mükerrer kayıt listesi hazırlanıyor…' : 'Mükerrer kayıt listesi indir (DOCX)'}
+            {controlBusy ? 'Tekrar eden kayıt listesi hazırlanıyor…' : 'Tekrar eden kayıtları indir (DOCX)'}
           </button>
           <button className="btn" onClick={props.onOpenFindings} disabled={!props.records.length}>
             Bulguları gör

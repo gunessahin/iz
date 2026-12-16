@@ -83,7 +83,7 @@ describe('controlRows', () => {
       { timeZone: 'Europe/Istanbul' }
     )
 
-    expect(rows.summary).toEqual([['hat.pdf', '3', '2', '2', '1']])
+    expect(rows.summary).toEqual([['hat.pdf', '3', '2', '1', '1']])
     expect(rows.hats).toHaveLength(1)
     expect(rows.hats[0].rows).toHaveLength(2)
     expect(rows.hats[0].files).toEqual(['hat.pdf'])
@@ -109,6 +109,7 @@ describe('controlRows', () => {
       { timeZone: 'Europe/Istanbul' }
     )
 
-    expect(rows.summary.map((row) => row[3])).toEqual(['1', '2'])
+    expect(rows.summary.map((row) => row[2])).toEqual(['1', '2'])
+    expect(rows.summary.map((row) => row[3])).toEqual(['0', '1'])
   })
 })

@@ -84,7 +84,7 @@ export interface ControlRows {
   skipped: string[][]
 }
 
-/** Mükerrer kayıt listesi: dosya özeti, hat bazında mükerrer satırlar ve atlanan satırlar. */
+/** Mükerrer kayıt listesi: dosya özeti, hat bazında tekrar eden satırlar ve okunamayan satırlar. */
 export function controlRows(
   records: CommunicationRecord[],
   evidence: EvidenceMeta[],
@@ -94,12 +94,12 @@ export function controlRows(
     const own = records.filter(
       (record) => record.evidenceId === item.id || (!record.evidenceId && record.sourceFile === item.name)
     )
-    const count = (value: number | undefined) => (value === undefined ? '—' : fmtNumber(value))
+    const repeated = duplicateGroups(own).reduce((sum, group) => sum + group.count - 1, 0)
     return [
       item.name,
-      count(item.declaredCount),
-      count(item.parsedRows),
+      item.declaredCount === undefined ? 'Yazmıyor' : fmtNumber(item.declaredCount),
       fmtNumber(own.length),
+      fmtNumber(repeated),
       fmtNumber(item.skippedRows?.length || 0)
     ]
   })

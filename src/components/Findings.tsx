@@ -224,10 +224,12 @@ export function Findings(props: Props) {
       )
       const declared = item.declaredCount || 0
       const text = item.textRows ?? null
+      const repeated = duplicateGroups(own).reduce((sum, group) => sum + group.count - 1, 0)
       return {
         item,
         read: own.length,
         declared,
+        repeated,
         text,
         declaredGap: declared > (text ?? own.length) ? declared - (text ?? own.length) : 0,
         lost: text !== null && text > own.length ? text - own.length : 0,
@@ -348,9 +350,9 @@ export function Findings(props: Props) {
         timezone: props.timezone,
         operators: props.operators
       })
-      setCheckMessage({ kind: 'ok', text: 'Mükerrer kayıt listesi indirildi.' })
+      setCheckMessage({ kind: 'ok', text: 'Tekrar eden kayıt listesi indirildi.' })
     } catch (e) {
-      setCheckMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Mükerrer kayıt listesi üretilemedi.' })
+      setCheckMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Tekrar eden kayıt listesi üretilemedi.' })
     }
   }
 
@@ -642,12 +644,12 @@ export function Findings(props: Props) {
       </Card>
 
       <Card
-        title="Mükerrer kayıt listesi"
-        hint="Dosyada okunamayan ya da iki kez yazılmış satırlar"
+        title="Tekrar eden kayıtlar (mükerrer)"
+        hint="Dosyada okunamayan veya aynı bilgilerle tekrar eden satırlar"
         collapsible
         actions={
           <button className="btn" onClick={downloadCheck}>
-            Mükerrer kayıt listesini indir (DOCX)
+            Tekrar eden kayıtları indir (DOCX)
           </button>
         }
       >
@@ -665,27 +667,43 @@ export function Findings(props: Props) {
         </p>
 
         {check.files.map((file) => (
-          <p className="small" key={file.item.id} style={{ margin: '0 0 6px' }}>
-            <strong>{file.item.name}</strong> · bildirilen {file.declared ? fmtNumber(file.declared) : '—'}
-            {file.text !== null && <> · metinde {fmtNumber(file.text)} veri satırı</>} · okunan {fmtNumber(file.read)}
-            {file.usedOcr && <> · <span className="cell-long">OCR ile okundu</span></>}
-            {file.lost > 0 && (
-              <>
-                {' '}
-                · <span className="cell-long">{fmtNumber(file.lost)} satır tabloya aktarılamadı</span>
-              </>
-            )}
+          <div key={file.item.id} style={{ margin: '0 0 12px' }}>
+            <p className="small" style={{ margin: '0 0 2px' }}>
+              <strong>{file.item.name}</strong>
+            </p>
+            <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+              <li>
+                Dosyada yazan:{' '}
+                {file.item.declaredCount === undefined ? 'Yazmıyor' : fmtNumber(file.item.declaredCount)}
+              </li>
+              <li>Okunan: {fmtNumber(file.read)} kayıt</li>
+              <li>Tekrar eden: {file.repeated ? `${fmtNumber(file.repeated)} satır` : 'Yok'}</li>
+              <li>Okunamayan: {file.skipped.length ? `${fmtNumber(file.skipped.length)} satır` : 'Yok'}</li>
+            </ul>
             {file.declaredGap > 0 && (
-              <> · dosya bildirimi {fmtNumber(file.declaredGap)} fazla</>
+              <p className="small" style={{ margin: '4px 0 0' }}>
+                Dosyada yazan sayı, okunandan {fmtNumber(file.declaredGap)} fazla.
+              </p>
             )}
-          </p>
+            {(file.text !== null || file.lost > 0 || file.usedOcr) && (
+              <details style={{ marginTop: 4 }}>
+                <summary className="small" style={{ cursor: 'pointer' }}>
+                  Ayrıntılar
+                </summary>
+                <p className="small" style={{ margin: '4px 0 0' }}>
+                  {file.text !== null && <>Metinde {fmtNumber(file.text)} veri satırı var. </>}
+                  {file.lost > 0 && <>{fmtNumber(file.lost)} satır tabloya aktarılamadı. </>}
+                  {file.usedOcr && <>Belge OCR ile okundu; küçük okuma hataları olabilir.</>}
+                </p>
+              </details>
+            )}
+          </div>
         ))}
 
         {check.duplicates.length > 0 ? (
           <>
             <p className="small" style={{ margin: '10px 0 6px' }}>
-              {fmtNumber(check.extra)} satır birebir tekrar ediyor ({fmtNumber(check.duplicates.length)} grup). En çok
-              tekrar edenler:
+              {fmtNumber(check.extra)} satır aynı bilgilerle tekrar ediyor. En çok tekrar edenler:
             </p>
             <DataTable
               headers={['Tarih/Saat', 'Yön', 'Tür', 'Arayan', 'Aranan', 'Süre (sn)', 'Adet']}
@@ -736,7 +754,7 @@ export function Findings(props: Props) {
             )}
           </>
         ) : (
-          <p className="small" style={{ margin: '10px 0 0' }}>Birebir tekrar eden satır yok.</p>
+          <p className="small" style={{ margin: '10px 0 0' }}>Tekrar eden satır yok.</p>
         )}
 
         {check.skipped > 0 && (

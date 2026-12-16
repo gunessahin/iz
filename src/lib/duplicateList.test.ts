@@ -103,14 +103,14 @@ describe('generateDuplicateListDocx', () => {
     expect(text.trimEnd().endsWith('12.12.2026 Örnek Bilirkişi Bilgisayar Mühendisi')).toBe(true)
     expect(text).toContain('Sınırlılık: Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
     expect(text).toContain('DOSYA ÖZETİ')
-    expect(text).toContain('Dosyanın bildirdiği')
-    expect(text).toContain('Okunan satır')
-    expect(text).toContain('Kayda dönüşen (mükerrerler dahil)')
+    expect(text).toContain('Dosyada yazan')
+    expect(text).toContain('Okunan')
+    expect(text).toContain('Tekrar eden')
     expect(text).toContain('Tarih ve saatler Europe/Istanbul (UTC+3) dilimine göre gösterilmiştir.')
-    expect(text).toContain('1 hat.xlsx 5 4 3 1')
-    expect(text).toContain('MÜKERRER KAYITLAR')
+    expect(text).toContain('1 hat.xlsx 5 3 1 1')
+    expect(text).toContain('TEKRAR EDEN SATIRLAR (MÜKERRER)')
     expect(text).toContain('Grup 1')
-    expect(text).toContain('ATLANAN SATIRLAR')
+    expect(text).toContain('OKUNAMAYAN SATIRLAR')
     expect(text).toContain('Tarih çözümlenemedi.')
     expect(text).toContain('Raporun ekidir')
   })
@@ -131,17 +131,17 @@ describe('generateDuplicateListDocx', () => {
 
     expect(text).toContain('1— 0500 000 00 01 —')
     expect(text).toContain('2— 0500 000 00 02 —')
-    expect(text.match(/Mükerrer dosya: hat\.xlsx/g)).toHaveLength(2)
+    expect(text.match(/Tekrar eden dosya: hat\.xlsx/g)).toHaveLength(2)
     expect(text).toContain(
-      'Bu numaranın kayıtlarında tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır. Bunlardan 1 satırı fazladır.'
+      'Bu numaranın kayıtlarında aynı bilgileri taşıyan 2 satır (1 grup) bulunmaktadır. Bunlardan 1 satırı fazla yazılmıştır.'
     )
-    expect(text).toContain('# Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
+    expect(text).toContain('# Tekrar grubu Kaç kez Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
     expect(text).toContain('1 Grup 1 2 2')
-    expect(text).not.toContain('# Dosya Grup')
+    expect(text).not.toContain('# Dosya Tekrar grubu')
     expect(text).toContain('Giden Arama 0555 900 00 01')
     expect(text).not.toContain('Sesli')
     expect(text).not.toContain('Arayan')
-    expect(text).not.toContain('Grup adedi Dosya')
+    expect(text).not.toContain('Kaç kez Dosya')
   })
 
   it('aynı hatta iki dosyada mükerrer varsa dosya sütununu yazar', async () => {
@@ -159,8 +159,8 @@ describe('generateDuplicateListDocx', () => {
       })
     )
 
-    expect(text).toContain('Mükerrer dosyalar: hat.xlsx, ikinci.xlsx')
-    expect(text).toContain('# Dosya Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
+    expect(text).toContain('Tekrar eden dosyalar: hat.xlsx, ikinci.xlsx')
+    expect(text).toContain('# Dosya Tekrar grubu Kaç kez Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
     expect(text).toContain('1 hat.xlsx Grup 1 2 2')
     expect(text).toContain('3 ikinci.xlsx Grup 2 2')
   })
@@ -179,9 +179,9 @@ describe('generateDuplicateListDocx', () => {
       })
     )
 
-    expect(text).toContain('Mükerrer dosya: hat.xlsx')
-    expect(text).not.toContain('Mükerrer dosya: hat.xlsx, ikinci.xlsx')
-    expect(text).not.toContain('# Dosya Grup')
+    expect(text).toContain('Tekrar eden dosya: hat.xlsx')
+    expect(text).not.toContain('Tekrar eden dosya: hat.xlsx, ikinci.xlsx')
+    expect(text).not.toContain('# Dosya Tekrar grubu')
   })
 
   it('belge başlığını mükerrer durumuna göre yazar', async () => {
@@ -237,7 +237,7 @@ describe('generateDuplicateListDocx', () => {
     expect(xml).toContain('<w:trHeight w:val="224" w:hRule="exact"/>')
   })
 
-  it('mükerrer ve atlanan satır yoksa bunu yazar', async () => {
+  it('tekrar eden ve okunamayan satır yoksa bunu yazar', async () => {
     const text = await docText(
       await generateDuplicateListDocx({
         ...input,
@@ -248,11 +248,11 @@ describe('generateDuplicateListDocx', () => {
 
     expect(text).toContain('MÜKERRER KAYIT KONTROL LİSTESİ')
     expect(text).toContain('Raporun eki değildir; kontrol amaçlıdır.')
-    expect(text).toContain('Birebir tekrar eden satır bulunmuyor.')
-    expect(text).not.toContain('ATLANAN SATIRLAR')
+    expect(text).toContain('Tekrar eden satır bulunmuyor.')
+    expect(text).not.toContain('OKUNAMAYAN SATIRLAR')
   })
 
-  it('sıfır okunan satırı ve dosyanın bildirdiği sayıyı gösterir', async () => {
+  it('dosyada yazan sayıyı ve okunan kaydı gösterir', async () => {
     const text = await docText(
       await generateDuplicateListDocx({
         ...input,
@@ -261,6 +261,6 @@ describe('generateDuplicateListDocx', () => {
       })
     )
 
-    expect(text).toContain('hat.xlsx 5 0 1 0')
+    expect(text).toContain('hat.xlsx 5 1 0 0')
   })
 })

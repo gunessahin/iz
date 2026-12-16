@@ -260,7 +260,7 @@ try {
   }
 
   const controlStarted = Date.now()
-  await clickText(page, 'Mükerrer kayıt listesi indir')
+  await clickText(page, 'Tekrar eden kayıtları indir')
   let control = ''
   for (let i = 0; i < 60 && !control; i++) {
     await new Promise((r) => setTimeout(r, 250))
@@ -283,14 +283,18 @@ try {
     )
     check(
       'Mükerrer kayıt listesi bölümleri',
-      ['DOSYA ÖZETİ', 'Okunan satır', 'MÜKERRER KAYITLAR'].every((item) => text.includes(item))
+      ['DOSYA ÖZETİ', 'Okunan', 'TEKRAR EDEN SATIRLAR (MÜKERRER)'].every((item) => text.includes(item))
+    )
+    check(
+      'Mükerrer kayıt listesi sade dosya özeti',
+      ['Dosyada yazan', 'Tekrar eden', 'Okunamayan', 'Yazmıyor'].every((item) => text.includes(item))
     )
     check(
       'Mükerrer kayıt listesi imza bloğu',
       text.trimEnd().endsWith('Örnek Bilirkişi Bilgisayar Mühendisi') &&
         text.includes('Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
     )
-    check('Mükerrer kayıt listesi mükerrer yoksa bunu yazar', text.includes('Birebir tekrar eden satır bulunmuyor.'))
+    check('Mükerrer kayıt listesi mükerrer yoksa bunu yazar', text.includes('Tekrar eden satır bulunmuyor.'))
     check('Mükerrer kayıt listesi ek bilgisi', text.includes('Raporun eki değildir'))
   }
 
@@ -424,7 +428,7 @@ try {
   check(
     'Bulgular: mükerrer kayıt listesi düğmesi DOCX',
     await multi.evaluate(() =>
-      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Mükerrer kayıt listesini indir (DOCX)'))
+      [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Tekrar eden kayıtları indir (DOCX)'))
     )
   )
   check(
@@ -558,7 +562,7 @@ try {
     check('Mükerrer dökümü indirildi', false)
   }
   const dupControlStarted = Date.now()
-  await clickText(dup, 'Mükerrer kayıt listesi indir')
+  await clickText(dup, 'Tekrar eden kayıtları indir')
   let dupControl = ''
   for (let i = 0; i < 80 && !dupControl; i++) {
     await new Promise((r) => setTimeout(r, 250))
@@ -578,14 +582,14 @@ try {
     check('Mükerrer listesi hat başlığı', text.includes('1— 0500 000 20 01 — Türk Telekom'))
     check(
       'Mükerrer listesi hat altında dosyalar',
-      text.includes('Mükerrer dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
+      text.includes('Tekrar eden dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
     check(
       'Mükerrer listesi tablosunda dosya sütunu var, arayan yok',
-      text.includes('Dosya Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)') &&
+      text.includes('Dosya Tekrar grubu Kaç kez Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)') &&
         !text.includes('Arayan')
     )
-    check('Mükerrer listesi 24 grup', text.includes('tüm alanları birebir aynı olan 48 satır (24 grup)'))
+    check('Mükerrer listesi 24 grup', text.includes('aynı bilgileri taşıyan 48 satır (24 grup)'))
   }
 
   await dup.browserContext().close()

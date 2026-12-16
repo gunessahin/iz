@@ -35,11 +35,11 @@ export interface DuplicateListInput {
   operators?: Record<string, string>
 }
 
-const DUPLICATE_HEADERS = ['#', 'Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Karşı numara', 'Süre (sn)']
+const DUPLICATE_HEADERS = ['#', 'Tekrar grubu', 'Kaç kez', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Karşı numara', 'Süre (sn)']
 const DUPLICATE_WIDTHS = fitToPage([500, 850, 800, 550, 1500, 750, 750, 1400, 850])
 const DUPLICATE_HEADERS_WITH_FILE = ['#', 'Dosya', ...DUPLICATE_HEADERS.slice(1)]
 const DUPLICATE_WIDTHS_WITH_FILE = fitToPage([500, 1250, 850, 800, 550, 1500, 750, 750, 1400, 850])
-const SUMMARY_HEADERS = ['#', 'Dosya', 'Dosyanın bildirdiği', 'Okunan satır', 'Kayda dönüşen (mükerrerler dahil)', 'Atlanan satır']
+const SUMMARY_HEADERS = ['#', 'Dosya', 'Dosyada yazan', 'Okunan', 'Tekrar eden', 'Okunamayan']
 const SKIPPED_HEADERS = ['#', 'Dosya', 'Satır', 'Neden', 'Satır içeriği']
 
 const cells = (rows: string[][]): GridCell[][] => rows.map((row) => row.map((text) => ({ text })))
@@ -102,8 +102,8 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       { text: reportDate }
     ]),
     para(
-      'Bu liste, dosyadaki satırların okunup okunmadığını ve birebir tekrar eden satırları göstermek için ' +
-        `düzenlenmiştir. ${hasDuplicates ? 'Raporun ekidir.' : 'Raporun eki değildir; kontrol amaçlıdır.'}`,
+      'Bu liste, dosyadaki kayıtların okunup okunmadığını ve aynı bilgileri taşıyan tekrar eden satırları gösterir. ' +
+        `${hasDuplicates ? 'Raporun ekidir.' : 'Raporun eki değildir; kontrol amaçlıdır.'}`,
       { size: NOTE_SIZE, after: 120 }
     ),
     sectionTitle('DOSYA ÖZETİ'),
@@ -114,17 +114,16 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       true
     ),
     para(
-      'Dosyanın bildirdiği, dosyanın kendi beyan ettiği kayıt sayısıdır; dosyada böyle bir sayı yoksa “—” gösterilir. ' +
-        'Okunan satır, dosyadan okunabilen ' +
-        'veri satırı sayısıdır. Kayda dönüşen, bu satırlardan oluşturulan kayıt sayısıdır (mükerrerler dahil). ' +
-        'Atlanan satır, okunamayan satır sayısıdır.',
+      'Dosyada yazan: Dosyayı hazırlayan kurumun dosyaya yazdığı kayıt sayısıdır; sayı yazmıyorsa “Yazmıyor” yazar. ' +
+        'Okunan: Bu dosyadan okunabilen kayıt sayısıdır. Tekrar eden: Aynı bilgilerle fazladan yazılmış satır sayısıdır. ' +
+        'Okunamayan: Okunamayan satır sayısıdır.',
       { size: NOTE_SIZE, after: 60 }
     ),
     para(`Tarih ve saatler ${tzLabel} dilimine göre gösterilmiştir.`, {
       size: NOTE_SIZE,
       after: 120
     }),
-    sectionTitle('MÜKERRER KAYITLAR')
+    sectionTitle('TEKRAR EDEN SATIRLAR (MÜKERRER)')
   ]
 
   if (orderedHats.length) {
@@ -153,15 +152,15 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
         : hat.rows.map(([seq, _file, ...rest]) => [seq, ...rest])
       children.push(
         groupTitle(`${index + 1}— ${number} — ${operator}`),
-        para(`Mükerrer dosya${hat.fileCount > 1 ? 'lar' : ''}: ${files.join(', ')}`, {
+        para(`Tekrar eden dosya${hat.fileCount > 1 ? 'lar' : ''}: ${files.join(', ')}`, {
           size: 16,
           color: HEAD_FILL,
           after: 40
         }),
         para(
-          `Bu numaranın kayıtlarında tüm alanları birebir aynı olan ${hat.rows.length} satır ` +
+          `Bu numaranın kayıtlarında aynı bilgileri taşıyan ${hat.rows.length} satır ` +
             `(${hat.groups} grup) bulunmaktadır.` +
-            (extraRows > 0 ? ` Bunlardan ${extraRows} satırı fazladır.` : '') +
+            (extraRows > 0 ? ` Bunlardan ${extraRows} satırı fazla yazılmıştır.` : '') +
             breakdown,
           { size: NOTE_SIZE, after: 60 }
         ),
@@ -170,20 +169,19 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     })
     children.push(
       para(
-        'Aynı numaranın kayıtlarında tüm alanları birebir aynı olan satırlar “Grup” numarasıyla ' +
-          'gruplandırılmıştır. # bu listedeki sıradır; Satır dosyadaki satır numarasıdır; Grup adedi aynı ' +
-          'satırın kaç kez geçtiğini gösterir. Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı ' +
-          'kayıt mı olduğu dosya içeriğinden tespit edilememektedir.',
+        'Aynı bilgileri taşıyan satırlar “Tekrar grubu” numarasıyla gösterilmiştir. “Kaç kez”, aynı satırın ' +
+          'dosyada kaç kez yazıldığını gösterir. “#” bu listedeki sıradır; “Satır” dosyadaki satır numarasıdır. ' +
+          'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosyadan anlaşılamamaktadır.',
         { size: NOTE_SIZE, after: 120 }
       )
     )
   } else {
-    children.push(para('Birebir tekrar eden satır bulunmuyor.', { size: NOTE_SIZE }))
+    children.push(para('Tekrar eden satır bulunmuyor.', { size: NOTE_SIZE }))
   }
 
   if (skipped.length) {
     children.push(
-      sectionTitle('ATLANAN SATIRLAR'),
+      sectionTitle('OKUNAMAYAN SATIRLAR'),
       gridTable(SKIPPED_HEADERS, cells(skipped), undefined, true),
       para('Bu satırlar okunamadığı için incelemeye dahil edilmemiştir.', { size: NOTE_SIZE, after: 120 })
     )
