@@ -43,7 +43,7 @@ function pseudonymFor(hash: string, digits: string, bump: bigint): string {
  * Karma (hash) tabanlı takma numara üretir: aynı numara hangi dosyada ve hangi
  * oturumda olursa olsun aynı sonucu alır, farklı numaralar çakışmaz.
  */
-async function buildPseudonyms(numbers: string[]): Promise<Map<string, string>> {
+export async function buildPseudonyms(numbers: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(numbers.filter(Boolean))]
   const hashed = await Promise.all(
     unique.map(async (number) => {

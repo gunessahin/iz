@@ -37,7 +37,8 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - `src/lib/simpleReport.ts` — kısa DOCX raporu
 - `src/lib/controlReport.ts` — kontrol listesi DOCX (mükerrer ve atlanan satırlar)
 - `src/lib/detailReport.ts` / `src/lib/coverLetter.ts` — ayrıntılı görüşme listesi ve üstyazı DOCX
-- `src/lib/reportFiles.ts` — rapor indirme ortak yolu (Başla ve Bulgular ekranları kullanır)
+- `src/lib/reportFiles.ts` — rapor indirme ortak yolu; anonim rapor + EK-1 + EK-2 ZIP'ini de üretir (Başla ve Bulgular ekranları kullanır)
+- `src/lib/anonymizeReport.ts` — rapor ve ekler için ad, numara, dosya adı ve tarih gizleme
 - `src/lib/importCheck.ts` — eksik/tekrar eden satır kontrolü (Bulgular kartı + XLSX)
 - `src/lib/detailReport.ts` — ek "Ayrıntılı Döküm" DOCX'i (hat bazında numara dökümü)
 - `src/lib/heatmap.ts` / `src/components/Heatmap.tsx` — gün × saat arama yoğunluğu
@@ -77,6 +78,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Mahkeme adı ve rapor başlığı siyah ve büyük harf (rapor başlığı 12 punto); açıklama notları 8 punto, düz (italik değil).
 - Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü ve 4. Sonuç yeni sayfada başlar. Bir dosyada birden çok hat varsa her hat ayrı bölüm olur; aynı hat farklı dosyalarda da ayrı bölümde kalır. Hat bölümü başlığı "numara · operatör" (tek dosyada numarasız, çok dosyada 3.x) her zaman yazılır. Künye tablosunda zemin yok, sütunlar %30/%70.
 - Başla ekranında "Alınan dosyalar" kartından dosya Kaldır (onaylı) ile silinebilir; kayıtlar da silinir.
+- "Rapor ve ekleri indir" kartındaki "Anonim raporu ve eklerini indir (ZIP)" üç DOCX üretir: ana rapor, EK-1 ve EK-2. Kişi adları, mahkeme, dosya no, numaralar ve dosya adları gizlenir; tarihler 364 gün geriye kaydırılır; dosya adları Dosya-1, Dosya-2… olur; SHA-256 özetleri anonim kopyaya göre yeniden üretilir; operatör adları korunur.
 - Sonda tablo yok; sağa dayalı satırlar: rapor tarihi, bilirkişi adı soyadı, unvanı; Sicil No ve Ek alan doluysa bunların altına eklenir. Bu imza bloğu ana rapor, EK-1, EK-2 ve üstyazıda aynıdır.
 - Başla ve Bulgular indirme alanlarında sıra: Rapor, Ayrıntılı liste, Mükerrer kayıt listesi, Üstyazı.
 - Künye alanları Başla ekranında girilir; `CaseInfo` alanları bu sıraya göre adlandırılır.

@@ -58,6 +58,7 @@ export interface DetailReportInput {
   criteria: ReportCriteria
   /** Dosya adına göre kullanıcı tarafından seçilen operatör. */
   operators?: Record<string, string>
+  anonymized?: boolean
 }
 
 /** Künye satırları 9 punto. */
@@ -235,7 +236,7 @@ export function firstDataRow(list: CommunicationRecord[]): number {
 }
 
 export async function generateDetailReportDocx(input: DetailReportInput): Promise<Blob> {
-  const { profile, caseInfo, records, evidence, timezone, criteria, operators } = input
+  const { profile, caseInfo, records, evidence, timezone, criteria, operators, anonymized } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const duplicates = duplicateGroups(records)
   const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
@@ -337,6 +338,14 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       { text: 'RAPOR TARİHİ: ', bold: true },
       { text: reportDate }
     ]),
+    ...(anonymized
+      ? [
+          para('Bu anonim örnekte dosya adları, kişi bilgileri ve numaralar gizlenmiş, tarihler kaydırılmıştır.', {
+            size: NOTE_SIZE,
+            after: 60
+          })
+        ]
+      : []),
     para(
       `Kriterler: Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} — ` +
         `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +

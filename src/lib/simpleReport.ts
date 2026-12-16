@@ -321,6 +321,8 @@ export interface SimpleReportInput {
   heatmapImages?: Array<Uint8Array | undefined>
   /** Dosya adına göre kullanıcı tarafından seçilen operatör. */
   operators?: Record<string, string>
+  /** Anonim örnek: dosya adları, kişi bilgileri ve numaralar gizlenmiştir. */
+  anonymized?: boolean
 }
 
 export function caseDate(value: string): string {
@@ -634,7 +636,7 @@ export function signatureParagraphs(
 }
 
 export async function generateSimpleReportDocx(input: SimpleReportInput): Promise<Blob> {
-  const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages, operators } = input
+  const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages, operators, anonymized } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const duplicates = duplicateGroups(records)
   const sameHashGroups = identicalEvidenceGroups(evidence)
@@ -805,7 +807,13 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
   const hashedEvidence = evidence.filter((item) => item.sha256)
   if (hashedEvidence.length) {
-    children.push(note('Ham dosyalar değiştirilmeden incelenmiştir. SHA-256 özetleri:'))
+    children.push(
+      note(
+        anonymized
+          ? 'Bu anonim örnekte dosya adları, kişi bilgileri ve numaralar gizlenmiş, tarihler kaydırılmıştır. Dosya özetleri:'
+          : 'Ham dosyalar değiştirilmeden incelenmiştir. SHA-256 özetleri:'
+      )
+    )
     for (const item of hashedEvidence) {
       children.push(note(`${item.name}: ${item.sha256}`))
     }

@@ -347,6 +347,47 @@ try {
     check('Üstyazı imza bloğu', text.includes('Örnek Bilirkişi') && text.includes('Bilgisayar Mühendisi') && text.includes('Sicil No: TEST-1234') && text.includes('Oda sicil 77'))
   }
 
+  const anonStarted = Date.now()
+  await clickText(page, 'Anonim raporu ve eklerini indir')
+  let anonZip = ''
+  for (let i = 0; i < 80 && !anonZip; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    const fresh = fs
+      .readdirSync(downloadDir)
+      .filter((f) => f.startsWith('Anonim-Rapor-') && f.endsWith('.zip'))
+      .map((f) => ({ f, t: fs.statSync(path.join(downloadDir, f)).mtimeMs }))
+      .filter((item) => item.t >= anonStarted)
+      .sort((a, b) => b.t - a.t)[0]
+    if (fresh) anonZip = path.join(downloadDir, fresh.f)
+  }
+  check('Anonim rapor ve ekleri indirildi', Boolean(anonZip), anonZip ? path.basename(anonZip) : 'yok')
+  if (anonZip) {
+    const outer = await JSZip.loadAsync(fs.readFileSync(anonZip))
+    const names = Object.keys(outer.files).filter((name) => name.endsWith('.docx'))
+    check(
+      'Anonim ZIP üç belge içerir',
+      names.length === 3 &&
+        ['Anonim-Bilirkisi-Raporu.docx', 'Anonim-Ayrintili-Gorusme-Listesi.docx', 'Anonim-Mukerrer-Kayit-Listesi.docx'].every(
+          (name) => names.includes(name)
+        )
+    )
+    const texts = []
+    for (const name of names) {
+      const inner = await JSZip.loadAsync(await outer.file(name).async('arraybuffer'))
+      const xml = (await inner.file('word/document.xml')?.async('string')) || ''
+      texts.push(xml.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' '))
+    }
+    const all = texts.join(' ')
+    check(
+      'Anonim raporda kişisel bilgi kalmaz',
+      !all.includes('Örnek Bilirkişi') &&
+        !all.includes('2026/1') &&
+        !all.includes('0500 000 20 01') &&
+        !all.includes('test-verisi.xlsx')
+    )
+    check('Anonim rapor genel adları kullanır', all.includes('ÖRNEK BİLİRKİŞİ') && all.includes('ÖRNEK MAHKEME') && all.includes('Dosya-1'))
+  }
+
   await page.reload({ waitUntil: 'networkidle2' })
   const kept = await page.evaluate(() => {
     const field = [...document.querySelectorAll('label.field')]

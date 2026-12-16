@@ -25,7 +25,8 @@ import {
   downloadDuplicateList,
   downloadCoverLetter,
   downloadDetailReport,
-  downloadSimpleReport
+  downloadSimpleReport,
+  downloadAnonymizedReportBundle
 } from '../lib/reportFiles'
 import { Heatmap } from './Heatmap'
 import { Card, DataTable, Notice } from './ui'
@@ -196,7 +197,7 @@ export function Findings(props: Props) {
   const hatCount = useMemo(() => new Set(sections.map((section) => section.msisdn)).size, [sections])
   const [sectionIndex, setSectionIndex] = useState(0)
   const [tab, setTab] = useState<TabKey>('records')
-  const [reportBusy, setReportBusy] = useState<'report' | 'detail' | 'duplicate' | 'cover' | null>(null)
+  const [reportBusy, setReportBusy] = useState<'report' | 'detail' | 'duplicate' | 'cover' | 'anon' | null>(null)
   const [reportMessage, setReportMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [visible, setVisible] = useState(ROW_PAGE)
   const [groupsVisible, setGroupsVisible] = useState(GROUP_PAGE)
@@ -301,7 +302,7 @@ export function Findings(props: Props) {
     )
   }
 
-  async function downloadReport(kind: 'report' | 'detail' | 'duplicate' | 'cover') {
+  async function downloadReport(kind: 'report' | 'detail' | 'duplicate' | 'cover' | 'anon') {
     setReportBusy(kind)
     setReportMessage(null)
     try {
@@ -322,6 +323,12 @@ export function Findings(props: Props) {
       } else if (kind === 'duplicate') {
         await downloadDuplicateList({ ...input, evidence: props.evidence })
         setReportMessage({ kind: 'ok', text: 'Mükerrer kayıt listesi indirildi.' })
+      } else if (kind === 'anon') {
+        await downloadAnonymizedReportBundle({ ...input, evidence: props.evidence })
+        setReportMessage({
+          kind: 'ok',
+          text: 'Anonim rapor ve ekleri ZIP olarak indirildi. Kişi adları, numaralar ve dosya adları gizlendi.'
+        })
       } else {
         await downloadCoverLetter({ profile: props.profile, caseInfo: props.caseInfo, records: props.records })
         setReportMessage({ kind: 'ok', text: 'Üstyazı indirildi. Mahkemeye sunacağınız yazıya ekleyebilirsiniz.' })
@@ -386,9 +393,15 @@ export function Findings(props: Props) {
             <button className="btn" disabled={reportBusy !== null || !reportReady} onClick={() => void downloadReport('cover')}>
               {reportBusy === 'cover' ? 'Hazırlanıyor…' : 'Üstyazıyı indir (DOCX)'}
             </button>
+            <button className="btn" disabled={reportBusy !== null || !reportReady} onClick={() => void downloadReport('anon')}>
+              {reportBusy === 'anon' ? 'Anonimleştiriliyor…' : 'Anonim raporu ve eklerini indir (ZIP)'}
+            </button>
           </>
         }
       >
+        <p className="small" style={{ margin: 0 }}>
+          Anonim ZIP, rapor ile EK-1 ve EK-2’yi birlikte verir; kişi adları, numaralar ve dosya adları gizlenir.
+        </p>
         {!reportReady && (
           <Notice kind="warn">
             Rapor için bilirkişi adı soyadı gerekir. <button className="link" onClick={props.onBack}>Başla</button>{' '}

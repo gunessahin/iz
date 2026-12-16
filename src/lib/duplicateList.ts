@@ -35,6 +35,7 @@ export interface DuplicateListInput {
   timezone: 'UTC' | 'UTC+3'
   /** Dosya adına göre kullanıcı tarafından seçilen operatör. */
   operators?: Record<string, string>
+  anonymized?: boolean
 }
 
 const DUPLICATE_HEADERS = ['#', 'Tekrar grubu', 'Kaç kez', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Karşı numara', 'Süre (sn)']
@@ -65,7 +66,7 @@ function orderHats<T extends { msisdn: string }>(
 }
 
 export async function generateDuplicateListDocx(input: DuplicateListInput): Promise<Blob> {
-  const { profile, caseInfo, records, evidence, timezone, operators } = input
+  const { profile, caseInfo, records, evidence, timezone, operators, anonymized } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const tzLabel = timezone === 'UTC+3' ? 'Europe/Istanbul (UTC+3)' : 'UTC'
   const { summary, hats, skipped } = controlRows(records, evidence, { timeZone: tz })
@@ -111,6 +112,14 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       { text: 'RAPOR TARİHİ: ', bold: true },
       { text: reportDate }
     ]),
+    ...(anonymized
+      ? [
+          para('Bu anonim örnekte dosya adları, kişi bilgileri ve numaralar gizlenmiş, tarihler kaydırılmıştır.', {
+            size: NOTE_SIZE,
+            after: 60
+          })
+        ]
+      : []),
     para(
       'Bu liste, dosyadaki kayıtların okunup okunmadığını ve aynı bilgileri taşıyan tekrar eden satırları gösterir. ' +
         `${hasDuplicates ? 'Raporun ekidir.' : 'Raporun eki değildir; kontrol amaçlıdır.'}`,

@@ -8,7 +8,8 @@ import {
   downloadDuplicateList,
   downloadCoverLetter,
   downloadDetailReport,
-  downloadSimpleReport
+  downloadSimpleReport,
+  downloadAnonymizedReportBundle
 } from '../lib/reportFiles'
 import { MAX_TOP_COUNT, dedupeActive, fmtHour, type ReportCriteria } from '../lib/criteria'
 import { duplicateRecordCount } from '../lib/group'
@@ -65,6 +66,9 @@ export function SimpleFlow(props: Props) {
   const [coverBusy, setCoverBusy] = useState(false)
   const [coverDone, setCoverDone] = useState('')
   const [coverError, setCoverError] = useState('')
+  const [anonBusy, setAnonBusy] = useState(false)
+  const [anonDone, setAnonDone] = useState('')
+  const [anonError, setAnonError] = useState('')
 
   const countByFile = props.records.reduce<Record<string, number>>((totals, record) => {
     const key = record.evidenceId || record.sourceFile || 'Dosya'
@@ -257,6 +261,28 @@ export function SimpleFlow(props: Props) {
       setReportError(e instanceof Error ? e.message : 'Rapor üretilemedi.')
     } finally {
       setReportBusy(false)
+    }
+  }
+
+  async function downloadAnon() {
+    setAnonBusy(true)
+    setAnonError('')
+    setAnonDone('')
+    try {
+      await downloadAnonymizedReportBundle({
+        profile: props.profile,
+        caseInfo: props.caseInfo,
+        records: props.records,
+        evidence: props.evidence,
+        timezone: props.timezone,
+        criteria: props.criteria,
+        operators: props.operators
+      })
+      setAnonDone('Anonim rapor ve ekleri ZIP olarak indirildi. Kişi adları, numaralar ve dosya adları gizlendi.')
+    } catch (e) {
+      setAnonError(e instanceof Error ? e.message : 'Anonim rapor üretilemedi.')
+    } finally {
+      setAnonBusy(false)
     }
   }
 
@@ -642,12 +668,18 @@ export function SimpleFlow(props: Props) {
           <button className="btn" onClick={() => void downloadCover()} disabled={!ready || coverBusy}>
             {coverBusy ? 'Üstyazı hazırlanıyor…' : 'Üstyazıyı indir (DOCX)'}
           </button>
+          <button className="btn" onClick={() => void downloadAnon()} disabled={!ready || anonBusy}>
+            {anonBusy ? 'Anonimleştiriliyor…' : 'Anonim raporu ve eklerini indir (ZIP)'}
+          </button>
           <button className="btn" onClick={props.onOpenFindings} disabled={!props.records.length}>
             Bulguları gör
           </button>
           <Badge kind={props.records.length ? 'ok' : 'warn'}>{fmtNumber(props.records.length)} kayıt</Badge>
           <Badge kind={profileOk ? 'ok' : 'warn'}>{profileOk ? 'Bilgiler tamam' : 'Ad soyad gerekli'}</Badge>
         </div>
+        <p className="small" style={{ marginTop: 8 }}>
+          Anonim ZIP, rapor ile EK-1 ve EK-2’yi birlikte verir; kişi adları, numaralar ve dosya adları gizlenir.
+        </p>
         {!ready && <p className="small" style={{ marginTop: 8 }}>Rapor için ad soyad ve en az bir dosya gerekir.</p>}
         {reportError && <div style={{ marginTop: 10 }}><Notice kind="danger">{reportError}</Notice></div>}
         {reportDone && <div style={{ marginTop: 10 }}><Notice kind="info">{reportDone}</Notice></div>}
@@ -657,6 +689,8 @@ export function SimpleFlow(props: Props) {
         {controlDone && <div style={{ marginTop: 10 }}><Notice kind="info">{controlDone}</Notice></div>}
         {coverError && <div style={{ marginTop: 10 }}><Notice kind="danger">{coverError}</Notice></div>}
         {coverDone && <div style={{ marginTop: 10 }}><Notice kind="info">{coverDone}</Notice></div>}
+        {anonError && <div style={{ marginTop: 10 }}><Notice kind="danger">{anonError}</Notice></div>}
+        {anonDone && <div style={{ marginTop: 10 }}><Notice kind="info">{anonDone}</Notice></div>}
       </Card>
 
       {props.evidence.length > 0 && (

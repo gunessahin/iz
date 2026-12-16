@@ -58,6 +58,7 @@ describe('Findings rapor indirme alanı', () => {
   it('rapor ve ekleri sırayla indirme düğmeleri olarak sunar', () => {
     renderFindings()
     expect(screen.getByText('Rapor ve ekleri indir')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Anonim raporu ve eklerini indir (ZIP)' })).toBeTruthy()
     const labels = screen.getAllByRole('button')
       .map((button) => button.textContent?.trim())
       .filter((label) => label?.endsWith('(DOCX)'))
