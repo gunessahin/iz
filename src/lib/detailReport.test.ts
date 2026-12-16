@@ -75,6 +75,11 @@ async function docText(blob: Blob): Promise<string> {
   return decode((await docXml(blob)).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ')
 }
 
+async function docCore(blob: Blob): Promise<string> {
+  const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
+  return (await zip.file('docProps/core.xml')?.async('string')) || ''
+}
+
 const records = [
   ...Array.from({ length: 5 }, (_, index) => [
     rec({
@@ -105,6 +110,12 @@ const records = [
 ]
 
 describe('generateDetailReportDocx', () => {
+  it('belge başlığını görünen adla yazar', async () => {
+    const core = await docCore(await generateDetailReportDocx({ ...base, records: [] }))
+    expect(core).toContain('Ayrıntılı Görüşme Listesi')
+    expect(core).not.toContain('Ayrıntılı Döküm')
+  })
+
   it('başlık, künye ve kriter satırlarını yazar', async () => {
     const blob = await generateDetailReportDocx({ ...base, records })
     const text = await docText(blob)
@@ -201,9 +212,9 @@ describe('generateDetailReportDocx', () => {
     )
 
     expect(silent).not.toContain('tek kayıt sayılmıştır')
-    expect(silent).toContain('Birebir aynı olan 1 satır bulunmaktadır; sayımlar tüm satırlar üzerinden yapılmıştır.')
+    expect(silent).toContain('Birebir aynı olan satırlarda 1 satır fazladır; sayımlar tüm satırlar üzerinden yapılmıştır.')
     expect(silent).toContain('1 — Numara: 0555 111 00 00 — 2 Kayıt Sayısı (2 Arama, 0 SMS) · Toplam 60 sn')
-    expect(deduped).toContain('Birebir aynı olan 1 satır tek kayıt sayılmıştır')
+    expect(deduped).toContain('Birebir aynı olan satırlarda 1 satır fazladır; bu satırlar tek kayıt sayılmıştır.')
     expect(deduped).toContain('1 — Numara: 0555 111 00 00 — 1 Kayıt Sayısı (1 Arama, 0 SMS) · Toplam 30 sn')
     expect(deduped).toContain('EK-2 Mükerrer Kayıtlar Listesi')
     expect(deduped).not.toContain('MÜKERRER KAYITLAR')
@@ -280,7 +291,7 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('Dosyalar: a.xlsx, b.xlsx')
     expect(text).toContain('0555 900 00 01')
     expect(text).toContain('0555 900 00 02')
-    expect(text).toContain('Birebir aynı olan 2 satır tek kayıt sayılmıştır')
+    expect(text).toContain('Birebir aynı olan satırlarda 2 satır fazladır; bu satırlar tek kayıt sayılmıştır.')
     expect(text).not.toContain('MÜKERRER KAYITLAR')
   })
 
@@ -374,7 +385,7 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('Veri ve Diğer Kayıtlar — 2')
     expect(text).toContain('Veri 01.12.2026 14:00:00 0 — — —')
     expect(text.indexOf('Veri ve Diğer Kayıtlar')).toBeGreaterThan(text.indexOf('Numara Bazında Döküm'))
-    expect(text).toContain('Bu döküm, her hattın en çok görüşülen ilk 5 numarasını')
+    expect(text).toContain('Bu döküm, her hattın en çok görüşülen numaralarından en fazla ilk 5 numarayı')
     expect(text).toContain('Tarih ve saatler Europe/Istanbul (UTC+3) dilimine göre gösterilmiştir.')
     expect(text).toContain('Sınırlılık: Bu döküm yalnızca dosyadaki teknik alanlara dayanmaktadır')
   })

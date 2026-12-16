@@ -460,7 +460,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
 
     expect(text).not.toContain('en fazla gece görüşmesi yapılan')
     expect(text).not.toContain('gece saatlerinde görüşülen numaralara ait ayrıntılı görüşme dökümleri')
-    expect(text).toContain('Her hat için en çok görüşülen ilk 5 numaraya ait ayrıntılı görüşme dökümleri.')
+    expect(text).toContain('Her hat için en çok görüşülen numaralara ait ayrıntılı görüşme dökümleri (en fazla ilk 5 numara).')
   })
 
   it('sonunda tarih, bilirkişi adı ve unvanını alt alta yazar', async () => {
@@ -559,7 +559,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     expect(text).toContain('En çok görüşülen numaralar')
     expect(text).toContain('en çok görüşülen numaraya ait bilgiler aşağıda listelenmiştir.')
     expect(text).toContain('En çok görüşülen 1 numara gösterilmiştir')
-    for (const header of ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son']) {
+    for (const header of ['Numara', 'Arama', 'SMS', 'Veri', 'Toplam sn', 'Gece (Arama / SMS)', 'Uzun', 'İlk', 'Son']) {
       expect(text).toContain(header)
     }
   })
@@ -608,6 +608,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
       '0555 111 22 33',
       '2',
       '1',
+      '0',
       '210',
       '1 / 1',
       '1',
@@ -820,7 +821,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const text = await docText(blob)
 
     expect(text).toContain(
-      'En çok görüşülen 2 numara gösterilmiştir; sıralama arama sayısına göre yapılmış, SMS sayıları ayrıca gösterilmiştir.'
+      'En çok görüşülen 2 numara gösterilmiştir; sıralama arama sayısına göre yapılmış; SMS ve veri sayıları ayrıca gösterilmiştir.'
     )
     expect(text).toContain('Gece: 00:00–06:00 arası arama / SMS adedi')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
@@ -852,6 +853,8 @@ describe('mükerrer kayıtlar', () => {
       'Dosyada yer alan toplam 3 kaydın 2 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (1 grup).'
     )
     expect(text).toContain('Her gruptan bir satır bırakılmış, kalan 1 satır tekrar sayılmadan inceleme 2 kayıt üzerinden yapılmıştır.')
+    expect(text).toContain('Kayıt (tekrarsız)')
+    expect(text).toContain('Dosyada 1 satır fazladır; bu satırlar tek kayıt sayılmış, sayımlar tekrarsız kayıtlar üzerinden yapılmıştır.')
     expect(text).toContain('raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir')
     expect(text).toContain('aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden')
     expect(text).toContain('SONUÇ')
@@ -973,6 +976,7 @@ describe('özet tablosu altı', () => {
       '0500 000 00 01 numaralı hat üzerinden 1 veri kaydı ve 1 sınıflandırılamayan kayıt bulunduğu tespit edilmiştir.'
     )
     expect(text).toContain('İnceleme 1 hattı kapsamaktadır.')
+    expect(text).toContain('Numara dökümüne girmeyen veri ve diğer kayıtlara ait dökümler.')
     expect(text).not.toContain('En çok görüşülen numaralar')
   })
 

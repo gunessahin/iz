@@ -278,9 +278,9 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const duplicateNote =
     extraDuplicates > 0
       ? dedupeActive(criteria)
-        ? `Birebir aynı olan ${fmtNumber(extraDuplicates)} satır tek kayıt sayılmıştır; mükerrer satırların ` +
-          'tamamı EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
-        : `Birebir aynı olan ${fmtNumber(extraDuplicates)} satır bulunmaktadır; sayımlar tüm satırlar ` +
+        ? `Birebir aynı olan satırlarda ${fmtNumber(extraDuplicates)} satır fazladır; bu satırlar tek kayıt ` +
+          'sayılmıştır. Mükerrer satırların tamamı EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
+        : `Birebir aynı olan satırlarda ${fmtNumber(extraDuplicates)} satır fazladır; sayımlar tüm satırlar ` +
           'üzerinden yapılmıştır. Ayrıntılar EK-2 Mükerrer Kayıtlar Listesi’ndedir.'
       : ''
 
@@ -316,7 +316,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       { size: NOTE_SIZE, after: 60 }
     ),
     para(
-      `Bu döküm, her hattın en çok görüşülen ilk ${fmtNumber(topLimit)} numarasını, bunlar dışındaki gece ` +
+      `Bu döküm, her hattın en çok görüşülen numaralarından en fazla ilk ${fmtNumber(topLimit)} numarayı, bunlar dışındaki gece ` +
         'iletişimini ve numara dökümüne girmeyen veri/diğer kayıtlarını kapsar. Diğer numaralara ait arama/SMS ' +
         'kayıtları ayrıca dökümlenmemiştir.',
       { size: NOTE_SIZE, after: 60 }
@@ -330,8 +330,6 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     const counts = bulguCounts(group.records, criteria, tz)
     const counterparts = allCounterpartRows(group.records, criteria, tz)
     const top = counterparts.slice(0, topLimit)
-    const dataCount = (number: string) =>
-      group.records.filter((record) => record.type === 'DATA' && record.counterpart === number).length
     const busiest = new Set(top.map((row) => row.number))
     const nightRows = nightCounterpartRows(group.records, criteria, tz).filter((row) => !busiest.has(row.number))
     let seq = 0
@@ -385,7 +383,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         { text: formatMsisdn(row.number) },
         { text: fmtNumber(row.callCount) },
         { text: fmtNumber(row.smsCount) },
-        { text: fmtNumber(dataCount(row.number)) },
+        { text: fmtNumber(row.dataCount) },
         { text: fmtNumber(row.totalDuration) },
         { text: `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}` },
         { text: fmtNumber(row.longCount) },
@@ -479,7 +477,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       ]
     },
     creator: profile.fullName || 'Bilirkişi',
-    title: 'Ayrıntılı Döküm',
+    title: 'Ayrıntılı Görüşme Listesi',
     description: 'Bilirkişi raporuna ilişkin ayrıntılı görüşme listesi',
     sections: [
       {

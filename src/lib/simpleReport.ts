@@ -674,9 +674,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   else if (fileRows.length) {
     children.push(p(`İnceleme materyali, ${fmtNumber(fileRows.length)} kaynak dosyadan oluşmaktadır.`))
   }
+  const materialCountHeader = dedupeActive(criteria) && duplicates.length ? 'Kayıt (tekrarsız)' : 'Kayıt'
   children.push(
     table(
-      ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'],
+      ['Kaynak / Dosya', 'Telefon', 'Operatör', materialCountHeader, 'İlk', 'Son'],
       fileRows,
       { pad: 90, numbered: true, flex: 1 }
     ),
@@ -756,7 +757,20 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const nightExtraHats = groups.filter(
     (group) => nightRowsExcludingBusiest(group.records, criteria, tz).length > 0
   ).length
-  const topCount = fmtNumber(Math.max(1, Math.min(MAX_TOP_COUNT, criteria.topCount || 1)))
+  const topLimit = Math.max(1, Math.min(MAX_TOP_COUNT, criteria.topCount || 1))
+  const topCount = fmtNumber(topLimit)
+  const dataOtherOutsideTop = groups.some((group) => {
+    const topNumbers = new Set(
+      allCounterpartRows(group.records, criteria, tz)
+        .slice(0, topLimit)
+        .map((row) => row.number)
+    )
+    return group.records.some(
+      (record) =>
+        (record.type === 'DATA' || record.type === 'OTHER') &&
+        !(record.counterpart && topNumbers.has(record.counterpart))
+    )
+  })
   const hatPhrase = hatListPhrase(summary, operatorOverridesByHat(groups, operators))
   const steps: string[] = []
   if (heatmapImages?.some(Boolean)) {
@@ -766,8 +780,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const longClause =
       criteria.longCallSec > 0 ? ` ile ${fmtNumber(criteria.longCallSec)} saniyeyi aşan görüşmeler` : ''
     steps.push(
-      `Her hattın en çok görüşülen ilk ${topCount} numarası belirlenerek bu numaralarla yapılan arama ve SMS ` +
-        `sayıları incelenmiş; gece saatlerindeki (${nightHours}) görüşmeler${longClause} tespit edilmiştir`
+      `Her hattın en çok görüşülen numaraları (en fazla ilk ${topCount}) belirlenerek bu numaralarla yapılan ` +
+        `arama, SMS ve veri sayıları incelenmiş; gece saatlerindeki (${nightHours}) görüşmeler${longClause} tespit edilmiştir`
     )
   }
   if (nightExtraHats > 0) {
@@ -784,7 +798,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         : 'sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır. ') +
       'Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
     : ''
-  const annexItems = [`Her hat için en çok görüşülen ilk ${topCount} numaraya ait ayrıntılı görüşme dökümleri`]
+  const annexItems = [
+    `Her hat için en çok görüşülen numaralara ait ayrıntılı görüşme dökümleri (en fazla ilk ${topCount} numara)`
+  ]
   if (hasDuplicates) {
     annexItems.push(
       'Mükerrer kayıtların dosya, telefon numarası ve dosyadaki satır numarasıyla gösterildiği Mükerrer Kayıtlar Listesi'
@@ -794,6 +810,9 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     annexItems.push(
       `En çok görüşülen ilk ${fmtNumber(nightExcludeCount(criteria))} numara dışında gece saatlerinde görüşülen numaralara ait ayrıntılı görüşme dökümleri`
     )
+  }
+  if (dataOtherOutsideTop) {
+    annexItems.push('Numara dökümüne girmeyen veri ve diğer kayıtlara ait dökümler')
   }
 
   children.push(
@@ -817,11 +836,12 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
 
   const counterpartTable = (rows: CounterpartRow[]) =>
     table(
-      ['Numara', 'Arama', 'SMS', 'Toplam sn', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`, 'İlk', 'Son'],
+      ['Numara', 'Arama', 'SMS', 'Veri', 'Toplam sn', 'Gece (Arama / SMS)', `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`, 'İlk', 'Son'],
       rows.map((item) => [
         formatMsisdn(item.number),
         fmtNumber(item.callCount),
         fmtNumber(item.smsCount),
+        fmtNumber(item.dataCount),
         fmtNumber(item.totalDuration),
         `${fmtNumber(item.nightCallCount)} / ${fmtNumber(item.nightSmsCount)}`,
         fmtNumber(item.longCount),
@@ -967,7 +987,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         counterpartTable(counterpartRows),
         note(
           `En çok görüşülen ${fmtNumber(counterpartRows.length)} numara gösterilmiştir; ` +
-          'sıralama arama sayısına göre yapılmış, SMS sayıları ayrıca gösterilmiştir. ' +
+          'sıralama arama sayısına göre yapılmış; SMS ve veri sayıları ayrıca gösterilmiştir. ' +
           'Ayrıntılar ekte yer almaktadır.'
         )
       )
@@ -1048,8 +1068,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     }
     if (duplicateExtra > 0) {
       resultSentences.push(
-        `Dosyada ${fmtNumber(duplicateExtra)} mükerrer satır tespit edilmiş; sayımlar ` +
-          `${dedupeActive(criteria) ? 'tekrarsız kayıtlar' : 'tüm satırlar'} üzerinden yapılmıştır.`
+        `Dosyada ${fmtNumber(duplicateExtra)} satır fazladır; ` +
+          (dedupeActive(criteria)
+            ? 'bu satırlar tek kayıt sayılmış, sayımlar tekrarsız kayıtlar üzerinden yapılmıştır.'
+            : 'sayımlar tüm satırlar üzerinden yapılmıştır.')
       )
     }
   } else {

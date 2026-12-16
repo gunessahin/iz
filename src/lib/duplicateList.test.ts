@@ -82,6 +82,11 @@ async function docText(blob: Blob): Promise<string> {
     .replace(/\s+/g, ' ')
 }
 
+async function docCore(blob: Blob): Promise<string> {
+  const zip = await JSZip.loadAsync(await readBlob(blob))
+  return (await zip.file('docProps/core.xml')?.async('string')) || ''
+}
+
 describe('generateDuplicateListDocx', () => {
   const records = [
     rec({ id: 'a', start: '2026-12-01T09:00:00.000Z' }),
@@ -100,7 +105,7 @@ describe('generateDuplicateListDocx', () => {
     expect(text).toContain('DOSYA ÖZETİ')
     expect(text).toContain('Dosyanın bildirdiği')
     expect(text).toContain('Okunan satır')
-    expect(text).toContain('Kayda dönüşen')
+    expect(text).toContain('Kayda dönüşen (mükerrerler dahil)')
     expect(text).toContain('Tarih ve saatler Europe/Istanbul (UTC+3) dilimine göre gösterilmiştir.')
     expect(text).toContain('1 hat.xlsx 5 4 3 1')
     expect(text).toContain('MÜKERRER KAYITLAR')
@@ -126,7 +131,7 @@ describe('generateDuplicateListDocx', () => {
 
     expect(text).toContain('1— 0500 000 00 01 —')
     expect(text).toContain('2— 0500 000 00 02 —')
-    expect(text.match(/Dosya: hat\.xlsx/g)).toHaveLength(2)
+    expect(text.match(/Mükerrer dosya: hat\.xlsx/g)).toHaveLength(2)
     expect(text).toContain(
       'Bu numaranın kayıtlarında tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır. Bunlardan 1 satırı fazladır.'
     )
@@ -154,9 +159,39 @@ describe('generateDuplicateListDocx', () => {
       })
     )
 
+    expect(text).toContain('Mükerrer dosyalar: hat.xlsx, ikinci.xlsx')
     expect(text).toContain('# Dosya Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
     expect(text).toContain('1 hat.xlsx Grup 1 2 2')
     expect(text).toContain('3 ikinci.xlsx Grup 2 2')
+  })
+
+  it('yalnızca mükerrer satırların dosyalarını başlıkta gösterir', async () => {
+    const second: EvidenceMeta = { ...evidence[0], id: 'e2', name: 'ikinci.xlsx' }
+    const text = await docText(
+      await generateDuplicateListDocx({
+        ...input,
+        records: [
+          rec({ id: 'a1', start: '2026-12-01T09:00:00.000Z', sourceFile: 'hat.xlsx' }),
+          rec({ id: 'a2', start: '2026-12-01T09:00:00.000Z', sourceFile: 'hat.xlsx' }),
+          rec({ id: 'b1', start: '2026-12-02T09:00:00.000Z', sourceFile: 'ikinci.xlsx', counterpart: '05551112244' })
+        ],
+        evidence: [evidence[0], second]
+      })
+    )
+
+    expect(text).toContain('Mükerrer dosya: hat.xlsx')
+    expect(text).not.toContain('Mükerrer dosya: hat.xlsx, ikinci.xlsx')
+    expect(text).not.toContain('# Dosya Grup')
+  })
+
+  it('belge başlığını mükerrer durumuna göre yazar', async () => {
+    const withDuplicates = await docCore(await generateDuplicateListDocx({ ...input, records, evidence }))
+    const withoutDuplicates = await docCore(
+      await generateDuplicateListDocx({ ...input, records: [rec({ start: '2026-12-01T09:00:00.000Z' })], evidence })
+    )
+
+    expect(withDuplicates).toContain('Mükerrer Kayıtlar Listesi')
+    expect(withoutDuplicates).toContain('Mükerrer Kayıt Kontrol Listesi')
   })
 
   it('hatları dosya özetindeki sıraya göre dizer', async () => {

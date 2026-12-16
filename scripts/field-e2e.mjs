@@ -155,12 +155,12 @@ try {
       ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son'].every((s) => text.includes(s)) &&
         text.includes('test-verisi.xlsx') &&
         text.includes('Türk Telekom') &&
-        !text.includes('SHA-256')
+        text.includes('SHA-256')
     )
     check('Rapor sınırlılık uyarısı', text.includes('Bulgular yalnızca dosyadaki teknik alanlara dayanmaktadır'))
     check(
       'Sonuç bölümü',
-      text.includes('numaralı hatta ait kullanım detay raporlarında yer alan bilgiler incelenerek') &&
+      text.includes('numaralı hatta ait toplam 380 kayıt') &&
         text.includes('görüşme yoğunluğunu gösteren ısı haritaları hazırlanmıştır') &&
         text.includes('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:') &&
         text.includes('takdir ve değerlendirmelerine saygıyla arz olunur.')
@@ -238,8 +238,7 @@ try {
       [
         'Toplam kayıt',
         'En Çok Görüşülen',
-        'Numara Bazında Döküm — İlk',
-        'İlk 5 Numara Dışındaki Gece İletişimi'
+        'Numara Bazında Döküm — İlk'
       ].every((item) => text.includes(item))
     )
     check('Döküm gece kırmızı zemin / uzun sarı zemin', xml.includes('FFD9D9') && xml.includes('FFF2CC'))
@@ -251,7 +250,7 @@ try {
     )
     check(
       'Döküm numara grubu satırı',
-      /1 — Numara: 0500 000 30 01 — \d+ arama(, \d+ SMS)? — Toplam süre [\d.]+ sn/.test(text) &&
+      /1 — Numara: 0500 000 30 01 — \d+ Kayıt Sayısı \(\d+ Arama, \d+ SMS\) · Toplam [\d.]+ sn/.test(text) &&
         /# Numara Tür Tarih Saat Süre \(sn\) Görüşme aralığı Gece Uzun 1 0500 000 30 01/.test(text)
     )
   }
@@ -276,19 +275,19 @@ try {
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
     check(
       'Mükerrer kayıt listesi başlığı',
-      text.includes('BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ') && text.includes('2026/1')
+      text.includes('MÜKERRER KAYIT KONTROL LİSTESİ') && text.includes('2026/1')
     )
     check(
       'Mükerrer kayıt listesi bölümleri',
-      ['DOSYA ÖZETİ', 'Tabloda bulunan', 'Okunan kayıt', 'MÜKERRER KAYITLAR'].every((item) => text.includes(item))
+      ['DOSYA ÖZETİ', 'Okunan satır', 'MÜKERRER KAYITLAR'].every((item) => text.includes(item))
     )
     check(
       'Mükerrer kayıt listesi imza bloğu',
       text.trimEnd().endsWith('Örnek Bilirkişi Bilgisayar Mühendisi') &&
-        !text.includes('Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
+        text.includes('Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır')
     )
     check('Mükerrer kayıt listesi mükerrer yoksa bunu yazar', text.includes('Birebir tekrar eden satır bulunmuyor.'))
-    check('Mükerrer kayıt listesi ek bilgisi', text.includes('Raporun ekidir'))
+    check('Mükerrer kayıt listesi ek bilgisi', text.includes('Raporun eki değildir'))
   }
 
   await clickText(page, 'Üstyazı indir')
@@ -360,7 +359,7 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(multiDocx))
     const xml = await zip.file('word/document.xml')?.async('string')
     const text = (xml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    const first = text.indexOf('1— 0500 000 20 01 — Türk Telekom')
+    const first = text.indexOf('3.1 — 0500 000 20 01 — Türk Telekom')
     const second = text.indexOf('Kaynak dosya: test-verisi-kopya.xlsx')
     check('İki hat ayrı bölüm', first > -1 && second > first)
     check('Bölümlerde numara ve operatör', text.includes('Kaynak dosya: test-verisi.xlsx') && text.includes('— Türk Telekom'))
@@ -478,7 +477,7 @@ try {
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     check('Rapor: seçilen operatör rapora yansıyor', text.includes('Vodafone'))
-    check('Rapor: hat başlığı seçilen operatörü yazar', /1— 0500 000 20 01 — Vodafone/.test(text))
+    check('Rapor: hat başlığı seçilen operatörü yazar', /3\.1 — 0500 000 20 01 — Vodafone/.test(text))
   } else {
     check('Operatör değişikliğinden sonra rapor indirildi', false)
   }
@@ -519,7 +518,7 @@ try {
       'Rapor: mükerrer ayrıntısı giriş paragrafında',
       text.includes('tüm alanları birebir aynı olan mükerrer kayıtlardır') &&
         text.includes('raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir') &&
-        text.includes('satır tekrar sayılarak')
+        text.includes('satır tekrar sayılmadan')
     )
   } else {
     check('Mükerrer raporu indirildi', false)
@@ -548,8 +547,8 @@ try {
       text.includes('Dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
     check(
-      'Döküm: mükerrer bölümü ve tek sayma notu yok',
-      !text.includes('Mükerrer Kayıtlar') && !/M\d+ — Numara:/.test(text) && !text.includes('tek kayıt sayılmıştır')
+      'Döküm: ayrı mükerrer bölümü yok',
+      !text.includes('MÜKERRER KAYITLAR') && !/M\d+ — Numara:/.test(text)
     )
   } else {
     check('Mükerrer dökümü indirildi', false)
@@ -575,12 +574,11 @@ try {
     check('Mükerrer listesi hat başlığı', text.includes('1— 0500 000 20 01 — Türk Telekom'))
     check(
       'Mükerrer listesi hat altında dosyalar',
-      text.includes('Dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
+      text.includes('Mükerrer dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
     check(
-      'Mükerrer listesi tablosunda dosya ve arayan sütunu yok',
-      text.includes('Grup Grup adedi Satır Tarih/Saat Yön Tür Aranan Süre (sn)') &&
-        !text.includes('Grup adedi Dosya') &&
+      'Mükerrer listesi tablosunda dosya sütunu var, arayan yok',
+      text.includes('Dosya Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)') &&
         !text.includes('Arayan')
     )
     check('Mükerrer listesi 24 grup', text.includes('tüm alanları birebir aynı olan 48 satır (24 grup)'))

@@ -56,6 +56,18 @@ describe('topCounterpartRows', () => {
     expect(row.last).toBe('2026-12-03T09:30:00.000Z')
   })
 
+  it('veri kayıtlarını arama ve SMS sayılarından ayrı sayar', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 60 }),
+      rec({ counterpart: 'A', start: '2026-12-01T07:00:00.000Z', type: 'DATA' }),
+      rec({ counterpart: 'A', start: '2026-12-01T08:00:00.000Z', type: 'DATA' })
+    ]
+    const [row] = topCounterpartRows(records, DEFAULT_CRITERIA, TZ)
+    expect(row.callCount).toBe(1)
+    expect(row.smsCount).toBe(0)
+    expect(row.dataCount).toBe(2)
+  })
+
   it('uzun görüşme eşiğini aşanları sayar', () => {
     const records = [
       rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 100 }),

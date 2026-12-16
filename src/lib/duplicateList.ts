@@ -39,7 +39,7 @@ const DUPLICATE_HEADERS = ['#', 'Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Y
 const DUPLICATE_WIDTHS = fitToPage([500, 850, 800, 550, 1500, 750, 750, 1400, 850])
 const DUPLICATE_HEADERS_WITH_FILE = ['#', 'Dosya', ...DUPLICATE_HEADERS.slice(1)]
 const DUPLICATE_WIDTHS_WITH_FILE = fitToPage([500, 1250, 850, 800, 550, 1500, 750, 750, 1400, 850])
-const SUMMARY_HEADERS = ['#', 'Dosya', 'Dosyanın bildirdiği', 'Okunan satır', 'Kayda dönüşen', 'Atlanan satır']
+const SUMMARY_HEADERS = ['#', 'Dosya', 'Dosyanın bildirdiği', 'Okunan satır', 'Kayda dönüşen (mükerrerler dahil)', 'Atlanan satır']
 const SKIPPED_HEADERS = ['#', 'Dosya', 'Satır', 'Neden', 'Satır içeriği']
 
 const cells = (rows: string[][]): GridCell[][] => rows.map((row) => row.map((text) => ({ text })))
@@ -130,7 +130,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     orderedHats.forEach((hat, index) => {
       const number = hat.msisdn === '—' ? '—' : formatMsisdn(hat.msisdn)
       const operator = hatOperators[hat.msisdn] || (hat.msisdn === '—' ? '—' : operatorOf(hat.msisdn))
-      const files = filesByHat.get(hat.msisdn) || []
+      const files = hat.files
       const parts = [
         hat.voice > 0 ? `${hat.voice} satırı arama` : '',
         hat.sms > 0 ? `${hat.sms} satırı SMS` : '',
@@ -152,7 +152,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
         : hat.rows.map(([seq, _file, ...rest]) => [seq, ...rest])
       children.push(
         groupTitle(`${index + 1}— ${number} — ${operator}`),
-        para(`Dosya${files.length > 1 ? 'lar' : ''}: ${files.join(', ')}`, {
+        para(`Mükerrer dosya${hat.fileCount > 1 ? 'lar' : ''}: ${files.join(', ')}`, {
           size: 16,
           color: HEAD_FILL,
           after: 40
@@ -199,7 +199,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
 
   const doc = new Document({
     creator: profile.fullName || 'Bilirkişi',
-    title: 'Mükerrer Kayıt Listesi',
+    title: hasDuplicates ? 'Mükerrer Kayıtlar Listesi' : 'Mükerrer Kayıt Kontrol Listesi',
     description: 'Bilirkişi raporuna ilişkin mükerrer kayıt listesi',
     sections: [
       {

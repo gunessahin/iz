@@ -33,6 +33,7 @@ export interface CounterpartRow {
   number: string
   callCount: number
   smsCount: number
+  dataCount: number
   totalDuration: number
   nightCount: number
   nightCallCount: number
@@ -126,6 +127,7 @@ function aggregateCounterparts(
       number: record.counterpart,
       callCount: 0,
       smsCount: 0,
+      dataCount: 0,
       totalDuration: 0,
       nightCount: 0,
       nightCallCount: 0,
@@ -143,6 +145,8 @@ function aggregateCounterparts(
       if (criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec) row.longCount++
     } else if (isSms) {
       row.smsCount++
+    } else if (record.type === 'DATA') {
+      row.dataCount++
     }
     if ((isVoice || isSms) && isNight(hourInZone(record.start, timeZone), criteria.nightStart, criteria.nightEnd)) {
       row.nightCount++
