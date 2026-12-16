@@ -46,7 +46,7 @@ import {
   reportHeader,
   signatureParagraphs
 } from './simpleReport'
-import { fmtDate, fmtNumber, fmtRange, fmtTime } from './util'
+import { fmtDate, fmtNumber, fmtTime } from './util'
 
 export interface DetailReportInput {
   profile: ExpertProfile
@@ -72,6 +72,8 @@ export const LONG_FILL = 'FFF2CC'
 export const DETAIL_TABLE_SIZE = 16
 /** Satırları sıkılaştırmak için 0,9 satır aralığı. */
 export const DETAIL_ROW_LINE = 216
+/** Ayrıntılı döküm ve mükerrer tablolarında ortak, sabit satır yüksekliği. */
+export const COMPACT_ROW_HEIGHT = DETAIL_ROW_LINE + 8
 export const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
 export const DETAIL_RATIOS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
 
@@ -140,7 +142,9 @@ export function gridTable(headers: string[], rows: GridCell[][], widths?: number
   const columnWidths =
     widths ?? fitColumns(headers, rows.map((row) => row.map((item) => item.text)), undefined, CONTENT_WIDTH)
   const width = columnWidths.reduce((sum, value) => sum + value, 0)
-  const height = { value: compact ? 140 : 420, rule: HeightRule.ATLEAST }
+  const height = compact
+    ? { value: COMPACT_ROW_HEIGHT, rule: HeightRule.EXACT }
+    : { value: 420, rule: HeightRule.ATLEAST }
 
   return new Table({
     layout: TableLayoutType.FIXED,
@@ -194,7 +198,8 @@ export function timeRange(record: CommunicationRecord, tz: string): string {
   if (!(record.durationSec > 0)) return start
   const end = new Date(new Date(record.start).getTime() + record.durationSec * 1000).toISOString()
   const sameDay = fmtDate(record.start, tz) === fmtDate(end, tz)
-  return `${start} – ${sameDay ? fmtTime(end, tz) : fmtRange(record.start, record.durationSec, tz)}`
+  const days = Math.max(1, Math.ceil(record.durationSec / 86400))
+  return `${start} – ${fmtTime(end, tz)}${sameDay ? '' : ` (+${days} gün)`}`
 }
 
 // sourceRow, sayfadaki satır numarasıdır (başlık satırı 1); dökümde başlık sayılmaz.

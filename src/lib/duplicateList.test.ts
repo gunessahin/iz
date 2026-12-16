@@ -69,10 +69,13 @@ function readBlob(blob: Blob): Promise<ArrayBuffer> {
   })
 }
 
-async function docText(blob: Blob): Promise<string> {
+async function docXml(blob: Blob): Promise<string> {
   const zip = await JSZip.loadAsync(await readBlob(blob))
-  const xml = (await zip.file('word/document.xml')?.async('string')) || ''
-  return xml
+  return (await zip.file('word/document.xml')?.async('string')) || ''
+}
+
+async function docText(blob: Blob): Promise<string> {
+  return (await docXml(blob))
     .replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&apos;/g, "'")
@@ -162,6 +165,12 @@ describe('generateDuplicateListDocx', () => {
 
     expect(text).toContain('Bunların 2 satırı arama, 2 satırı SMS kaydıdır.')
     expect(text).toContain('SMS')
+  })
+
+  it('tablo satır yüksekliğini ayrıntılı dökümle aynı tutar', async () => {
+    const xml = await docXml(await generateDuplicateListDocx({ ...input, records, evidence }))
+
+    expect(xml).toContain('<w:trHeight w:val="224" w:hRule="exact"/>')
   })
 
   it('mükerrer ve atlanan satır yoksa bunu yazar', async () => {

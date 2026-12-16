@@ -109,7 +109,7 @@ describe('Findings', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Gece iletişimi' }))
     expect(screen.getByText('Bu numaraların gece iletişimi')).toBeTruthy()
     expect(screen.getByText(/En çok görüşülen 5 numara bu listeye dahil edilmedi/)).toBeTruthy()
-
+    expect(screen.queryByRole('tab', { name: /En uzun/ })).toBeNull()
   })
 
   it('5 numara listesinde tarih, saat, aralık, gece ve uzun sütunlarını gösterir', () => {

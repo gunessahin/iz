@@ -5,13 +5,11 @@ import { summarize } from '../lib/analyze'
 import {
   NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
-  LONGEST_TOP_COUNT,
   MAX_TOP_COUNT,
   allCounterpartRows,
   bulguCounts,
   fmtHour,
   isNightRecord,
-  longestVoiceRecords,
   nightCounterpartRows,
   dedupeActive,
   type CounterpartRow,
@@ -37,7 +35,7 @@ const ROW_PAGE = 200
 const GROUP_PAGE = 10
 const OPERATORS = ['Turkcell', 'Vodafone', 'Türk Telekom', 'Diğer']
 
-type TabKey = 'records' | 'heat' | 'top' | 'topRecords' | 'night' | 'longest'
+type TabKey = 'records' | 'heat' | 'top' | 'topRecords' | 'night'
 
 function tabsFor(topCount: number): Array<{ key: TabKey; label: string }> {
   return [
@@ -45,8 +43,7 @@ function tabsFor(topCount: number): Array<{ key: TabKey; label: string }> {
     { key: 'heat', label: 'Isı haritası' },
     { key: 'top', label: `En çok görüşülen ${topCount} numara` },
     { key: 'topRecords', label: `Bu ${topCount} numaranın görüşmeleri` },
-    { key: 'night', label: 'Gece iletişimi' },
-    { key: 'longest', label: `En uzun ${LONGEST_TOP_COUNT} görüşme` }
+    { key: 'night', label: 'Gece iletişimi' }
   ]
 }
 
@@ -288,7 +285,6 @@ export function Findings(props: Props) {
       nightRecords: group.records
         .filter((record) => nightSet.has(record.counterpart) && isNightRecord(record, criteria, tz))
         .sort(byStart),
-      longestRecords: longestVoiceRecords(group.records),
       records: [...group.records].sort(byStart)
     }
   }, [group, props.criteria, tz, topCount])
@@ -645,25 +641,6 @@ export function Findings(props: Props) {
           </>
         )}
 
-        {tab === 'longest' && (
-          <>
-            <p className="small" style={{ margin: '0 0 10px' }}>
-              Süresi en uzun {LONGEST_TOP_COUNT} sesli görüşme. SMS ve veri kayıtları bu listeye girmez.
-            </p>
-            <DataTable
-              headers={['#', 'Numara', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı']}
-              rows={data.longestRecords.map((record, index) => [
-                fmtNumber(index + 1),
-                formatMsisdn(record.counterpart || '—'),
-                fmtDate(record.start, tz),
-                fmtTime(record.start, tz),
-                fmtNumber(record.durationSec),
-                fmtRange(record.start, record.durationSec, tz)
-              ])}
-              empty="Sesli görüşme bulunmuyor."
-            />
-          </>
-        )}
       </Card>
 
       <Card

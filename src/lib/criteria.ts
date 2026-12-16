@@ -25,8 +25,6 @@ export function dedupeActive(criteria: ReportCriteria): boolean {
 export const MAX_TOP_COUNT = 50
 export const NIGHT_TOP_COUNT = 10
 export const NIGHT_EXCLUDE_TOP = 5
-export const LONGEST_TOP_COUNT = 10
-
 export interface CounterpartRow {
   number: string
   callCount: number
@@ -212,17 +210,6 @@ export function topCounterpartRows(
   timeZone: string
 ): CounterpartRow[] {
   return sortedCounterparts(records, criteria, timeZone).slice(0, Math.max(1, Math.min(MAX_TOP_COUNT, criteria.topCount)))
-}
-
-/** Süresi en uzun sesli görüşmeler; eşitlikte önce başlayan gelir. */
-export function longestVoiceRecords(
-  records: CommunicationRecord[],
-  limit = LONGEST_TOP_COUNT
-): CommunicationRecord[] {
-  return records
-    .filter((record) => record.type === 'VOICE' && record.durationSec > 0)
-    .sort((a, b) => b.durationSec - a.durationSec || a.start.localeCompare(b.start))
-    .slice(0, Math.max(1, limit))
 }
 
 /** En çok görüşülen ilk N numara dışındaki tüm gece numaraları. */

@@ -2,7 +2,7 @@ import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import type { CommunicationRecord } from '../types'
 import { DEFAULT_CRITERIA } from './criteria'
-import { generateDetailReportDocx } from './detailReport'
+import { generateDetailReportDocx, timeRange } from './detailReport'
 import { textTwips } from './simpleReport'
 
 function rec(part: Partial<CommunicationRecord> & { start: string }): CommunicationRecord {
@@ -332,12 +332,22 @@ describe('generateDetailReportDocx', () => {
     expect(xml).toMatch(/<w:jc w:val="right"\/>[^]{0,400}Örnek Bilirkişi/)
   })
 
-  it('döküm tablolarını 7 punto ve sıkı satır aralığıyla yazar', async () => {
+  it('döküm tablolarını 8 punto, sıkı satır aralığı ve sabit satır yüksekliğiyle yazar', async () => {
     const blob = await generateDetailReportDocx({ ...base, records })
     const xml = await docXml(blob)
 
     expect(xml).toContain('<w:sz w:val="16"/>')
     expect(xml).toContain('w:line="216"')
+    expect(xml).toContain('<w:trHeight w:val="224" w:hRule="exact"/>')
+  })
+
+  it('gece yarısını geçen görüşmede aralığı kısa ve gün farkıyla yazar', () => {
+    expect(
+      timeRange(
+        rec({ start: '2026-12-01T20:59:00.000Z', durationSec: 120 }),
+        'Europe/Istanbul'
+      )
+    ).toBe('23:59:00 – 00:01:00 (+1 gün)')
   })
 
   it('dosya yoksa yalnızca başlık ve künye yazar', async () => {
