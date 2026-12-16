@@ -57,7 +57,7 @@ describe('rawRows', () => {
   })
 
   it('Excel dosyası üretir', async () => {
-    const blob = rawWorkbook([record], { timeZone: 'Europe/Istanbul' })
+    const blob = await rawWorkbook([record], { timeZone: 'Europe/Istanbul' })
     expect(blob.type).toContain('spreadsheetml')
     const book = XLSX.read(await readArrayBuffer(blob))
     const rows = XLSX.utils.sheet_to_json<string[]>(book.Sheets[book.SheetNames[0]], { header: 1 })

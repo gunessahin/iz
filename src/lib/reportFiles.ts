@@ -1,14 +1,10 @@
 import type { CaseInfo, CommunicationRecord, EvidenceMeta, ExpertProfile } from '../types'
 import type { ReportCriteria } from './criteria'
-import { generateDuplicateListDocx } from './duplicateList'
-import { generateCoverLetterDocx } from './coverLetter'
-import { generateDetailReportDocx } from './detailReport'
 import { groupBySourceFile } from './group'
 import { dedupeRecords, duplicateGroups } from './importCheck'
 import { dedupeActive } from './criteria'
 import { buildHeatmap } from './heatmap'
 import { heatmapPng } from './heatmapImage'
-import { generateSimpleReportDocx } from './simpleReport'
 import { downloadBlob } from './util'
 
 export interface ReportInput {
@@ -33,11 +29,13 @@ export async function downloadSimpleReport(input: ReportInput): Promise<void> {
     const heatmap = buildHeatmap(group.records, tz)
     heatmapImages.push(heatmap.total > 0 ? await heatmapPng(heatmap) : undefined)
   }
+  const { generateSimpleReportDocx } = await import('./simpleReport')
   const blob = await generateSimpleReportDocx({ ...input, heatmapImages })
   downloadBlob(blob, fileName('Bilirkisi-Raporu', input.caseInfo.fileNo))
 }
 
 export async function downloadDetailReport(input: Omit<ReportInput, 'evidence'>): Promise<void> {
+  const { generateDetailReportDocx } = await import('./detailReport')
   const blob = await generateDetailReportDocx(input)
   downloadBlob(blob, fileName('Ayrintili-Gorusme-Listesi', input.caseInfo.fileNo))
 }
@@ -45,6 +43,7 @@ export async function downloadDetailReport(input: Omit<ReportInput, 'evidence'>)
 export async function downloadDuplicateList(
   input: Pick<ReportInput, 'profile' | 'caseInfo' | 'records' | 'evidence' | 'timezone' | 'operators'>
 ): Promise<void> {
+  const { generateDuplicateListDocx } = await import('./duplicateList')
   const blob = await generateDuplicateListDocx(input)
   downloadBlob(blob, fileName('Mukerrer-Kayit-Listesi', input.caseInfo.fileNo))
 }
@@ -52,6 +51,7 @@ export async function downloadDuplicateList(
 export async function downloadCoverLetter(
   input: Pick<ReportInput, 'profile' | 'caseInfo' | 'records'>
 ): Promise<void> {
+  const { generateCoverLetterDocx } = await import('./coverLetter')
   const blob = await generateCoverLetterDocx({
     profile: input.profile,
     caseInfo: input.caseInfo,

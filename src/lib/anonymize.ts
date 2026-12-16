@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx'
 import type { CommunicationRecord } from '../types'
 import { sha256Hex } from './util'
 
@@ -133,6 +132,7 @@ export async function anonymizedWorkbook(
   opts: { timeZone: string }
 ): Promise<Blob> {
   const table = await anonymizedTable(records, opts)
+  const XLSX = await import('xlsx')
   const sheet = XLSX.utils.aoa_to_sheet([table.headers, ...table.rows])
   const book = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(book, sheet, 'Kayitlar')

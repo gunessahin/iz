@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx'
 import type { CommunicationRecord } from '../types'
 import { fmtDateTime } from './util'
 
@@ -56,7 +55,8 @@ export function rawRows(records: CommunicationRecord[], timeZone: string): strin
   ])
 }
 
-export function rawWorkbook(records: CommunicationRecord[], opts: { timeZone: string }): Blob {
+export async function rawWorkbook(records: CommunicationRecord[], opts: { timeZone: string }): Promise<Blob> {
+  const XLSX = await import('xlsx')
   const sheet = XLSX.utils.aoa_to_sheet([RAW_HEADERS, ...rawRows(records, opts.timeZone)])
   const book = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(book, sheet, 'HamVeri')

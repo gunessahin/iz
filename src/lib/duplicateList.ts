@@ -99,9 +99,6 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
         'düzenlenmiştir. Raporun ekidir.',
       { size: NOTE_SIZE, after: 120 }
     ),
-    ...evidence
-      .filter((item) => item.sha256)
-      .map((item) => para(`SHA-256 — ${item.name}: ${item.sha256}`, { size: NOTE_SIZE, after: 40 })),
     sectionTitle('DOSYA ÖZETİ'),
     gridTable(
       SUMMARY_HEADERS,

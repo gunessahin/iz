@@ -722,8 +722,7 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const start = text.indexOf('Gece iletişimi (ilk 5 numara hariç)')
     expect(start).toBeGreaterThan(-1)
 
-    const longestStart = text.indexOf('En uzun', start)
-    const night = text.slice(start, longestStart > start ? longestStart : text.indexOf('SONUÇ'))
+    const night = text.slice(start, text.indexOf('SONUÇ'))
     expect(night.indexOf('0555 000 00 02')).toBeLessThan(night.indexOf('0555 000 00 03'))
     expect(night).not.toContain('0555 000 00 00')
     expect(night).not.toContain('0555 000 00 10')

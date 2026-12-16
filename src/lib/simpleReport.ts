@@ -27,10 +27,8 @@ import {
   NIGHT_EXCLUDE_TOP,
   NIGHT_TOP_COUNT,
   MAX_TOP_COUNT,
-  LONGEST_TOP_COUNT,
   allCounterpartRows,
   bulguCounts,
-  longestVoiceRecords,
   nightRowsExcludingBusiest,
   dedupeActive,
   fmtHour,
@@ -43,7 +41,7 @@ import { groupBySourceFile, groupLine, operatorOverridesByHat } from './group'
 import { formatMsisdn, operatorOf } from './operator'
 import { dedupeRecords, duplicateGroups } from './importCheck'
 import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapData } from './heatmap'
-import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtRange, fmtTime, possessiveSuffix } from './util'
+import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, possessiveSuffix } from './util'
 
 
 
@@ -862,35 +860,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       )
     }
 
-    const longestRows = longestVoiceRecords(fileRecords)
-    if (longestRows.length) {
-      blocks.push(
-        new Paragraph({
-          spacing: { before: 200, after: 60 },
-          children: [
-            new TextRun({
-              text: `En uzun ${fmtNumber(LONGEST_TOP_COUNT)} görüşme`,
-              bold: true,
-              size: 20,
-              color: '000000'
-            })
-          ]
-        }),
-        table(
-          ['Numara', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı'],
-          longestRows.map((record) => [
-            formatMsisdn(record.counterpart || '—'),
-            fmtDate(record.start, tz),
-            fmtTime(record.start, tz),
-            fmtNumber(record.durationSec),
-            fmtRange(record.start, record.durationSec, tz)
-          ]),
-          { numbered: true }
-        ),
-        note('Yalnızca sesli görüşmeler; süresi en uzun olanlar ilk sırada gösterilmiştir.')
-      )
-    }
-
     return blocks
   }
 
@@ -925,11 +894,6 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     steps.push(
       `Her hattın en çok görüşülen ilk ${topCount} numarası belirlenerek bu numaralarla yapılan arama ve SMS ` +
         `sayıları incelenmiş; gece saatlerindeki (${nightHours}) görüşmeler${longClause} tespit edilmiştir`
-    )
-  }
-  if (summary.voice > 0) {
-    steps.push(
-      `Süresi en uzun ${fmtNumber(LONGEST_TOP_COUNT)} sesli görüşme belirlenmiştir`
     )
   }
   if (nightExtraHats > 0) {
