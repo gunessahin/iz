@@ -111,6 +111,14 @@ describe('topCounterpartRows', () => {
     expect(rows[1].smsCount).toBe(3)
   })
 
+  it('yalnızca veri kaydı bulunan numarayı listeye almaz', () => {
+    const records = [
+      rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 10 }),
+      rec({ counterpart: 'B', start: '2026-12-01T07:00:00.000Z', type: 'DATA', durationSec: 0 })
+    ]
+    expect(topCounterpartRows(records, DEFAULT_CRITERIA, TZ).map((r) => r.number)).toEqual(['A'])
+  })
+
   it('eşit aramada toplam süreye, sonra numaraya göre sıralar', () => {
     const records = [
       rec({ counterpart: 'B', start: '2026-12-01T06:00:00.000Z', durationSec: 30 }),

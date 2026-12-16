@@ -161,12 +161,14 @@ function sortedCounterparts(
   criteria: ReportCriteria,
   timeZone: string
 ): CounterpartRow[] {
-  return aggregateCounterparts(records, criteria, timeZone).sort(
-    (a, b) =>
-      b.callCount - a.callCount ||
-      b.totalDuration - a.totalDuration ||
-      a.number.localeCompare(b.number)
-  )
+  return aggregateCounterparts(records, criteria, timeZone)
+    .filter((row) => row.callCount + row.smsCount > 0)
+    .sort(
+      (a, b) =>
+        b.callCount - a.callCount ||
+        b.totalDuration - a.totalDuration ||
+        a.number.localeCompare(b.number)
+    )
 }
 
 export function allCounterpartRows(
