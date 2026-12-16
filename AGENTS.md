@@ -66,7 +66,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - Tablo başlık satırları açık mavi zeminlidir (`DEEBF7`); dökümdeki hat başlığı ("1 — Telefon: … Operatör: …") arka plansız, koyu mavi (`1F4E78`) yazıdır.
 - Bulgular (Toplam kayıt · Arama · SMS · Veri · Gece · Uzun) tablosu her iki raporda da ince satırlıdır.
 - Döküm tabloları 8 punto, sayfa genişliğinde ve dar satırlıdır: # · Numara · Tür · Tarih · Saat · Süre (sn) · Görüşme aralığı · Gece · Uzun. "#' sütunu yüklenen dosyanın veri sırasıdır (başlık satırı sayılmaz); numara grubu başlığındaki sayı ise hat içinde 1'den başlayan sıradır. Görüşme aralığı yalnızca arama kayıtlarında doludur; SMS, veri ve diğer kayıtlarda "—" yazar. Gece kaydı yumuşak kırmızı zemin (FFD9D9), uzun görüşme sarı zemin (FFF2CC) ile gösterilir; yazılar siyahtır.
-- EK-2 Mükerrer Kayıtlar Listesi'nde tekrar grupları "Grup 1", "Grup 2" biçiminde numaralanır; "#" liste sırası, "Satır" ise dosyadaki satır numarasıdır.
+- EK-2 Mükerrer Kayıtlar Listesi'nde tekrar grupları "Grup 1", "Grup 2" biçiminde numaralanır; "#" liste sırası, "Satır" ise dosyadaki satır numarasıdır. "Dosya" sütunu yalnızca aynı hatta birden fazla dosyadan mükerrer satır geliyorsa gösterilir; tek dosyada sütun yer almaz.
 - Gövde metni iki yana yaslı (JUSTIFY), 11 punto, #666666.
 - Mahkeme adı ve rapor başlığı siyah ve büyük harf (rapor başlığı 12 punto); açıklama notları 8 punto, düz (italik değil).
 - Künye, 1. ve 2. bölüm akış içinde; Bulgular'da her hat bölümü ve 4. Sonuç yeni sayfada başlar. Hat bölümü başlığı "numara · operatör" (tek dosyada numarasız, çok dosyada 3.x) her zaman yazılır. Künye tablosunda zemin yok, sütunlar %30/%70.

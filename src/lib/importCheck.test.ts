@@ -86,6 +86,8 @@ describe('controlRows', () => {
     expect(rows.summary).toEqual([['hat.pdf', '3', '2', '2', '1']])
     expect(rows.hats).toHaveLength(1)
     expect(rows.hats[0].rows).toHaveLength(2)
+    expect(rows.hats[0].files).toEqual(['hat.pdf'])
+    expect(rows.hats[0].fileCount).toBe(1)
     expect(rows.hats[0].rows[0][0]).toBe('1')
     expect(rows.hats[0].rows[0][1]).toBe('hat.pdf')
     expect(rows.hats[0].rows[0][2]).toBe('Grup 1')

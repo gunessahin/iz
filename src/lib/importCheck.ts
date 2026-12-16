@@ -67,6 +67,10 @@ export interface ControlHat {
   msisdn: string
   /** Mükerrer satırlar: sıra, dosya, grup, adet, dosya satırı, tarih/saat, yön, tür, karşı numara, süre. */
   rows: string[][]
+  /** Mükerrer satırların geldiği benzersiz dosya adları. */
+  files: string[]
+  /** Aynı adlı farklı dosyaları da ayıran benzersiz dosya sayısı. */
+  fileCount: number
   groups: number
   sms: number
   voice: number
@@ -133,7 +137,9 @@ export function controlRows(
       const voice = flat.filter((record) => record.type === 'VOICE').length
       const data = flat.filter((record) => record.type === 'DATA').length
       const other = flat.length - sms - voice - data
-      return { msisdn, rows, groups: groups.length, sms, voice, data, other }
+      const files = [...new Set(flat.map((record) => record.sourceFile || '—'))]
+      const fileCount = new Set(flat.map((record) => record.evidenceId || record.sourceFile || '—')).size
+      return { msisdn, rows, files, fileCount, groups: groups.length, sms, voice, data, other }
     })
 
   const skipped: string[][] = []

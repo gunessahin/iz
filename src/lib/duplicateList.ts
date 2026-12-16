@@ -35,8 +35,10 @@ export interface DuplicateListInput {
   operators?: Record<string, string>
 }
 
-const DUPLICATE_HEADERS = ['#', 'Dosya', 'Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Karşı numara', 'Süre (sn)']
-const DUPLICATE_WIDTHS = fitToPage([500, 1250, 850, 800, 550, 1500, 750, 750, 1400, 850])
+const DUPLICATE_HEADERS = ['#', 'Grup', 'Grup adedi', 'Satır', 'Tarih/Saat', 'Yön', 'Tür', 'Karşı numara', 'Süre (sn)']
+const DUPLICATE_WIDTHS = fitToPage([500, 850, 800, 550, 1500, 750, 750, 1400, 850])
+const DUPLICATE_HEADERS_WITH_FILE = ['#', 'Dosya', ...DUPLICATE_HEADERS.slice(1)]
+const DUPLICATE_WIDTHS_WITH_FILE = fitToPage([500, 1250, 850, 800, 550, 1500, 750, 750, 1400, 850])
 const SUMMARY_HEADERS = ['#', 'Dosya', 'Dosyanın bildirdiği', 'Okunan satır', 'Kayda dönüşen', 'Atlanan satır']
 const SKIPPED_HEADERS = ['#', 'Dosya', 'Satır', 'Neden', 'Satır içeriği']
 
@@ -142,6 +144,12 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
             ? ` Bunların ${parts.join(', ')} kaydıdır.`
             : ''
       const extraRows = hat.rows.length - hat.groups
+      const showFile = hat.fileCount > 1
+      const tableHeaders = showFile ? DUPLICATE_HEADERS_WITH_FILE : DUPLICATE_HEADERS
+      const tableWidths = showFile ? DUPLICATE_WIDTHS_WITH_FILE : DUPLICATE_WIDTHS
+      const tableRows = showFile
+        ? hat.rows
+        : hat.rows.map(([seq, _file, ...rest]) => [seq, ...rest])
       children.push(
         groupTitle(`${index + 1}— ${number} — ${operator}`),
         para(`Dosya${files.length > 1 ? 'lar' : ''}: ${files.join(', ')}`, {
@@ -156,7 +164,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
             breakdown,
           { size: NOTE_SIZE, after: 60 }
         ),
-        gridTable(DUPLICATE_HEADERS, cells(hat.rows), DUPLICATE_WIDTHS)
+        gridTable(tableHeaders, cells(tableRows), tableWidths)
       )
     })
     children.push(

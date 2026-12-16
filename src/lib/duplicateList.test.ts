@@ -110,7 +110,7 @@ describe('generateDuplicateListDocx', () => {
     expect(text).toContain('Raporun ekidir')
   })
 
-  it('mükerrerleri hat numarasına göre ayırır ve dosya sütununu yazar', async () => {
+  it('mükerrerleri hat numarasına göre ayırır; tek dosyada dosya sütunu koymaz', async () => {
     const recordsOf = (msisdn: string, counterpart: string, id: string) => [
       rec({ id: `${id}1`, msisdn, start: '2026-12-01T09:00:00.000Z', counterpart }),
       rec({ id: `${id}2`, msisdn, start: '2026-12-01T09:00:00.000Z', counterpart })
@@ -130,12 +130,33 @@ describe('generateDuplicateListDocx', () => {
     expect(text).toContain(
       'Bu numaranın kayıtlarında tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır. Bunlardan 1 satırı fazladır.'
     )
-    expect(text).toContain('# Dosya Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
-    expect(text).toContain('1 hat.xlsx Grup 1 2 2')
+    expect(text).toContain('# Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
+    expect(text).toContain('1 Grup 1 2 2')
+    expect(text).not.toContain('# Dosya Grup')
     expect(text).toContain('Giden Arama 0555 900 00 01')
     expect(text).not.toContain('Sesli')
     expect(text).not.toContain('Arayan')
     expect(text).not.toContain('Grup adedi Dosya')
+  })
+
+  it('aynı hatta iki dosyada mükerrer varsa dosya sütununu yazar', async () => {
+    const second: EvidenceMeta = { ...evidence[0], id: 'e2', name: 'ikinci.xlsx' }
+    const text = await docText(
+      await generateDuplicateListDocx({
+        ...input,
+        records: [
+          rec({ id: 'a1', start: '2026-12-01T09:00:00.000Z', sourceFile: 'hat.xlsx' }),
+          rec({ id: 'a2', start: '2026-12-01T09:00:00.000Z', sourceFile: 'hat.xlsx' }),
+          rec({ id: 'b1', start: '2026-12-01T09:00:00.000Z', sourceFile: 'ikinci.xlsx' }),
+          rec({ id: 'b2', start: '2026-12-01T09:00:00.000Z', sourceFile: 'ikinci.xlsx' })
+        ],
+        evidence: [evidence[0], second]
+      })
+    )
+
+    expect(text).toContain('# Dosya Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
+    expect(text).toContain('1 hat.xlsx Grup 1 2 2')
+    expect(text).toContain('3 ikinci.xlsx Grup 2 2')
   })
 
   it('hatları dosya özetindeki sıraya göre dizer', async () => {
