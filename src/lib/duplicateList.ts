@@ -12,7 +12,7 @@ import {
   type GridCell
 } from './detailReport'
 import { groupByHat, groupBySourceFile, operatorOverridesByHat } from './group'
-import { controlRows, duplicateGroups } from './importCheck'
+import { controlRows, duplicateGroups, identicalEvidenceGroups } from './importCheck'
 import { formatMsisdn, operatorOf } from './operator'
 import {
   BODY_SIZE,
@@ -41,7 +41,7 @@ const DUPLICATE_HEADERS = ['#', 'Tekrar grubu', 'Kaç kez', 'Satır', 'Tarih/Saa
 const DUPLICATE_WIDTHS = fitToPage([500, 850, 800, 550, 1500, 750, 750, 1400, 850])
 const DUPLICATE_HEADERS_WITH_FILE = ['#', 'Dosya', ...DUPLICATE_HEADERS.slice(1)]
 const DUPLICATE_WIDTHS_WITH_FILE = fitToPage([500, 1250, 850, 800, 550, 1500, 750, 750, 1400, 850])
-const SUMMARY_HEADERS = ['#', 'Dosya', 'Dosyada yazan', 'Okunan', 'Tekrar eden', 'Okunamayan']
+const SUMMARY_HEADERS = ['#', 'Dosya', 'Dosyada yazan', 'Okunan', 'Tekrarsız', 'Tekrar eden', 'Okunamayan']
 const SKIPPED_HEADERS = ['#', 'Dosya', 'Satır', 'Neden', 'Satır içeriği']
 
 const cells = (rows: string[][]): GridCell[][] => rows.map((row) => row.map((text) => ({ text })))
@@ -74,10 +74,15 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
   const orderedHats = orderHats(hats, filesByHat, evidence)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
   const hasDuplicates = duplicateGroups(records).length > 0
-  const declaredRangeLines = evidence.flatMap((item) => {
+  const sameHashGroups = identicalEvidenceGroups(evidence)
+  const rangeEntries = evidence.flatMap((item) => {
     const sentence = declaredRangeSentence(parsedDeclaredRange(item.declaredRange, timezone), tz)
-    return sentence ? [evidence.length > 1 ? `${item.name}: ${sentence}` : sentence] : []
+    return sentence ? [{ name: item.name, sentence }] : []
   })
+  const declaredRangeLines =
+    rangeEntries.length > 1 && new Set(rangeEntries.map((entry) => entry.sentence)).size === 1
+      ? [rangeEntries[0].sentence.replace(/^Dosyada /, 'Dosyalarda ')]
+      : rangeEntries.map((entry) => (evidence.length > 1 ? `${entry.name}: ${entry.sentence}` : entry.sentence))
   const title = hasDuplicates
     ? 'EK-2 — BİLİRKİŞİ RAPORUNA İLİŞKİN MÜKERRER KAYITLAR LİSTESİ'
     : 'MÜKERRER KAYIT KONTROL LİSTESİ'
@@ -96,8 +101,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       ]
     }),
     metaLine([
-      { text: 'MAHKEME: ', bold: true },
-      { text: `${caseInfo.court || '—'} — ` },
+      ...((caseInfo.court || '').trim() ? [{ text: 'MAHKEME: ', bold: true }, { text: `${caseInfo.court} — ` }] : []),
       { text: 'DOSYA NO: ', bold: true },
       { text: caseInfo.fileNo || '—' }
     ]),
@@ -121,15 +125,30 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     ),
     para(
       'Dosyada yazan: Dosyayı hazırlayan kurumun dosyaya yazdığı kayıt sayısıdır; sayı yazmıyorsa “Yazmıyor” yazar. ' +
-        'Okunan: Bu dosyadan okunabilen kayıt sayısıdır. Tekrar eden: Aynı bilgilerle fazladan yazılmış satır sayısıdır. ' +
+        'Okunan: Bu dosyadan okunabilen kayıt sayısıdır. Tekrarsız: Okunan satırlardan mükerrerler çıkarıldıktan ' +
+        'sonra kalan kayıt sayısıdır. Tekrar eden: Aynı bilgilerle fazladan yazılmış satır sayısıdır. ' +
         'Okunamayan: Okunamayan satır sayısıdır.',
       { size: NOTE_SIZE, after: 60 }
     ),
-    para(`Tarih ve saatler ${tzLabel} dilimine göre gösterilmiştir.`, {
-      size: NOTE_SIZE,
-      after: 120
-    }),
+    ...(hasDuplicates
+      ? [
+          para(`Tarih ve saatler ${tzLabel} dilimine göre gösterilmiştir.`, {
+            size: NOTE_SIZE,
+            after: 120
+          })
+        ]
+      : []),
     ...(declaredRangeLines.length ? [para(declaredRangeLines.join(' '), { size: NOTE_SIZE, after: 120 })] : []),
+    ...(sameHashGroups.length
+      ? [
+          para(
+            `Aynı SHA-256 özetine sahip dosyalar: ${sameHashGroups
+              .map((names) => names.join(' ile '))
+              .join('; ')}. Bu dosyalar aynı içeriği taşıyor olabilir; dosyalar arasında tekilleştirme yapılmamıştır.`,
+            { size: NOTE_SIZE, after: 120 }
+          )
+        ]
+      : []),
     sectionTitle('TEKRAR EDEN SATIRLAR (MÜKERRER)')
   ]
 
@@ -158,7 +177,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
         ? hat.rows
         : hat.rows.map(([seq, _file, ...rest]) => [seq, ...rest])
       children.push(
-        groupTitle(`${index + 1}— ${number} — ${operator}`),
+        groupTitle(`${index + 1} — ${number} — ${operator}`),
         para(`Tekrar eden dosya${hat.fileCount > 1 ? 'lar' : ''}: ${files.join(', ')}`, {
           size: 16,
           color: HEAD_FILL,
@@ -197,7 +216,9 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
   children.push(
     para(
       'Sınırlılık: Bu liste yalnızca dosyadaki teknik alanlara dayanmaktadır; kayıt içeriği, kimlik, kesin ' +
-        'konum veya hukuki nitelendirme değerlendirilmemiştir.',
+        'konum veya hukuki nitelendirme değerlendirilmemiştir. Kayıtların doğruluğu sunulan dosyanın ' +
+        'doğruluğuna bağlıdır. Operatör bilgileri dosyada belirtildiği veya yükleme sırasında seçildiği ' +
+        'şekildedir.',
       { size: NOTE_SIZE, after: 120 }
     ),
     ...signatureParagraphs(profile, reportDate, 480, BODY_SIZE, true)

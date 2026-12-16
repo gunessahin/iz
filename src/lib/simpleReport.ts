@@ -39,7 +39,7 @@ import {
 } from './criteria'
 import { groupBySourceFile, operatorOverridesByHat, reportSections } from './group'
 import { formatMsisdn, operatorOf } from './operator'
-import { dedupeRecords, duplicateGroups } from './importCheck'
+import { dedupeRecords, duplicateGroups, identicalEvidenceGroups } from './importCheck'
 import { DAY_LABELS, HEATMAP_HEIGHT, HEATMAP_WIDTH, buildHeatmap, type HeatmapData } from './heatmap'
 import { countSuffix, fmtDate, fmtDateTime, fmtDuration, fmtNumber, fmtTime, parseDateTime, possessiveSuffix } from './util'
 
@@ -274,7 +274,11 @@ function counterpartParagraph(
   const firstContacts = first.callCount + first.smsCount
   const allContacts = allRows.reduce((sum, row) => sum + row.callCount + row.smsCount, 0)
   const share = percent(firstContacts, allContacts)
-  if (share < 5) return intro
+  const tieNote =
+    rows.length > 1 && rows[0].callCount === rows[1].callCount
+      ? ' Arama sayısı eşit olan numaralar numara sırasına göre listelenmiştir.'
+      : ''
+  if (share < 5) return `${intro}${tieNote}`
   const activity =
     first.callCount > 0 && first.smsCount > 0
       ? `${fmtNumber(first.callCount)} arama kaydı ve ${fmtNumber(first.smsCount)} SMS kaydı bulunmaktadır`
@@ -283,7 +287,7 @@ function counterpartParagraph(
         : `${fmtNumber(first.smsCount)} SMS kaydı bulunmakta olup arama kaydı bulunmamaktadır`
   return (
     `${intro} İlk sıradaki ${formatMsisdn(first.number)} numarasıyla ${activity}; ` +
-    `bu, tüm numaralarla kurulan iletişimin %${share}${countSuffix(share, 'acc')} oluşturmaktadır.`
+    `bu, tüm numaralarla kurulan iletişimin %${share}${countSuffix(share, 'acc')} oluşturmaktadır.${tieNote}`
   )
 }
 
@@ -633,6 +637,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const { profile, caseInfo, records, evidence, timezone, criteria, heatmapImages, operators } = input
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const duplicates = duplicateGroups(records)
+  const sameHashGroups = identicalEvidenceGroups(evidence)
+  const sourceCount = new Set(records.map((record) => record.sourceFile || record.evidenceId || '—')).size
   const analysis = dedupeActive(criteria) && duplicates.length ? dedupeRecords(records) : records
   const summary = summarize(analysis)
   const groups = groupBySourceFile(analysis)
@@ -650,6 +656,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       : declaredRanges.length === evidence.length && uniqueDeclaredRanges.size === 1
         ? declaredRangeSentence(declaredRanges[0], tz, evidence.length > 1 ? 'Dosyalarda' : 'Dosyada')
         : 'Dosyalarda bildirilen tarih aralıkları farklı veya eksiktir; her dosyanın bildirdiği aralık kendi bölümünde gösterilmiştir.'
+  const declaredFirsts = new Set(declaredRanges.map((range) => fmtDate(range.first, tz)))
+  const declaredLasts = new Set(declaredRanges.map((range) => fmtDate(range.last, tz)))
 
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
@@ -681,7 +689,12 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       alignment: AlignmentType.CENTER,
       spacing: { after: 40 },
       children: [
-        new TextRun({ text: (caseInfo.court || '—').toLocaleUpperCase('tr'), bold: true, size: 26, color: '000000' })
+        new TextRun({
+          text: (caseInfo.court || 'SAYIN HÂKİMLİĞE').toLocaleUpperCase('tr'),
+          bold: true,
+          size: 26,
+          color: '000000'
+        })
       ]
     }),
     new Paragraph({
@@ -766,7 +779,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       note(
         `${item.name}: ${parts.join(', ')}.` +
           (details ? ` Okunamayan ${details}${more}.` : '') +
-          (duplicates.length ? ' Ayrıntılar Mükerrer Kayıtlar Listesi’ndeki atlanan satırlar bölümündedir.' : '')
+          (duplicates.length ? ' Ayrıntılar EK-2 Mükerrer Kayıtlar Listesi’ndeki atlanan satırlar bölümündedir.' : '')
       )
     ]
   })
@@ -796,6 +809,16 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     for (const item of hashedEvidence) {
       children.push(note(`${item.name}: ${item.sha256}`))
     }
+  }
+  if (sameHashGroups.length) {
+    children.push(
+      note(
+        `Aynı SHA-256 özetine sahip dosyalar: ${sameHashGroups
+          .map((names) => names.join(' ile '))
+          .join('; ')}. Bu dosyalar aynı içeriği taşıyor olabilir; sayımlar dosya bazında ayrı yapılmış, ` +
+          'dosyalar arasında tekilleştirme yapılmamıştır.'
+      )
+    )
   }
   if (fileRows.length > 1) {
     children.push(
@@ -853,18 +876,20 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   }
   const hasDuplicates = duplicates.length > 0
   const duplicateStep = hasDuplicates
-    ? 'Dosyada tüm alanları birebir aynı olan satırlar mükerrer kayıt olarak tespit edilmiş; ' +
+    ? `${sourceCount > 1 ? 'Dosyalarda' : 'Dosyada'} tüm alanları birebir aynı olan satırlar mükerrer ` +
+      'kayıt olarak tespit edilmiş; ' +
       (dedupeActive(criteria)
         ? 'her gruptan bir satır bırakılarak inceleme tekrarsız kayıtlar üzerinden yapılmıştır. '
         : 'sayımlar dosyadaki tüm satırlar üzerinden yapılmıştır. ') +
-      'Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
+      'Mükerrer satırların tamamı, raporun eki olan EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir.' +
+      (sameHashGroups.length ? ' Aynı SHA-256 özetine sahip dosyalar arasında tekilleştirme yapılmamıştır.' : '')
     : ''
   const annexItems = [
     `Her hat için en çok görüşülen numaralara ait ayrıntılı görüşme dökümleri (en fazla ilk ${topCount} numara)`
   ]
   if (hasDuplicates) {
     annexItems.push(
-      'Mükerrer kayıtların dosya, telefon numarası ve dosyadaki satır numarasıyla gösterildiği Mükerrer Kayıtlar Listesi'
+      'Mükerrer kayıtların dosya, telefon numarası ve dosyadaki satır numarasıyla gösterildiği EK-2 Mükerrer Kayıtlar Listesi'
     )
   }
   if (nightExtraHats > 0) {
@@ -882,8 +907,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       'Kayıtlar tarih/saat, tür ve süre alanlarına göre düzenlenmiştir. ' +
         'İnceleme yalnızca dosyadaki kayıtlara dayanmaktadır; konuşma veya mesaj içeriği incelenmemiştir. ' +
         (summary.total && globalRangeLine ? `${globalRangeLine} ` : '') +
-        `Bulgular, kaynak dosya bazında ayrı ayrı verilmiş; her dosyanın hatları ayrıca belirtilmiştir ` +
-        `(${fmtNumber(summary.uniqueHats)} hat).`,
+        'Bulgular, kaynak dosya bazında ayrı ayrı verilmiş; her dosyanın hatları ayrıca belirtilmiştir ' +
+        `(${sourceCount > 1 ? `${fmtNumber(sourceCount)} dosya, ` : ''}${fmtNumber(summary.uniqueHats)} hat).`,
       { indent: true }
     ),
     ...(steps.length
@@ -955,7 +980,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       : ''
     const listLine =
       'Mükerrer satırların tamamı, dosya numarası, telefon numarası ve dosyadaki satır numarasıyla birlikte ' +
-      'raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
+      'raporun eki olan EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
     const doubtLine =
       'Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden ' +
       'tespit edilememektedir.'
@@ -1090,7 +1115,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   )
 
   sections.forEach((section, index) => {
-    const prefix = multiFile ? `3.${index + 1} — ` : `${index + 1}— `
+    const prefix = multiFile ? `3.${index + 1} — ` : `${index + 1} — `
     const title = `${prefix}${section.number} — ${section.operator}`
     children.push(
       new Paragraph({
@@ -1130,6 +1155,23 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         `(${categories.join(', ')}) incelenmiştir.`
     )
     resultSentences.push(globalRangeLine)
+    if (summary.first && summary.last && declaredRanges.length && declaredRanges.length === evidence.length) {
+      const actualFirst = fmtDate(summary.first, tz)
+      const actualLast = fmtDate(summary.last, tz)
+      if (!declaredFirsts.has(actualFirst) || !declaredLasts.has(actualLast)) {
+        resultSentences.push(
+          summary.first === summary.last
+            ? `Okunan kayıtların tarihi ${fmtDateTime(summary.first, tz)} olarak tespit edilmiştir.`
+            : actualFirst === actualLast
+              ? `Okunan kayıtlar ${actualFirst} tarihinde ${fmtTime(summary.first, tz)}–${fmtTime(
+                  summary.last,
+                  tz
+                )} aralığındadır.`
+              : `Okunan kayıtların tarih aralığı ${fmtDateTime(summary.first, tz)} – ${fmtDateTime(summary.last, tz)} ` +
+                  'olarak tespit edilmiştir.'
+        )
+      }
+    }
     const nightParts = [
       globalCounts.nightVoice > 0 ? `${fmtNumber(globalCounts.nightVoice)} arama kaydı` : '',
       globalCounts.nightSms > 0 ? `${fmtNumber(globalCounts.nightSms)} SMS kaydı` : ''
@@ -1144,10 +1186,11 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     }
     if (duplicateExtra > 0) {
       resultSentences.push(
-        `Dosyada ${fmtNumber(duplicateExtra)} satır fazladır; ` +
+        `${sourceCount > 1 ? 'Dosyalarda toplam' : 'Dosyada'} ${fmtNumber(duplicateExtra)} satır fazladır; ` +
           (dedupeActive(criteria)
             ? 'bu satırlar tek kayıt sayılmış, sayımlar tekrarsız kayıtlar üzerinden yapılmıştır.'
-            : 'sayımlar tüm satırlar üzerinden yapılmıştır.')
+            : 'sayımlar tüm satırlar üzerinden yapılmıştır.') +
+          (sameHashGroups.length ? ' Aynı SHA-256 özetine sahip dosyalar arasında tekilleştirme yapılmamıştır.' : '')
       )
     }
   } else {
@@ -1168,7 +1211,7 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     p('Ayrıca rapor ekinde aşağıdaki ayrıntılı dökümler yer almaktadır:', { indent: true }),
     ...annexItems.map((text) => dashItem(`${text}.`)),
     p(
-      'İşbu rapor ve eki, yukarıda belirtilen inceleme ve değerlendirmeler neticesinde hazırlanmış olup' +
+      `İşbu rapor ve ${hasDuplicates ? 'ekleri' : 'eki'}, yukarıda belirtilen inceleme ve değerlendirmeler neticesinde hazırlanmış olup` +
         `${closingSentence(caseInfo.court)}.`,
       { indent: true }
     ),

@@ -278,7 +278,7 @@ try {
     )
     check(
       'Döküm numara grubu satırı',
-      /1 — Numara: 0500 000 30 01 — \d+ Kayıt Sayısı \(\d+ Arama, \d+ SMS\) · Toplam [\d.]+ sn/.test(text) &&
+      /1 — Numara: 0500 000 30 01 — \d+ kayıt \(\d+ Arama, \d+ SMS\) · Toplam [\d.]+ sn/.test(text) &&
         /# Numara Tür Tarih Saat Süre \(sn\) Görüşme aralığı Gece Uzun 1 0500 000 30 01/.test(text)
     )
   }
@@ -341,7 +341,7 @@ try {
     check('Üstyazı başlığı', text.includes("ANKARA 5. ASLİYE HUKUK MAHKEMESİ'NE") || text.includes('MAHKEMESİ'))
     check(
       'Üstyazı gövdesi',
-      text.includes('raporun ekleri olan EK-1 ayrıntılı görüşme listesi ekte sunulmuştur') &&
+      text.includes('raporun eki olan EK-1 ayrıntılı görüşme listesi ekte sunulmuştur') &&
         text.includes('Bilgilerinize arz ederim.')
     )
     check('Üstyazı imza bloğu', text.includes('Örnek Bilirkişi') && text.includes('Bilgisayar Mühendisi') && text.includes('Sicil No: TEST-1234') && text.includes('Oda sicil 77'))
@@ -553,7 +553,7 @@ try {
     check(
       'Rapor: mükerrer ayrıntısı giriş paragrafında',
       text.includes('tüm alanları birebir aynı olan mükerrer kayıtlardır') &&
-        text.includes('raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir') &&
+        text.includes('raporun eki olan EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir') &&
         text.includes('satır tekrar sayılmadan')
     )
   } else {
@@ -583,9 +583,8 @@ try {
       text.includes('Dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
     check(
-      'Döküm: iki dosyanın tarih aralığını ayrı yazar',
-      text.includes('test-verisi-mukerrer.xlsx: Dosyada bildirilen tarih aralığı 01.12.2026 – 09.12.2026') &&
-        text.includes('test-verisi-mukerrer-kopya.xlsx: Dosyada bildirilen tarih aralığı 01.12.2026 – 09.12.2026')
+      'Döküm: iki dosyanın ortak tarih aralığını bir kez yazar',
+      text.includes('Dosyalarda bildirilen tarih aralığı 01.12.2026 – 09.12.2026 olarak tespit edilmiştir.')
     )
     check(
       'Döküm: ayrı mükerrer bölümü yok',
@@ -612,15 +611,14 @@ try {
     const zip = await JSZip.loadAsync(fs.readFileSync(dupControl))
     const xml = (await zip.file('word/document.xml')?.async('string')) || ''
     const text = xml.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
-    check('Mükerrer listesi hat başlığı', text.includes('1— 0500 000 20 01 — Türk Telekom'))
+    check('Mükerrer listesi hat başlığı', text.includes('1 — 0500 000 20 01 — Türk Telekom'))
     check(
       'Mükerrer listesi hat altında dosyalar',
       text.includes('Tekrar eden dosyalar: test-verisi-mukerrer.xlsx, test-verisi-mukerrer-kopya.xlsx')
     )
     check(
-      'Mükerrer listesi iki dosyanın aralığını ayrı yazar',
-      text.includes('test-verisi-mukerrer.xlsx: Dosyada bildirilen tarih aralığı 01.12.2026 – 09.12.2026') &&
-        text.includes('test-verisi-mukerrer-kopya.xlsx: Dosyada bildirilen tarih aralığı 01.12.2026 – 09.12.2026')
+      'Mükerrer listesi iki dosyanın ortak tarih aralığını bir kez yazar',
+      text.includes('Dosyalarda bildirilen tarih aralığı 01.12.2026 – 09.12.2026 olarak tespit edilmiştir.')
     )
     check(
       'Mükerrer listesi tablosunda dosya sütunu var, arayan yok',

@@ -214,7 +214,7 @@ describe('generateDetailReportDocx', () => {
 
     expect(order.every((index) => index > -1)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(text).toContain('1 — Numara: 0555 111 00 00 — 2 Kayıt Sayısı (2 Arama, 0 SMS) · Toplam 90 sn')
+    expect(text).toContain('1 — Numara: 0555 111 00 00 — 2 kayıt (2 Arama, 0 SMS) · Toplam 90 sn')
   })
 
   it('tek sayma durumunu açıklar ve ayrı mükerrer bölümü açmaz', async () => {
@@ -231,9 +231,9 @@ describe('generateDetailReportDocx', () => {
 
     expect(silent).not.toContain('tek kayıt sayılmıştır')
     expect(silent).toContain('Birebir aynı olan satırlarda 1 satır fazladır; sayımlar tüm satırlar üzerinden yapılmıştır.')
-    expect(silent).toContain('1 — Numara: 0555 111 00 00 — 2 Kayıt Sayısı (2 Arama, 0 SMS) · Toplam 60 sn')
+    expect(silent).toContain('1 — Numara: 0555 111 00 00 — 2 kayıt (2 Arama, 0 SMS) · Toplam 60 sn')
     expect(deduped).toContain('Birebir aynı olan satırlarda 1 satır fazladır; bu satırlar tek kayıt sayılmıştır.')
-    expect(deduped).toContain('1 — Numara: 0555 111 00 00 — 1 Kayıt Sayısı (1 Arama, 0 SMS) · Toplam 30 sn')
+    expect(deduped).toContain('1 — Numara: 0555 111 00 00 — 1 kayıt (1 Arama, 0 SMS) · Toplam 30 sn')
     expect(deduped).toContain('EK-2 Mükerrer Kayıtlar Listesi')
     expect(deduped).not.toContain('MÜKERRER KAYITLAR')
   })
@@ -309,7 +309,11 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('Dosyalar: a.xlsx, b.xlsx')
     expect(text).toContain('0555 900 00 01')
     expect(text).toContain('0555 900 00 02')
-    expect(text).toContain('Birebir aynı olan satırlarda 2 satır fazladır; bu satırlar tek kayıt sayılmıştır.')
+    expect(text).toContain('# Dosya Numara Tür Tarih Saat Süre (sn) Görüşme aralığı Gece Uzun')
+    expect(text).toContain('1 a.xlsx 0555 900 00 01')
+    expect(text).toContain('1 b.xlsx 0555 900 00 02')
+    expect(text).toContain('Tablodaki # kaynak dosyadaki veri satırı numarasıdır')
+    expect(text).toContain('Dosyalarda birebir aynı olan satırlarda 2 satır fazladır; bu satırlar her dosya içinde tek kayıt sayılmıştır.')
     expect(text).not.toContain('MÜKERRER KAYITLAR')
   })
 
@@ -396,7 +400,7 @@ describe('generateDetailReportDocx', () => {
       })
     )
 
-    expect(text).toContain('1 — Numara: 0555 111 00 01 — 2 Kayıt Sayısı (1 Arama, 0 SMS, 1 Veri)')
+    expect(text).toContain('1 — Numara: 0555 111 00 01 — 2 kayıt (1 Arama, 0 SMS, 1 Veri)')
     expect(text).toContain('Numara Arama SMS Veri Toplam sn')
     expect(text).toContain('1 0555 111 00 01 1 0 1 60')
     expect(text).toContain('Veri 01.12.2026 13:00:00 0 — — —')

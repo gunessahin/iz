@@ -34,6 +34,18 @@ function recordKey(record: CommunicationRecord): string {
   ].join('|')
 }
 
+/** Aynı SHA-256 özetini taşıyan dosya adları; aynı içerik iki kez yüklenmiş olabilir. */
+export function identicalEvidenceGroups(evidence: EvidenceMeta[]): string[][] {
+  const byHash = new Map<string, string[]>()
+  for (const item of evidence) {
+    if (!item.sha256) continue
+    const names = byHash.get(item.sha256)
+    if (names) names.push(item.name)
+    else byHash.set(item.sha256, [item.name])
+  }
+  return [...byHash.values()].filter((names) => names.length > 1)
+}
+
 /** Aynı dosyada, aynı tarih, süre ve numaralarla tekrar eden kayıt grupları (en çok tekrar eden başta). */
 export function duplicateGroups(records: CommunicationRecord[]): DuplicateGroup[] {
   const map = new Map<string, CommunicationRecord[]>()
@@ -99,6 +111,7 @@ export function controlRows(
       item.name,
       item.declaredCount === undefined ? 'Yazmıyor' : fmtNumber(item.declaredCount),
       fmtNumber(own.length),
+      fmtNumber(own.length - repeated),
       fmtNumber(repeated),
       fmtNumber(item.skippedRows?.length || 0)
     ]

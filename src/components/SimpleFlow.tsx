@@ -636,7 +636,7 @@ export function SimpleFlow(props: Props) {
           <button className="btn" onClick={() => void downloadDetail()} disabled={!ready || detailBusy}>
             {detailBusy ? 'Liste hazırlanıyor…' : 'Ayrıntılı listeyi indir (DOCX)'}
           </button>
-          <button className="btn" onClick={() => void downloadControl()} disabled={!props.records.length || controlBusy}>
+          <button className="btn" onClick={() => void downloadControl()} disabled={!ready || controlBusy}>
             {controlBusy ? 'Mükerrer liste hazırlanıyor…' : 'Mükerrer kayıt listesini indir (DOCX)'}
           </button>
           <button className="btn" onClick={() => void downloadCover()} disabled={!ready || coverBusy}>

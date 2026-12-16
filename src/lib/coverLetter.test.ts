@@ -67,7 +67,7 @@ describe('generateCoverLetterDocx', () => {
 
     expect(text).toContain(
       'Mahkemenizin yukarıda esas numarası yazılı dosyasında tarafıma tevdi edilen bilirkişilik görevi ' +
-        'uyarınca hazırlanan bilirkişi raporu ile raporun ekleri olan EK-1 ayrıntılı görüşme listesi ekte ' +
+        'uyarınca hazırlanan bilirkişi raporu ile raporun eki olan EK-1 ayrıntılı görüşme listesi ekte ' +
         'sunulmuştur.'
     )
     expect(text).toContain('Bilgilerinize arz ederim.')

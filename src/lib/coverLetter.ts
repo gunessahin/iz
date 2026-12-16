@@ -56,10 +56,10 @@ export async function generateCoverLetterDocx(input: CoverLetterInput): Promise<
               new TextRun({
                 text:
                   'Mahkemenizin yukarıda esas numarası yazılı dosyasında tarafıma tevdi edilen bilirkişilik ' +
-                  'görevi uyarınca hazırlanan bilirkişi raporu ile raporun ekleri ' +
+                  'görevi uyarınca hazırlanan bilirkişi raporu ile ' +
                   (hasDuplicates
-                    ? 'olan EK-1 ayrıntılı görüşme listesi ve EK-2 mükerrer kayıtlar listesi ekte sunulmuştur.'
-                    : 'olan EK-1 ayrıntılı görüşme listesi ekte sunulmuştur.')
+                    ? 'raporun ekleri olan EK-1 ayrıntılı görüşme listesi ve EK-2 mükerrer kayıtlar listesi ekte sunulmuştur.'
+                    : 'raporun eki olan EK-1 ayrıntılı görüşme listesi ekte sunulmuştur.')
               })
             ]
           }),

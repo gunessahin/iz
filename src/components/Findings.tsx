@@ -193,6 +193,7 @@ export function Findings(props: Props) {
   )
   const sections = useMemo(() => reportSections(analysisRecords, props.operators), [analysisRecords, props.operators])
   const fileCount = useMemo(() => new Set(sections.map((section) => section.fileId)).size, [sections])
+  const hatCount = useMemo(() => new Set(sections.map((section) => section.msisdn)).size, [sections])
   const [sectionIndex, setSectionIndex] = useState(0)
   const [tab, setTab] = useState<TabKey>('records')
   const [reportBusy, setReportBusy] = useState<'report' | 'detail' | 'duplicate' | 'cover' | null>(null)
@@ -351,7 +352,8 @@ export function Findings(props: Props) {
     })
     const blob = await rawWorkbook(all, { timeZone: tz })
     const base = (section.fileName || 'kayitlar').replace(/\.[^.]+$/, '')
-    downloadBlob(blob, `Ham-Veri-${base}.xlsx`)
+    const hat = section.msisdn === '—' ? '' : `-${section.msisdn.replace(/\D/g, '')}`
+    downloadBlob(blob, `Ham-Veri-${base}${hat}.xlsx`)
   }
 
   const autoOperator = section.msisdn === '—' ? 'Bilinmiyor' : operatorOf(section.msisdn)
@@ -404,7 +406,7 @@ export function Findings(props: Props) {
 
       <Card
         title="Genel özet"
-        hint={`${fmtNumber(fileCount)} dosya · ${fmtNumber(sections.length)} hat · ${fmtNumber(summary.total)} kayıt`}
+        hint={`${fmtNumber(fileCount)} dosya · ${fmtNumber(hatCount)} hat · ${fmtNumber(summary.total)} kayıt`}
         collapsible
         defaultOpen
       >

@@ -99,6 +99,17 @@ describe('Findings', () => {
     expect(screen.getByText(/1 \/ 1 kayıt gösteriliyor/)).toBeTruthy()
   })
 
+  it('genel özette aynı hattı iki dosyada tek hat olarak sayar', () => {
+    renderFindings({
+      records: [
+        rec({ start: '2026-12-01T09:00:00.000Z', msisdn: '05321234567', sourceFile: 'a.xlsx' }),
+        rec({ start: '2026-12-02T09:00:00.000Z', msisdn: '05321234567', sourceFile: 'b.xlsx' })
+      ]
+    })
+
+    expect(screen.getByText('2 dosya · 1 hat · 2 kayıt')).toBeTruthy()
+  })
+
   it('hat kartında dosyanın kayıt sayılarını tablo olarak gösterir', () => {
     renderFindings()
 

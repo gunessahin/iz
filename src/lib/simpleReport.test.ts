@@ -1,6 +1,6 @@
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
-import type { CommunicationRecord } from '../types'
+import type { CommunicationRecord, EvidenceMeta } from '../types'
 import { DEFAULT_CRITERIA } from './criteria'
 import { generateSimpleReportDocx } from './simpleReport'
 
@@ -174,7 +174,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(heading).toBeLessThan(text.indexOf('Toplam kayıt'))
     expect(text).not.toContain('3.1 ')
     expect(text).not.toContain('Kaynak dosya')
-    expect(text).toContain('1— 0500 000 00 01 — ')
+    expect(text).toContain('1 — 0500 000 00 01 — ')
     expect(text).toContain(
       'Bulgular, kaynak dosya bazında ayrı ayrı verilmiş; her dosyanın hatları ayrıca belirtilmiştir (1 hat).'
     )
@@ -194,8 +194,8 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
       heatmapImages: [png, png]
     })
     const text = await docText(blob)
-    const first = text.indexOf('1— 0500 000 00 01 — ')
-    const second = text.indexOf('2— 0500 000 00 02 — ')
+    const first = text.indexOf('1 — 0500 000 00 01 — ')
+    const second = text.indexOf('2 — 0500 000 00 02 — ')
 
     expect(first).toBeGreaterThan(text.indexOf('BULGULAR'))
     expect(second).toBeGreaterThan(first)
@@ -203,7 +203,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text.slice(second)).toContain('İnceleme, bu bölümde yer alan 1 kayıt')
 
     const xml = await docPart(blob, 'word/document.xml')
-    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}2— 0500 000 00 02/)
+    expect(xml).toMatch(/<w:pageBreakBefore\/>[^]{0,400}2 — 0500 000 00 02/)
 
     const zip = await JSZip.loadAsync(await readArrayBuffer(blob))
     const media = Object.keys(zip.files).filter((name) => name.startsWith('word/media/') && name.endsWith('.png'))
@@ -476,6 +476,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
       })
       const text = await docText(blob)
       expect(text).toContain(`neticesinde hazırlanmış ${expected}`)
+      if (!court) expect(text).toContain('SAYIN HÂKİMLİĞE')
     }
   })
 
@@ -887,7 +888,7 @@ describe('mükerrer kayıtlar', () => {
     expect(text).toContain('Her gruptan bir satır bırakılmış, kalan 1 satır tekrar sayılmadan inceleme 2 kayıt üzerinden yapılmıştır.')
     expect(text).toContain('Kayıt (tekrarsız)')
     expect(text).toContain('Dosyada 1 satır fazladır; bu satırlar tek kayıt sayılmış, sayımlar tekrarsız kayıtlar üzerinden yapılmıştır.')
-    expect(text).toContain('raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir')
+    expect(text).toContain('raporun eki olan EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir')
     expect(text).toContain('aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden')
     expect(text).toContain('SONUÇ')
   })
@@ -902,10 +903,84 @@ describe('mükerrer kayıtlar', () => {
         'satır bırakılarak inceleme tekrarsız kayıtlar üzerinden yapılmıştır.'
     )
     expect(text).not.toContain('satır tekrar sayılmış')
-    expect(text).toContain('Mükerrer satırların tamamı, raporun eki olan Mükerrer Kayıtlar Listesi’nde gösterilmiştir.')
+    expect(text).toContain('Mükerrer satırların tamamı, raporun eki olan EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir.')
     expect(text).toContain('Mükerrer Kayıtlar Listesi')
     expect(text).toContain('EK-1: Ayrıntılı Görüşme Listesi')
     expect(text).toContain('EK-2: Mükerrer Kayıtlar Listesi')
+  })
+
+  it('aynı SHA-256 özetli dosyaları uyarır ve dosyalar arası tekilleştirme yapmaz', async () => {
+    const evidence: EvidenceMeta[] = [
+      { id: 'e1', name: 'a.xlsx', size: 1, sha256: 'abc', importedAt: '', kind: 'xlsx' },
+      { id: 'e2', name: 'b.xlsx', size: 1, sha256: 'abc', importedAt: '', kind: 'xlsx' }
+    ]
+    const text = await docText(
+      await generateSimpleReportDocx({
+        ...base,
+        evidence,
+        records: [
+          rec({ id: 'a1', start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx', evidenceId: 'e1' }),
+          rec({ id: 'a2', start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx', evidenceId: 'e1' }),
+          rec({ id: 'b1', start: '2026-12-01T09:00:00.000Z', sourceFile: 'b.xlsx', evidenceId: 'e2' }),
+          rec({ id: 'b2', start: '2026-12-01T09:00:00.000Z', sourceFile: 'b.xlsx', evidenceId: 'e2' })
+        ],
+        criteria: { ...DEFAULT_CRITERIA }
+      })
+    )
+
+    expect(text).toContain('Aynı SHA-256 özetine sahip dosyalar: a.xlsx ile b.xlsx.')
+    expect(text).toContain('dosyalar arasında tekilleştirme yapılmamıştır')
+    expect(text).toContain('Dosyalarda toplam 2 satır fazladır')
+  })
+
+  it('bildirilen tarih aralığı okunan aralıktan farklıysa ikisini de yazar', async () => {
+    const text = await docText(
+      await generateSimpleReportDocx({
+        ...base,
+        evidence: [
+          {
+            id: 'e1',
+            name: 'a.xlsx',
+            size: 1,
+            sha256: 'abc',
+            importedAt: '',
+            kind: 'xlsx',
+            declaredRange: { start: '2026-11-01 00:00:00', end: '2026-11-30 23:59:59', hasTime: true }
+          }
+        ],
+        records: [rec({ start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx', evidenceId: 'e1' })],
+        criteria: { ...DEFAULT_CRITERIA }
+      })
+    )
+
+    expect(text).toContain('Dosyada bildirilen tarih aralığı 01.11.2026 00:00:00 – 30.11.2026 23:59:59 olarak tespit edilmiştir.')
+    expect(text).toContain('Okunan kayıtların tarihi 01.12.2026 12:00:00 olarak tespit edilmiştir.')
+  })
+
+  it('bildirilen aralık farklıysa aynı gün içindeki okunan saat aralığını yazar', async () => {
+    const text = await docText(
+      await generateSimpleReportDocx({
+        ...base,
+        evidence: [
+          {
+            id: 'e1',
+            name: 'a.xlsx',
+            size: 1,
+            sha256: 'abc',
+            importedAt: '',
+            kind: 'xlsx',
+            declaredRange: { start: '2026-11-01', end: '2026-11-30', hasTime: false }
+          }
+        ],
+        records: [
+          rec({ id: 'a1', start: '2026-12-01T09:00:00.000Z', sourceFile: 'a.xlsx', evidenceId: 'e1' }),
+          rec({ id: 'a2', start: '2026-12-01T11:00:00.000Z', sourceFile: 'a.xlsx', evidenceId: 'e1' })
+        ],
+        criteria: { ...DEFAULT_CRITERIA }
+      })
+    )
+
+    expect(text).toContain('Okunan kayıtlar 01.12.2026 tarihinde 12:00:00–14:00:00 aralığındadır.')
   })
 
   it('grup satırı, tekrar sayılan satır ve incelenen kayıt sayılarını ayrı ayrı yazar', async () => {
@@ -1172,9 +1247,9 @@ describe('hat ifadesi', () => {
       criteria: DEFAULT_CRITERIA
     })
     const text = await docText(blob)
-    expect(text).toContain('1— 0500 000 00 01 — Türk Telekom')
-    expect(text).toContain('2— 0500 000 00 02 — Türk Telekom')
-    expect(text).toContain('3— 0500 000 00 03 — Türk Telekom')
+    expect(text).toContain('1 — 0500 000 00 01 — Türk Telekom')
+    expect(text).toContain('2 — 0500 000 00 02 — Türk Telekom')
+    expect(text).toContain('3 — 0500 000 00 03 — Türk Telekom')
     expect(text).toContain(
       '0500 000 00 01 (Türk Telekom), 0500 000 00 02 (Türk Telekom) ve 0500 000 00 03 (Türk Telekom) ' +
         'numaralı hatlara ait toplam 3 kayıt'

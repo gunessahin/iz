@@ -26,7 +26,7 @@ import {
   type ReportCriteria
 } from './criteria'
 import { groupByHat, groupBySourceFile, operatorOverridesByHat } from './group'
-import { dedupeRecords, duplicateGroups } from './importCheck'
+import { dedupeRecords, duplicateGroups, identicalEvidenceGroups } from './importCheck'
 import { typeLabel } from './labels'
 import { formatMsisdn, operatorOf } from './operator'
 import {
@@ -77,7 +77,9 @@ export const DETAIL_ROW_LINE = 216
 /** Ayrıntılı döküm ve mükerrer tablolarında ortak, sabit ve sıkı satır yüksekliği. */
 export const COMPACT_ROW_HEIGHT = 184
 export const DETAIL_HEADERS = ['#', 'Numara', 'Tür', 'Tarih', 'Saat', 'Süre (sn)', 'Görüşme aralığı', 'Gece', 'Uzun']
+export const DETAIL_HEADERS_WITH_FILE = ['#', 'Dosya', ...DETAIL_HEADERS.slice(1)]
 export const DETAIL_RATIOS = [560, 1450, 750, 1150, 950, 1050, 1700, 700, 716]
+export const DETAIL_RATIOS_WITH_FILE = [460, 1250, 1300, 680, 1000, 850, 900, 1400, 650, 656]
 
 export function fitToPage(ratios: number[]): number[] {
   const total = ratios.reduce((sum, value) => sum + value, 0)
@@ -87,6 +89,7 @@ export function fitToPage(ratios: number[]): number[] {
 }
 
 export const DETAIL_WIDTHS = fitToPage(DETAIL_RATIOS)
+export const DETAIL_WIDTHS_WITH_FILE = fitToPage(DETAIL_RATIOS_WITH_FILE)
 
 function declaredRangeNotes(
   evidence: EvidenceMeta[] | undefined,
@@ -94,11 +97,15 @@ function declaredRangeNotes(
   timezone: 'UTC' | 'UTC+3',
   tz: string
 ): string[] {
-  return (evidence || []).flatMap((item) => {
+  const entries = (evidence || []).flatMap((item) => {
     if (!item.declaredRange || !files.includes(item.name)) return []
     const sentence = declaredRangeSentence(parsedDeclaredRange(item.declaredRange, timezone), tz)
-    return sentence ? [files.length > 1 ? `${item.name}: ${sentence}` : sentence] : []
+    return sentence ? [{ name: item.name, sentence }] : []
   })
+  if (entries.length > 1 && new Set(entries.map((entry) => entry.sentence)).size === 1) {
+    return [entries[0].sentence.replace(/^Dosyada /, 'Dosyalarda ')]
+  }
+  return entries.map((entry) => (files.length > 1 ? `${entry.name}: ${entry.sentence}` : entry.sentence))
 }
 
 export interface GridCell {
@@ -232,18 +239,20 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const tz = timezone === 'UTC+3' ? 'Europe/Istanbul' : 'UTC'
   const duplicates = duplicateGroups(records)
   const extraDuplicates = duplicates.reduce((sum, group) => sum + group.count - 1, 0)
+  const sameHashGroups = identicalEvidenceGroups(evidence || [])
+  const multiSource = new Set(records.map((record) => record.sourceFile || record.evidenceId || '—')).size > 1
   const analysis = dedupeActive(criteria) && extraDuplicates > 0 ? dedupeRecords(records) : records
   const groups = groupByHat(analysis)
   const hatOperators = operatorOverridesByHat(groupBySourceFile(records), operators)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
 
-  const detailRows = (list: CommunicationRecord[]): GridCell[][] =>
+  const detailRows = (list: CommunicationRecord[], showFile: boolean): GridCell[][] =>
     [...list]
       .sort((a, b) => a.start.localeCompare(b.start))
       .map((record) => {
         const night = isNightRecord(record, criteria, tz)
         const long = criteria.longCallSec > 0 && record.durationSec > criteria.longCallSec
-        return [
+        const row: GridCell[] = [
           { text: dataRowOf(record) ? fmtNumber(dataRowOf(record)) : '—' },
           { text: formatMsisdn(record.counterpart || '—') },
           { text: typeLabel(record.type) },
@@ -254,6 +263,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
           { text: night ? 'Evet' : '—', fill: night ? NIGHT_FILL : undefined },
           { text: long ? 'Evet' : '—', fill: long ? LONG_FILL : undefined }
         ]
+        return showFile ? [row[0], { text: record.sourceFile || '—' }, ...row.slice(1)] : row
       })
 
   const kindCounts = (
@@ -276,7 +286,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const topLine = (seq: number, row: CounterpartRow, list: CommunicationRecord[]): string => {
     const counts = kindCounts(list)
     return (
-      `${seq} — Numara: ${formatMsisdn(row.number)} — ${fmtNumber(list.length)} Kayıt Sayısı ` +
+      `${seq} — Numara: ${formatMsisdn(row.number)} — ${fmtNumber(list.length)} kayıt ` +
       `(${kindText(counts)}) · Toplam ${fmtNumber(row.totalDuration)} sn`
     )
   }
@@ -293,11 +303,14 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const tzLabel = timezone === 'UTC+3' ? 'Europe/Istanbul (UTC+3)' : 'UTC'
   const duplicateNote =
     extraDuplicates > 0
-      ? dedupeActive(criteria)
-        ? `Birebir aynı olan satırlarda ${fmtNumber(extraDuplicates)} satır fazladır; bu satırlar tek kayıt ` +
-          'sayılmıştır. Mükerrer satırların tamamı EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
-        : `Birebir aynı olan satırlarda ${fmtNumber(extraDuplicates)} satır fazladır; sayımlar tüm satırlar ` +
-          'üzerinden yapılmıştır. Ayrıntılar EK-2 Mükerrer Kayıtlar Listesi’ndedir.'
+      ? `${multiSource ? 'Dosyalarda birebir' : 'Birebir'} aynı olan satırlarda ` +
+        `${fmtNumber(extraDuplicates)} satır fazladır; ` +
+        (dedupeActive(criteria)
+          ? multiSource
+            ? 'bu satırlar her dosya içinde tek kayıt sayılmıştır. '
+            : 'bu satırlar tek kayıt sayılmıştır. '
+          : 'sayımlar tüm satırlar üzerinden yapılmıştır. ') +
+        'Mükerrer satırların tamamı EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir.'
       : ''
 
   const children: Array<Paragraph | Table> = [
@@ -314,8 +327,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       ]
     }),
     metaLine([
-      { text: 'MAHKEME: ', bold: true },
-      { text: `${caseInfo.court || '—'} — ` },
+      ...((caseInfo.court || '').trim() ? [{ text: 'MAHKEME: ', bold: true }, { text: `${caseInfo.court} — ` }] : []),
       { text: 'DOSYA NO: ', bold: true },
       { text: caseInfo.fileNo || '—' }
     ]),
@@ -334,11 +346,22 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     para(
       `Bu döküm, her hattın en çok görüşülen numaralarından en fazla ilk ${fmtNumber(topLimit)} numarayı, bunlar dışındaki gece ` +
         'iletişimini ve numara dökümüne girmeyen veri/diğer kayıtlarını kapsar. Diğer numaralara ait arama/SMS ' +
-        'kayıtları ayrıca dökümlenmemiştir.',
+        'kayıtları ayrıca dökümlenmemiştir. Tablodaki # kaynak dosyadaki veri satırı numarasıdır; numara grubu ' +
+        'başlığındaki sıra ise hat içindeki sıradır.',
       { size: NOTE_SIZE, after: 60 }
     ),
     para(`Tarih ve saatler ${tzLabel} dilimine göre gösterilmiştir.`, { size: NOTE_SIZE, after: 60 }),
-    ...(duplicateNote ? [para(duplicateNote, { size: NOTE_SIZE, after: 80 })] : [])
+    ...(duplicateNote ? [para(duplicateNote, { size: NOTE_SIZE, after: 80 })] : []),
+    ...(sameHashGroups.length
+      ? [
+          para(
+            `Aynı SHA-256 özetine sahip dosyalar: ${sameHashGroups
+              .map((names) => names.join(' ile '))
+              .join('; ')}. Bu dosyalar aynı içeriği taşıyor olabilir; dosyalar arasında tekilleştirme yapılmamıştır.`,
+            { size: NOTE_SIZE, after: 80 }
+          )
+        ]
+      : [])
   ]
   groups.forEach((group, index) => {
     const number = group.number === '—' ? '—' : formatMsisdn(group.number)
@@ -355,6 +378,9 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       )
 
     const rangeNotes = declaredRangeNotes(evidence, group.files, timezone, tz)
+    const showFile = group.files.length > 1
+    const detailHeaders = showFile ? DETAIL_HEADERS_WITH_FILE : DETAIL_HEADERS
+    const detailWidths = showFile ? DETAIL_WIDTHS_WITH_FILE : DETAIL_WIDTHS
     children.push(
       sectionTitle(`${index + 1} — Telefon: ${number} — Operatör: ${operator}`, index > 0),
       para(`Dosya${group.files.length > 1 ? 'lar' : ''}: ${group.files.join(', ')}`, {
@@ -421,7 +447,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         seq += 1
         children.push(
           groupTitle(topLine(seq, row, list)),
-          gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
+          gridTable(detailHeaders, detailRows(list, showFile), detailWidths)
         )
       }
     }
@@ -445,7 +471,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         nightSeq += 1
         children.push(
           groupTitle(nightLine(nightSeq, row, list)),
-          gridTable(DETAIL_HEADERS, detailRows(list), DETAIL_WIDTHS)
+          gridTable(detailHeaders, detailRows(list, showFile), detailWidths)
         )
       }
     }
@@ -463,7 +489,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
           size: NOTE_SIZE,
           after: 120
         }),
-        gridTable(DETAIL_HEADERS, detailRows(otherRecords), DETAIL_WIDTHS)
+        gridTable(detailHeaders, detailRows(otherRecords, showFile), detailWidths)
       )
     }
   })
@@ -471,7 +497,9 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   children.push(
     para(
       'Sınırlılık: Bu döküm yalnızca dosyadaki teknik alanlara dayanmaktadır; kayıt içeriği, kimlik, kesin ' +
-        'konum veya hukuki nitelendirme değerlendirilmemiştir.',
+        'konum veya hukuki nitelendirme değerlendirilmemiştir. Kayıtların doğruluğu sunulan dosyanın ' +
+        'doğruluğuna bağlıdır. Operatör bilgileri dosyada belirtildiği veya yükleme sırasında seçildiği ' +
+        'şekildedir.',
       { size: NOTE_SIZE, after: 120 }
     ),
     ...signatureParagraphs(profile, reportDate, 480, BODY_SIZE, true)
