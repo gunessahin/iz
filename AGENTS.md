@@ -30,6 +30,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 - `src/components/SimpleFlow.tsx` — Başla akışı (bilgi → dosya → rapor)
 - `src/components/Findings.tsx` — Bulgular sayfası (dosya sekmeleri + 6 alt sekme, operatör seçimi)
 - `src/lib/import.ts` / `src/lib/parseTable.ts` — dosya okuma ve normalizasyon
+- `src/lib/declaredCount.ts` / `src/lib/declaredRange.ts` — dosyanın bildirdiği kayıt sayısı ve tarih aralığı
 - `src/lib/group.ts` — kayıtları kaynak dosyaya göre gruplar (raporda hat başına ayrı bölüm)
 - `src/lib/operator.ts` — numara bloğundan operatör ve 4-3-2-2 numara biçimi
 - `src/lib/textTable.ts` / `src/lib/pdf.ts` — PDF metni ve OCR
@@ -95,7 +96,7 @@ Vite 5 · React 18 · TypeScript 5 · SheetJS · pdf.js · Tesseract.js · docx 
 
 ## Bilinen sınırlar
 - PDF’ten kayıt çıkmazsa Excel/CSV önerilir; çok karmaşık düzenlerde metin elle düzeltilebilir.
-- PDF’in bildirdiği kayıt sayısı ile okunan kayıt sayısı karşılaştırılır; fark varsa uyarı çıkar.
+- Dosyanın (Excel/CSV/PDF) bildirdiği kayıt sayısı (`TESPİT EDİLEN KAYIT SAYISI`, `BİLDİRİLEN KAYIT SAYISI`, `TOPLAM KAYIT` gibi) okunur ve okunan kayıt sayısıyla karşılaştırılır; fark varsa uyarı çıkar. Dosyada böyle bir sayı yoksa EK-2’de `—` gösterilir.
 - Birebir tekrar eden satırlar sayılır ve uyarı olarak gösterilir; raporda ayrı bölüm açılır.
 - Aynı hizada yazılan iki kayıt tek satıra düşerse `splitMergedRecords` y konumuna göre ayırır; ayrılamazsa sayfa uyarısı çıkar.
 - Sayfa başına okuma sayıları (`pageStats`) ve metindeki veri satırı sayısı (`textRows`) kullanıcıya gösterilir.

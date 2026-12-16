@@ -1,4 +1,5 @@
 import type { ParsedTable } from '../types'
+import { extractDeclaredCountFromRows } from './declaredCount'
 import { extractDeclaredRangeFromRows } from './declaredRange'
 import { detectHeaderRow } from './headers'
 
@@ -160,9 +161,10 @@ export async function parseBuffer(
 
   rows = trimEmptyColumns(rows)
   const declaredRange = extractDeclaredRangeFromRows(rows)
+  const declaredCount = extractDeclaredCountFromRows(rows)
   const headerIdx = detectHeaderRow(rows)
   if (headerIdx < 0) throw new Error('Dosyada veri bulunamadı.')
   const headers = rows[headerIdx].map((h, i) => h || `Sütun ${i + 1}`)
   const dataRows = rows.slice(headerIdx + 1).filter((r) => r.some((c) => c !== ''))
-  return { headers, rows: dataRows, fileName: name, sheetName, declaredRange }
+  return { headers, rows: dataRows, fileName: name, sheetName, declaredCount, declaredRange }
 }

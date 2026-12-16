@@ -114,7 +114,8 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
       true
     ),
     para(
-      'Dosyanın bildirdiği, dosyanın kendi beyan ettiği kayıt sayısıdır. Okunan satır, dosyadan okunabilen ' +
+      'Dosyanın bildirdiği, dosyanın kendi beyan ettiği kayıt sayısıdır; dosyada böyle bir sayı yoksa “—” gösterilir. ' +
+        'Okunan satır, dosyadan okunabilen ' +
         'veri satırı sayısıdır. Kayda dönüşen, bu satırlardan oluşturulan kayıt sayısıdır (mükerrerler dahil). ' +
         'Atlanan satır, okunamayan satır sayısıdır.',
       { size: NOTE_SIZE, after: 60 }

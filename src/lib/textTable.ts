@@ -1,4 +1,5 @@
 import type { ParsedTable } from '../types'
+import { extractDeclaredCountFromLines } from './declaredCount'
 import { extractDeclaredRangeFromLines } from './declaredRange'
 import { autoMap, detectHeaderRow } from './headers'
 import { classifyOperatorCode } from './util'
@@ -224,14 +225,12 @@ export function parseTextTable(
     .filter(looksLikeData)
   const splitRows = mergeSplitTableRows(dataRows)
   const padded = splitRows.rows.map((row) => alignRow(row, headers, maxCols))
-  const declared = /TESP[İI]T\s+ED[İI]LEN\s+KAYIT\s+SAYISI[^\d]{0,40}(\d[\d.,]*)/i.exec(text)
-  const declaredCount = declared ? Number(declared[1].replace(/[.,]/g, '')) : undefined
   return {
     headers,
     rows: padded,
     fileName,
     sheetName: 'Metin',
-    declaredCount: Number.isFinite(declaredCount) ? declaredCount : undefined,
+    declaredCount: extractDeclaredCountFromLines(lines),
     declaredRange: extractDeclaredRangeFromLines(lines),
     mergedRows: splitRows.merged
   }
