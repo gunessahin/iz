@@ -243,6 +243,11 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
   const sameHashGroups = identicalEvidenceGroups(evidence || [])
   const multiSource = new Set(records.map((record) => record.sourceFile || record.evidenceId || '—')).size > 1
   const analysis = dedupeActive(criteria) && extraDuplicates > 0 ? dedupeRecords(records) : records
+  const voiceSms = analysis.filter((record) => record.type === 'VOICE' || record.type === 'SMS')
+  const hasIncoming = voiceSms.some((record) => record.direction === 'MT' || record.direction === 'SMS-MT')
+  const onlyOutgoing =
+    voiceSms.length > 0 && voiceSms.every((record) => record.direction === 'MO' || record.direction === 'SMS-MO')
+  const noIncoming = voiceSms.length > 0 && !hasIncoming
   const groups = groupByHat(analysis)
   const hatOperators = operatorOverridesByHat(groupBySourceFile(records), operators)
   const reportDate = caseDate(caseInfo.reportDate || new Date().toISOString())
@@ -346,6 +351,16 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
           })
         ]
       : []),
+    ...(onlyOutgoing
+      ? [
+          para(
+            'Dosyada yalnızca giden arama/SMS kayıtları bulunmaktadır; gelen yönlü kayıt dosyada yer almamaktadır.',
+            { size: NOTE_SIZE, after: 60 }
+          )
+        ]
+      : noIncoming
+        ? [para('Dosyada gelen yönlü arama/SMS kaydı bulunmamaktadır.', { size: NOTE_SIZE, after: 60 })]
+        : []),
     para(
       `Kriterler: Gece ${fmtHour(criteria.nightStart)}–${fmtHour(criteria.nightEnd)} — ` +
         `Uzun > ${fmtNumber(criteria.longCallSec)} sn. ` +
@@ -353,7 +368,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
       { size: NOTE_SIZE, after: 60 }
     ),
     para(
-      `Bu döküm, her hattın en çok görüşülen numaralarından en fazla ilk ${fmtNumber(topLimit)} numarayı, bunlar dışındaki gece ` +
+      `Bu döküm, inceleme tercihi olarak her hattın en çok görüşülen numaralarından en fazla ilk ${fmtNumber(topLimit)} numarayı, bunlar dışındaki gece ` +
         'iletişimini ve numara dökümüne girmeyen veri/diğer kayıtlarını kapsar. Diğer numaralara ait arama/SMS ' +
         'kayıtları ayrıca dökümlenmemiştir. Tablodaki # kaynak dosyadaki veri satırı numarasıdır; numara grubu ' +
         'başlığındaki sıra ise hat içindeki sıradır.',

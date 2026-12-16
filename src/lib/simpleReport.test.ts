@@ -173,7 +173,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(heading).toBeGreaterThan(text.indexOf('BULGULAR'))
     expect(heading).toBeLessThan(text.indexOf('Toplam kayıt'))
     expect(text).not.toContain('3.1 ')
-    expect(text).not.toContain('Kaynak dosya')
+    expect(text).not.toContain('Kaynak dosya:')
     expect(text).toContain('1 — 0500 000 00 01 — ')
     expect(text).toContain(
       'Bulgular, kaynak dosya bazında ayrı ayrı verilmiş; her dosyanın hatları ayrıca belirtilmiştir (1 hat).'
@@ -413,6 +413,22 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     expect(text).not.toContain('gözden geçirilip imzalanmalıdır')
   })
 
+  it('gece aramalarının toplam süresini ve giden kayıt notunu yazar', async () => {
+    const blob = await generateSimpleReportDocx({
+      ...base,
+      caseInfo,
+      records: [rec({ start: '2026-12-01T22:30:00.000Z', durationSec: 90 })],
+      criteria: DEFAULT_CRITERIA
+    })
+    const text = await docText(blob)
+
+    expect(text).toContain(
+      'Dosyada yalnızca giden arama/SMS kayıtları bulunmaktadır; gelen yönlü kayıt dosyada yer almamaktadır.'
+    )
+    expect(text).toContain('Gece saatlerinde 1 arama kaydı bulunmaktadır.')
+    expect(text).toContain('Gece saatlerinde yapılan aramaların toplam süresi 1 dk 30 sn.')
+  })
+
   it('sonuç bölümünü madde işareti yerine paragraf olarak yazar', async () => {
     const blob = await generateSimpleReportDocx({
       ...base,
@@ -568,7 +584,7 @@ describe('generateSimpleReportDocx künye ve bölümler', () => {
     })
     const text = await docText(blob)
 
-    expect(text).toContain('Tarih ve saatler Europe/Istanbul (UTC+3) dilimine göre gösterilmiştir.')
+    expect(text).toContain('Kaynak dosyadaki tarih ve saatler Türkiye saatidir; rapor da Europe/Istanbul (UTC+3) diliminde gösterilmiştir.')
     expect(text).toContain('a.pdf: bildirilen 2, okunan 1, atlanan 1.')
     expect(text).toContain('Okunamayan satır 7: Tarih çözümlenemedi.')
     expect(text).toContain('OCR kullanılan dosyalar: a.pdf.')
@@ -854,7 +870,8 @@ describe('generateSimpleReportDocx ölçüt tablosu', () => {
     const text = await docText(blob)
 
     expect(text).toContain(
-      'En çok görüşülen 2 numara gösterilmiştir; sıralama arama sayısına göre yapılmış; SMS ve veri sayıları ayrıca gösterilmiştir.'
+      'En çok görüşülen 2 numara gösterilmiştir; inceleme tercihi olarak en fazla ilk 2 numara alınmıştır. ' +
+        'Sıralama önce arama adedine, arama adedi eşitse SMS adedine, o da eşitse toplam süreye göre yapılmıştır.'
     )
     expect(text).toContain('Gece: 00:00–06:00 arası arama / SMS adedi')
     const startIdx = text.indexOf('En çok görüşülen numaralar')
@@ -886,7 +903,12 @@ describe('mükerrer kayıtlar', () => {
       'Bu bölümde yer alan toplam 3 kaydın 2 satırı, tüm alanları birebir aynı olan mükerrer kayıtlardır (1 grup).'
     )
     expect(text).toContain('Her gruptan bir satır bırakılmış, kalan 1 satır tekrar sayılmadan inceleme 2 kayıt üzerinden yapılmıştır.')
+    expect(text).toContain('Kayıt (ham)')
     expect(text).toContain('Kayıt (tekrarsız)')
+    const rows = await docRows(blob)
+    const headerIndex = rows.findIndex((cells) => cells[1] === 'Kaynak / Dosya')
+    expect(rows[headerIndex + 1].slice(4, 6)).toEqual(['3', '2'])
+    expect(text).toContain('Ham kayıt sayısı 3, tekrarsız kayıt sayısı 2;')
     expect(text).toContain('Dosyada 1 satır fazladır; bu satırlar tek kayıt sayılmış, sayımlar tekrarsız kayıtlar üzerinden yapılmıştır.')
     expect(text).toContain('raporun eki olan EK-2 Mükerrer Kayıtlar Listesi’nde gösterilmiştir')
     expect(text).toContain('aynı olayın iki kez kaydı mı, yoksa iki ayrı kayıt mı olduğu dosya içeriğinden')

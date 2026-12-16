@@ -407,7 +407,7 @@ describe('generateDetailReportDocx', () => {
     expect(text).toContain('Veri ve Diğer Kayıtlar — 2')
     expect(text).toContain('Veri 01.12.2026 14:00:00 0 — — —')
     expect(text.indexOf('Veri ve Diğer Kayıtlar')).toBeGreaterThan(text.indexOf('Numara Bazında Döküm'))
-    expect(text).toContain('Bu döküm, her hattın en çok görüşülen numaralarından en fazla ilk 5 numarayı')
+    expect(text).toContain('Bu döküm, inceleme tercihi olarak her hattın en çok görüşülen numaralarından en fazla ilk 5 numarayı')
     expect(text).toContain('Tarih ve saatler Europe/Istanbul (UTC+3) dilimine göre gösterilmiştir.')
     expect(text).toContain('Sınırlılık: Bu döküm yalnızca dosyadaki teknik alanlara dayanmaktadır')
   })

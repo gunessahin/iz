@@ -30,6 +30,7 @@ import {
   bulguCounts,
   nightExcludeCount,
   nightRowsExcludingBusiest,
+  isNightRecord,
   dedupeActive,
   fmtHour,
   topCounterpartRows,
@@ -55,10 +56,6 @@ function joinWithVe(items: string[]): string {
 /** "ilk N numaraya" / tek numara için "numaraya" ifadesi. */
 function firstNPhrase(count: number): string {
   return count > 1 ? `ilk ${fmtNumber(count)} numaraya` : 'numaraya'
-}
-
-function timeZoneLabel(timezone: 'UTC' | 'UTC+3'): string {
-  return timezone === 'UTC+3' ? 'Europe/Istanbul (UTC+3)' : 'UTC'
 }
 
 /** Kayıtların tarih aralığını tek kayıt, aynı gün ve farklı gün durumlarına göre yazar. */
@@ -643,8 +640,23 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   const sourceCount = new Set(records.map((record) => record.sourceFile || record.evidenceId || '—')).size
   const analysis = dedupeActive(criteria) && duplicates.length ? dedupeRecords(records) : records
   const summary = summarize(analysis)
+  const voiceSms = analysis.filter((record) => record.type === 'VOICE' || record.type === 'SMS')
+  const hasIncoming = voiceSms.some((record) => record.direction === 'MT' || record.direction === 'SMS-MT')
+  const onlyOutgoing =
+    voiceSms.length > 0 && voiceSms.every((record) => record.direction === 'MO' || record.direction === 'SMS-MO')
+  const noIncoming = voiceSms.length > 0 && !hasIncoming
+  const hasLocation = analysis.some((record) => record.cellId || record.lac || record.imei || record.imsi || record.ip)
+  const nightVoiceSeconds = analysis
+    .filter((record) => record.type === 'VOICE' && isNightRecord(record, criteria, tz))
+    .reduce((sum, record) => sum + record.durationSec, 0)
   const groups = groupBySourceFile(analysis)
+  const rawGroups = groupBySourceFile(records)
   const sections = reportSections(analysis, operators)
+  const showRawCounts = dedupeActive(criteria) && duplicates.length > 0
+  const rawCountFor = (group: { id: string; name: string }): number =>
+    rawGroups.find((raw) => raw.id === group.id)?.records.length ??
+    rawGroups.find((raw) => raw.name === group.name)?.records.length ??
+    0
 
   const declaredRanges = evidence
     .map((item) => parsedDeclaredRange(item.declaredRange, timezone))
@@ -671,18 +683,21 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     const [main] = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     const fileSummary = summarize(group.records)
     const number = main ? `${formatMsisdn(main[0])}${counts.size > 1 ? ` (+${counts.size - 1} hat)` : ''}` : '—'
+    const countsCell = showRawCounts
+      ? [fmtNumber(rawCountFor(group)), fmtNumber(group.records.length)]
+      : [fmtNumber(group.records.length)]
     return [
       group.name,
       number,
       operators?.[group.id] || operators?.[group.name] || (main ? operatorOf(main[0]) : '—'),
-      fmtNumber(group.records.length),
+      ...countsCell,
       fileSummary.first ? fmtDate(fileSummary.first, tz) : '—',
       fileSummary.last ? fmtDate(fileSummary.last, tz) : '—'
     ]
   })
   for (const item of evidence) {
     if (!groups.some((group) => group.id === item.id || (group.id === group.name && group.name === item.name))) {
-      fileRows.push([item.name, '—', '—', '0', '—', '—'])
+      fileRows.push(showRawCounts ? [item.name, '—', '—', '0', '0', '—', '—'] : [item.name, '—', '—', '0', '—', '—'])
     }
   }
 
@@ -745,19 +760,43 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
   else if (fileRows.length) {
     children.push(p(`İnceleme materyali, ${fmtNumber(fileRows.length)} kaynak dosyadan oluşmaktadır.`))
   }
-  const materialCountHeader = dedupeActive(criteria) && duplicates.length ? 'Kayıt (tekrarsız)' : 'Kayıt'
+  const materialHeaders = showRawCounts
+    ? ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt (ham)', 'Kayıt (tekrarsız)', 'İlk', 'Son']
+    : ['Kaynak / Dosya', 'Telefon', 'Operatör', 'Kayıt', 'İlk', 'Son']
   children.push(
     table(
-      ['Kaynak / Dosya', 'Telefon', 'Operatör', materialCountHeader, 'İlk', 'Son'],
+      materialHeaders,
       fileRows,
       { pad: 90, numbered: true, flex: 1 }
     ),
     note(
-      `Tarih ve saatler ${timeZoneLabel(timezone)} dilimine göre gösterilmiştir.` +
-        (evidence.some((item) => item.declaredRange)
-          ? ' İlk/Son, okunan kayıtların ilk ve son tarihini gösterir.'
-          : '')
-    )
+      timezone === 'UTC+3'
+        ? 'Kaynak dosyadaki tarih ve saatler Türkiye saatidir; rapor da Europe/Istanbul (UTC+3) diliminde gösterilmiştir.' +
+            (evidence.some((item) => item.declaredRange)
+              ? ' İlk/Son, okunan kayıtların ilk ve son tarihini gösterir.'
+              : '')
+        : 'Tarih ve saatler UTC diliminde gösterilmiştir.' +
+            (evidence.some((item) => item.declaredRange)
+              ? ' İlk/Son, okunan kayıtların ilk ve son tarihini gösterir.'
+              : '')
+    ),
+    note('İnceleme materyali, mahkeme dosyasından alınan kaynak dosyalardan oluşmaktadır.'),
+    ...(onlyOutgoing
+      ? [
+          note(
+            'Dosyada yalnızca giden arama/SMS kayıtları bulunmaktadır; gelen yönlü kayıt dosyada yer almamaktadır.'
+          )
+        ]
+      : noIncoming
+        ? [note('Dosyada gelen yönlü arama/SMS kaydı bulunmamaktadır.')]
+        : []),
+    ...(analysis.length && !hasLocation
+      ? [
+          note(
+            'Kayıtlarda tarih, saat, süre ve karşı numara bulunmaktadır; hücre, IMEI, IMSI veya konum bilgisi yer almamaktadır.'
+          )
+        ]
+      : [])
   )
 
   const readNotes = evidence.flatMap((item) => {
@@ -1084,7 +1123,8 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
         counterpartTable(counterpartRows),
         note(
           `En çok görüşülen ${fmtNumber(counterpartRows.length)} numara gösterilmiştir; ` +
-          'sıralama arama sayısına göre yapılmış; SMS ve veri sayıları ayrıca gösterilmiştir. ' +
+          'inceleme tercihi olarak en fazla ilk ' + fmtNumber(criteria.topCount) + ' numara alınmıştır. ' +
+          'Sıralama önce arama adedine, arama adedi eşitse SMS adedine, o da eşitse toplam süreye göre yapılmıştır. ' +
           'Ayrıntılar ekte yer almaktadır.'
         )
       )
@@ -1185,7 +1225,12 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
       globalCounts.nightSms > 0 ? `${fmtNumber(globalCounts.nightSms)} SMS kaydı` : ''
     ].filter(Boolean)
     if (nightParts.length) {
-      resultSentences.push(`Gece saatlerinde ${joinWithVe(nightParts)} bulunmaktadır.`)
+      resultSentences.push(
+        `Gece saatlerinde ${joinWithVe(nightParts)} bulunmaktadır.` +
+          (nightVoiceSeconds > 0
+            ? ` Gece saatlerinde yapılan aramaların toplam süresi ${fmtDuration(nightVoiceSeconds)}.`
+            : '')
+      )
     }
     if (globalCounts.long > 0) {
       resultSentences.push(
@@ -1194,7 +1239,10 @@ export async function generateSimpleReportDocx(input: SimpleReportInput): Promis
     }
     if (duplicateExtra > 0) {
       resultSentences.push(
-        `${sourceCount > 1 ? 'Dosyalarda toplam' : 'Dosyada'} ${fmtNumber(duplicateExtra)} satır fazladır; ` +
+        (dedupeActive(criteria)
+          ? `Ham kayıt sayısı ${fmtNumber(records.length)}, tekrarsız kayıt sayısı ${fmtNumber(analysis.length)}; `
+          : '') +
+          `${sourceCount > 1 ? 'Dosyalarda toplam' : 'Dosyada'} ${fmtNumber(duplicateExtra)} satır fazladır; ` +
           (dedupeActive(criteria)
             ? 'bu satırlar tek kayıt sayılmış, sayımlar tekrarsız kayıtlar üzerinden yapılmıştır.'
             : 'sayımlar tüm satırlar üzerinden yapılmıştır.') +

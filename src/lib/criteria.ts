@@ -174,6 +174,7 @@ function sortedCounterparts(
     .sort(
       (a, b) =>
         b.callCount - a.callCount ||
+        b.smsCount - a.smsCount ||
         b.totalDuration - a.totalDuration ||
         a.number.localeCompare(b.number)
     )

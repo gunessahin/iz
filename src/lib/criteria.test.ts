@@ -110,7 +110,7 @@ describe('topCounterpartRows', () => {
     expect(row.nightCount).toBe(2)
   })
 
-  it('sıralamada SMS sayısı belirleyici olmaz', () => {
+  it('arama sayısı eşitse sıralamada SMS sayısı belirleyici olur', () => {
     const records = [
       rec({ counterpart: 'A', start: '2026-12-01T06:00:00.000Z', durationSec: 10 }),
       rec({ counterpart: 'A', start: '2026-12-01T06:30:00.000Z', type: 'SMS' }),
@@ -119,8 +119,8 @@ describe('topCounterpartRows', () => {
       rec({ counterpart: 'B', start: '2026-12-01T08:00:00.000Z', durationSec: 30 })
     ]
     const rows = topCounterpartRows(records, DEFAULT_CRITERIA, TZ)
-    expect(rows.map((r) => r.number)).toEqual(['B', 'A'])
-    expect(rows[1].smsCount).toBe(3)
+    expect(rows.map((r) => r.number)).toEqual(['A', 'B'])
+    expect(rows[0].smsCount).toBe(3)
   })
 
   it('yalnızca veri kaydı bulunan numarayı listeye almaz', () => {
