@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="HTS İnceleme">
+  <rect width="512" height="512" rx="96" fill="#0f2b46"/>
+  <rect x="150" y="330" width="56" height="92" rx="14" fill="#ffffff"/>
+  <rect x="228" y="270" width="56" height="152" rx="14" fill="#ffffff"/>
+  <rect x="306" y="210" width="56" height="212" rx="14" fill="#ffffff"/>
+  <circle cx="378" cy="138" r="28" fill="#e8b04b"/>
+</svg>
