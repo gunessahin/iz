@@ -117,7 +117,7 @@ export function controlRows(
           rows.push([
             String(rows.length + 1),
             record.sourceFile || '—',
-            `Tekrar ${index + 1}`,
+            `Grup ${index + 1}`,
             String(group.count),
             record.sourceRow > 0 ? String(record.sourceRow) : '—',
             fmtDateTime(record.start, opts.timeZone),

@@ -368,7 +368,11 @@ describe('generateDetailReportDocx', () => {
     )
 
     expect(text).toContain('1 — Numara: 0555 111 00 01 — 2 Kayıt Sayısı (1 Arama, 0 SMS, 1 Veri)')
+    expect(text).toContain('Numara Arama SMS Veri Toplam sn')
+    expect(text).toContain('1 0555 111 00 01 1 0 1 60')
+    expect(text).toContain('Veri 01.12.2026 13:00:00 0 — — —')
     expect(text).toContain('Veri ve Diğer Kayıtlar — 2')
+    expect(text).toContain('Veri 01.12.2026 14:00:00 0 — — —')
     expect(text.indexOf('Veri ve Diğer Kayıtlar')).toBeGreaterThan(text.indexOf('Numara Bazında Döküm'))
     expect(text).toContain('Bu döküm, her hattın en çok görüşülen ilk 5 numarasını')
     expect(text).toContain('Tarih ve saatler Europe/Istanbul (UTC+3) dilimine göre gösterilmiştir.')

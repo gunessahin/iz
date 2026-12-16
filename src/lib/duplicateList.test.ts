@@ -104,7 +104,7 @@ describe('generateDuplicateListDocx', () => {
     expect(text).toContain('Tarih ve saatler Europe/Istanbul (UTC+3) dilimine göre gösterilmiştir.')
     expect(text).toContain('1 hat.xlsx 5 4 3 1')
     expect(text).toContain('MÜKERRER KAYITLAR')
-    expect(text).toContain('Tekrar 1')
+    expect(text).toContain('Grup 1')
     expect(text).toContain('ATLANAN SATIRLAR')
     expect(text).toContain('Tarih çözümlenemedi.')
     expect(text).toContain('Raporun ekidir')
@@ -131,7 +131,7 @@ describe('generateDuplicateListDocx', () => {
       'Bu numaranın kayıtlarında tüm alanları birebir aynı olan 2 satır (1 grup) bulunmaktadır. Bunlardan 1 satırı fazladır.'
     )
     expect(text).toContain('# Dosya Grup Grup adedi Satır Tarih/Saat Yön Tür Karşı numara Süre (sn)')
-    expect(text).toContain('1 hat.xlsx Tekrar 1 2 2')
+    expect(text).toContain('1 hat.xlsx Grup 1 2 2')
     expect(text).toContain('Giden Arama 0555 900 00 01')
     expect(text).not.toContain('Sesli')
     expect(text).not.toContain('Arayan')

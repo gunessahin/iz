@@ -234,7 +234,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
           { text: fmtDate(record.start, tz) },
           { text: fmtTime(record.start, tz), fill: night ? NIGHT_FILL : undefined },
           { text: fmtNumber(record.durationSec), fill: long ? LONG_FILL : undefined },
-          { text: timeRange(record, tz) },
+          { text: record.type === 'VOICE' ? timeRange(record, tz) : '—' },
           { text: night ? 'Evet' : '—', fill: night ? NIGHT_FILL : undefined },
           { text: long ? 'Evet' : '—', fill: long ? LONG_FILL : undefined }
         ]
@@ -330,6 +330,8 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
     const counts = bulguCounts(group.records, criteria, tz)
     const counterparts = allCounterpartRows(group.records, criteria, tz)
     const top = counterparts.slice(0, topLimit)
+    const dataCount = (number: string) =>
+      group.records.filter((record) => record.type === 'DATA' && record.counterpart === number).length
     const busiest = new Set(top.map((row) => row.number))
     const nightRows = nightCounterpartRows(group.records, criteria, tz).filter((row) => !busiest.has(row.number))
     let seq = 0
@@ -371,6 +373,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         'Numara',
         'Arama',
         'SMS',
+        'Veri',
         'Toplam sn',
         'Gece (Arama / SMS)',
         `Uzun (> ${fmtNumber(criteria.longCallSec)} sn)`,
@@ -382,6 +385,7 @@ export async function generateDetailReportDocx(input: DetailReportInput): Promis
         { text: formatMsisdn(row.number) },
         { text: fmtNumber(row.callCount) },
         { text: fmtNumber(row.smsCount) },
+        { text: fmtNumber(dataCount(row.number)) },
         { text: fmtNumber(row.totalDuration) },
         { text: `${fmtNumber(row.nightCallCount)} / ${fmtNumber(row.nightSmsCount)}` },
         { text: fmtNumber(row.longCount) },

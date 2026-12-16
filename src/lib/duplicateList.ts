@@ -161,7 +161,7 @@ export async function generateDuplicateListDocx(input: DuplicateListInput): Prom
     })
     children.push(
       para(
-        'Aynı numaranın kayıtlarında tüm alanları birebir aynı olan satırlar “Tekrar” numarasıyla ' +
+        'Aynı numaranın kayıtlarında tüm alanları birebir aynı olan satırlar “Grup” numarasıyla ' +
           'gruplandırılmıştır. # bu listedeki sıradır; Satır dosyadaki satır numarasıdır; Grup adedi aynı ' +
           'satırın kaç kez geçtiğini gösterir. Bu satırların aynı olayın iki kez kaydı mı, yoksa iki ayrı ' +
           'kayıt mı olduğu dosya içeriğinden tespit edilememektedir.',

@@ -88,7 +88,7 @@ describe('controlRows', () => {
     expect(rows.hats[0].rows).toHaveLength(2)
     expect(rows.hats[0].rows[0][0]).toBe('1')
     expect(rows.hats[0].rows[0][1]).toBe('hat.pdf')
-    expect(rows.hats[0].rows[0][2]).toBe('Tekrar 1')
+    expect(rows.hats[0].rows[0][2]).toBe('Grup 1')
     expect(rows.hats[0].rows[0][3]).toBe('2')
     expect(rows.hats[0].rows.map((row) => row[4])).toEqual(['7', '8'])
     expect(rows.hats[0].groups).toBe(1)
